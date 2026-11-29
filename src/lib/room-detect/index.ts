@@ -18,7 +18,7 @@
 import { DEG, bucketOf, distToSeg, grid, toLine, type Line, type Pt } from "../wall-detect";
 
 /** Which rules the room finder runs: saved with each Find area click (AreaFindLog). Change it with them. */
-export const ROOM_DETECT_VERSION = "2026-11-26c";
+export const ROOM_DETECT_VERSION = "2026-11-29b";
 
 export type RoomFindOptions = {
   /** The sheet's scale: page units per real foot. */
@@ -386,7 +386,7 @@ function findRoomOnce(segments: Float32Array | number[], click: Pt, opts: RoomFi
   };
   const strokesNear = grid(lines, upf);
 
-  const { dimension } = dimensionsIn(lines, strokesNear, upf);
+  const { dimension } = dimensionsIn(lines, strokesNear, upf, opts.piecesOnly ? undefined : sheetWallThicknesses(segments, upf, deadline).used);
   const isDimension = (l: Line) => dimension.has(l);
 
   // A label's box (or a small box standing on its own): two short sides the same length, closed across
@@ -695,7 +695,28 @@ function findRoomOnce(segments: Float32Array | number[], click: Pt, opts: RoomFi
       });
     });
   // (On a plan that fills its walls solid, the fill's own shade already says it: every piece counts.)
-  const filledBands = wallFill ? filledAll : filledAll.filter((w) => w.s1 - w.s0 >= 2 * upf || tiedToFilled(w));
+  let filledBands = wallFill ? filledAll : filledAll.filter((w) => w.s1 - w.s0 >= 2 * upf || tiedToFilled(w));
+  // (Short pieces tied to each other, the chain tied to a long one: a bump-out's corners, each piece under 2' — they're
+  // wall too. Pindo's office, 2026-11-29: its window had no wall to close against, and the yard came in.)
+  if (!wallFill && !(opts as { __noChainFill?: boolean }).__noChainFill)
+    for (let round = 0; round < 6; round++) {
+      const kept = new Set(filledBands);
+      const keptNear = bandGrid(filledBands, 2 * upf);
+      const more = filledAll.filter(
+        (w) =>
+          !kept.has(w) &&
+          [w.s0, w.s1].some((end) => {
+            const [ex, ey] = [w.ux * end + w.nx * w.rho, w.uy * end + w.ny * w.rho];
+            return keptNear(ex, ey, w.half + 2 * inch).some((v) => {
+              if (v === w) return false;
+              if (Math.abs(Math.sin(v.ang - w.ang)) > Math.sin(30 * DEG)) return distToBand(ex, ey, v) <= w.half + inch;
+              return Math.abs(v.rho - w.rho) <= Math.max(v.half, w.half) && v.s0 <= end + inch && v.s1 >= end - inch;
+            });
+          }),
+      );
+      if (!more.length) break;
+      filledBands = [...filledBands, ...more];
+    }
   const lengthOf = (xs: Band[]) => xs.filter((w) => w.s1 - w.s0 >= upf).reduce((n, w) => n + (w.s1 - w.s0), 0);
   const filledLength = lengthOf(filledBands);
   let heavy = filledLength >= 20 * upf && (!!wallFill || filledLength >= 0.25 * lengthOf(bands));
@@ -789,12 +810,20 @@ function findRoomOnce(segments: Float32Array | number[], click: Pt, opts: RoomFi
       const br = same * b.rho;
       const gap = br < a.rho ? a.rho - a.half - (br + b.half) : br - b.half - (a.rho + a.half);
       // (Standing off it, however little: a piece sharing the wall's face line is that wall, drawn with a third line.)
-      if (gap < 0.25 * inch || gap > 1.5 * inch) return false;
+      // (Or its back a few inches off the wall, so the wall's face and the back read as a wall of their own: a
+      // vanity, dryer or cabinet box 2"–6" off — the box's sides and front below tell it from a wall's third line.
+      // The user's real clicks, 2026-11-28.)
+      const offBox = (globalThis as { __noOffBox?: boolean }).__noOffBox ? false : Math.abs(gap) <= 0.25 * inch && 2 * b.half >= 1.5 * inch && 2 * b.half <= 6.5 * inch;
+      if (!offBox && (gap < 0.25 * inch || gap > 1.5 * inch)) return false;
       const [b0, b1] = same > 0 ? [b.s0, b.s1] : [-b.s1, -b.s0];
       if (Math.min(a.s1, b1) - Math.max(a.s0, b0) < 0.9 * (b1 - b0)) return false;
       // (A box standing in the room — its sides run out from the wall a foot or more at both ends — not a strip of
       // the wall itself, drawn with an extra line in it.)
       const away = br < a.rho ? -1 : 1; // from the wall into the room, along a's normal
+      // (A bed: the same box 5'–7'6" deep, its sides and foot plain lines — not walls. The user, 2026-11-28: "do the beds too".)
+      const bed = !(globalThis as { __noBed?: boolean }).__noBed && b.s1 - b.s0 >= 3 * upf && b.s1 - b.s0 <= 7.5 * upf;
+      const inWall = (k: Line) => bands.some((w) => w !== b && w !== a && Math.abs(Math.sin(k.ang - w.ang)) < Math.sin(3 * DEG) && Math.abs(((k.x1 + k.x2) / 2) * w.nx + ((k.y1 + k.y2) / 2) * w.ny - w.rho) <= w.half + 0.25 * inch);
+      const fits = (deep: boolean) => {
       const side = (sv: number) => {
         const [ex, ey] = [b.ux * sv + b.nx * b.rho, b.uy * sv + b.ny * b.rho];
         return strokesNear(ex - upf - inch, ey - upf - inch, ex + upf + inch, ey + upf + inch).some((k) => {
@@ -802,7 +831,8 @@ function findRoomOnce(segments: Float32Array | number[], click: Pt, opts: RoomFi
           if (Math.abs((k.x1 + k.x2) / 2 * b.ux + (k.y1 + k.y2) / 2 * b.uy - sv) > 1.5 * inch) return false;
           const o1 = (k.x1 * a.nx + k.y1 * a.ny - a.rho) * away, o2 = (k.x2 * a.nx + k.y2 * a.ny - a.rho) * away;
           // (A box's side, ending at its front — not a room's wall running on past it.)
-          return Math.max(o1, o2) >= a.half + upf && Math.max(o1, o2) <= a.half + 3.75 * upf && Math.min(o1, o2) <= a.half + b.half * 2 + 2 * inch;
+          if (deep && inWall(k)) return false;
+          return Math.max(o1, o2) >= a.half + (deep ? 5 : 1) * upf && Math.max(o1, o2) <= a.half + (deep ? 7.75 : 3.75) * upf && Math.min(o1, o2) <= a.half + b.half * 2 + 2 * inch;
         });
       };
       if (!side(b.s0) || !side(b.s1)) return false;
@@ -812,10 +842,12 @@ function findRoomOnce(segments: Float32Array | number[], click: Pt, opts: RoomFi
       return strokesNear(mx - R, my - R, mx + R, my + R).some((k) => {
         if (Math.abs(Math.sin(k.ang - b.ang)) > Math.sin(5 * DEG)) return false;
         const o = (((k.x1 + k.x2) / 2) * a.nx + ((k.y1 + k.y2) / 2) * a.ny - a.rho) * away - a.half;
-        if (o < upf || o > 3.5 * upf) return false;
+        if (deep ? o < 5 * upf || o > 7.5 * upf || inWall(k) : o < upf || o > 3.5 * upf) return false;
         const t1 = k.x1 * b.ux + k.y1 * b.uy, t2 = k.x2 * b.ux + k.y2 * b.uy;
         return Math.min(Math.max(t1, t2), b.s1) - Math.max(Math.min(t1, t2), b.s0) >= 0.8 * (b.s1 - b.s0);
       });
+      };
+      return fits(false) || (bed && fits(true));
     });
   {
     const keep = bands.filter((b) => !against(b));
@@ -907,6 +939,98 @@ function findRoomOnce(segments: Float32Array | number[], click: Pt, opts: RoomFi
     }
   }
 
+  // (A bed isn't walls: the room runs under it to the wall at its head. A bed is a mattress — a closed box 3'–6'11"
+  // wide and 6'–7'3" long — its head a few inches to 14" off a wall that runs on past it, its foot and one side or
+  // more open floor (a closet boxed in by walls isn't one). Its frame, headboard and nightstands, a few inches apart,
+  // look like 2x4 walls; every band lying in the bed's own spot goes. The user, 2026-11-28: "do the beds too".)
+  if (!(globalThis as { __noBed?: boolean }).__noBed) {
+    type Zone = { ux: number; uy: number; nx: number; ny: number; s0: number; s1: number; r0: number; r1: number };
+    const zones: Zone[] = [];
+    // (A band whose faces lie wholly in these spots.)
+    const bandIn = (w: Band, zs: Zone[]) => {
+      const inZ = (x: number, y: number) => zs.some((t) => { const s = x * t.ux + y * t.uy, o = x * t.nx + y * t.ny; return s >= t.s0 && s <= t.s1 && o >= t.r0 && o <= t.r1; });
+      return [w.s0, (w.s0 + w.s1) / 2, w.s1].every((sv) => [-w.half, w.half].every((h) => inZ(w.ux * sv + w.nx * (w.rho + h), w.uy * sv + w.ny * (w.rho + h))));
+    };
+    const near = (a: number, b: number, tol: number) => Math.abs(a - b) <= tol;
+    for (const f of lines) {
+      const len = f.s1 - f.s0;
+      if (len < 3 * upf || len > 7.25 * upf) continue;
+      for (const k of parallelNear(f.ang, f.rho + 3 * upf - inch, f.rho + 7.25 * upf + inch, f.s0, f.s1, 60)) {
+        if (k === f || Math.abs(Math.sin(k.ang - f.ang)) > Math.sin(2 * DEG)) continue;
+        const same = f.ux * k.ux + f.uy * k.uy > 0 ? 1 : -1;
+        const kr = same * k.rho, [k0, k1] = same > 0 ? [k.s0, k.s1] : [-k.s1, -k.s0];
+        const dep = kr - f.rho;
+        if (!near(k0, f.s0, 1.5 * inch) || !near(k1, f.s1, 1.5 * inch)) continue;
+        const [sw, lg] = len < dep ? [len, dep] : [dep, len];
+        if (sw < 3 * upf || sw > 6.95 * upf || lg < 6 * upf || lg > 7.25 * upf) continue;
+        const [r0, r1] = [f.rho, kr];
+        // Closed at both ends.
+        const endAt = (sv: number) =>
+          strokesNear(f.ux * sv + f.nx * (r0 + r1) / 2 - inch, f.uy * sv + f.ny * (r0 + r1) / 2 - inch, f.ux * sv + f.nx * (r0 + r1) / 2 + inch, f.uy * sv + f.ny * (r0 + r1) / 2 + inch).some((e) => {
+            if (Math.abs(Math.cos(e.ang - f.ang)) > Math.sin(2 * DEG)) return false;
+            const o1 = e.x1 * f.nx + e.y1 * f.ny, o2 = e.x2 * f.nx + e.y2 * f.ny, t = ((e.x1 + e.x2) / 2) * f.ux + ((e.y1 + e.y2) / 2) * f.uy;
+            return near(t, sv, 1.5 * inch) && Math.min(o1, o2) <= r0 + 1.5 * inch && Math.max(o1, o2) >= r1 - 1.5 * inch;
+          });
+        if (!endAt(f.s0) || !endAt(f.s1)) continue;
+        // (Not the room being measured: the click outside it.)
+        const cs = cx * f.ux + cy * f.uy, co = cx * f.nx + cy * f.ny;
+        if (cs > f.s0 && cs < f.s1 && co > r0 && co < r1) continue;
+        // Its four sides, each as (a, b) along the side and its outward normal.
+        const P = (s: number, r: number): Pt => [f.ux * s + f.nx * r, f.uy * s + f.ny * r];
+        const sides: { a: Pt; b: Pt; ox: number; oy: number; L: number }[] = [
+          { a: P(f.s0, r0), b: P(f.s1, r0), ox: -f.nx, oy: -f.ny, L: len },
+          { a: P(f.s0, r1), b: P(f.s1, r1), ox: f.nx, oy: f.ny, L: len },
+          { a: P(f.s0, r0), b: P(f.s0, r1), ox: -f.ux, oy: -f.uy, L: dep },
+          { a: P(f.s1, r0), b: P(f.s1, r1), ox: f.ux, oy: f.uy, L: dep },
+        ];
+        // A wall band facing a side from outside, its near face lo–hi out, along most of it; long = running on past.
+        const wallOff = (sd: (typeof sides)[number], lo: number, hi: number, long: boolean, skip?: (w: Band) => boolean) => {
+          let best = Infinity;
+          for (const w of bands) {
+            if (skip?.(w)) continue;
+            if (Math.abs(sd.ox * w.ux + sd.oy * w.uy) > Math.sin(2 * DEG)) continue;
+            if (long && w.s1 - w.s0 < sd.L + 2 * upf) continue;
+            const m: Pt = [(sd.a[0] + sd.b[0]) / 2, (sd.a[1] + sd.b[1]) / 2];
+            const c = (m[0] * w.nx + m[1] * w.ny - w.rho) * (sd.ox * w.nx + sd.oy * w.ny > 0 ? -1 : 1); // the wall's center, out from the side
+            const face = c - w.half;
+            if (face < lo || face > hi) continue;
+            const [ta, tb] = [sd.a[0] * w.ux + sd.a[1] * w.uy, sd.b[0] * w.ux + sd.b[1] * w.uy];
+            if (Math.min(w.s1, Math.max(ta, tb)) - Math.max(w.s0, Math.min(ta, tb)) < (long ? 0.8 : 0.4) * sd.L) continue;
+            best = Math.min(best, face);
+          }
+          return best;
+        };
+        const opp = [1, 0, 3, 2];
+        for (let hi = 0; hi < 4; hi++) {
+          const head = sides[hi];
+          if (Math.abs(head.L - sw) > inch) continue;
+          const hw = wallOff(head, 1 * inch, 14 * inch, true);
+          if (!Number.isFinite(hw)) continue;
+          const foot = sides[opp[hi]];
+          const [l1, l2] = sides.filter((_, k) => k !== hi && k !== opp[hi]);
+          // Its spot: the mattress 10" round, and at the head out to the wall, 20" in, and 28" either way (nightstands).
+          const g = 10 * inch, ns = 28 * inch;
+          const zm: Zone = { ux: f.ux, uy: f.uy, nx: f.nx, ny: f.ny, s0: f.s0 - g, s1: f.s1 + g, r0: r0 - g, r1: r1 + g };
+          const z: Zone = { ux: f.ux, uy: f.uy, nx: f.nx, ny: f.ny, s0: f.s0 - ns, s1: f.s1 + ns, r0: r0 - ns, r1: r1 + ns };
+          if (hi === 0) [z.r0, z.r1] = [r0 - hw - inch, r0 + 20 * inch];
+          else if (hi === 1) [z.r0, z.r1] = [r1 - 20 * inch, r1 + hw + inch];
+          else if (hi === 2) [z.s0, z.s1] = [f.s0 - hw - inch, f.s0 + 20 * inch];
+          else [z.s0, z.s1] = [f.s1 - 20 * inch, f.s1 + hw + inch];
+          // (Open: no wall within 18" of it, the bed's own frame lines aside.)
+          const own = (w: Band) => bandIn(w, [zm, z]);
+          const open = (sd: (typeof sides)[number]) => !Number.isFinite(wallOff(sd, -inch, 18 * inch, false, own));
+          if (!open(foot) || (!open(l1) && !open(l2))) continue;
+          zones.push(zm, z);
+          break;
+        }
+      }
+    }
+    if (zones.length) {
+      const keep = bands.filter((w) => !bandIn(w, zones));
+      if (keep.length < bands.length) bands.splice(0, bands.length, ...keep);
+    }
+  }
+
   // 2a. Doors and openings in a straight wall: the gap between two pieces of it, closed. An empty gap
   // (a door) only between pieces of a real wall — each long, or tied into another wall at an end;
   // label boxes and furniture standing in a room aren't strung together.
@@ -942,6 +1066,20 @@ function findRoomOnce(segments: Float32Array | number[], click: Pt, opts: RoomFi
       // (Running on well past it both ways, 3' or more — a wall that meets the line in a T, or turns a
       // corner just past it, doesn't count.)
       if (sv > v.s0 + w.half + 3 * upf && sv < v.s1 - w.half - 3 * upf) return true;
+      // (Or running on 3' one way and, the other, on into a wall it's tied to: a room's wall run from the outside wall
+      // a foot or two off the line — Pindo's utility and office, 2026-11-29: a 23' "opening" ran down through both.)
+      if (!(opts as { __noTiedCross?: boolean }).__noTiedCross && sv > v.s0 + w.half + inch && sv < v.s1 - w.half - inch) {
+        const [toS0, toS1] = [sv - v.s0, v.s1 - sv];
+        // (Tied: into a wall piece, or up against a long line across its end — an outside wall that's all windows there.)
+        const tied = (end: number) => {
+          if (tiedAt(v, end)) return true;
+          const [ex, ey] = [v.ux * end + v.nx * v.rho, v.uy * end + v.ny * v.rho];
+          return strokesNear(ex - v.half - 2 * inch, ey - v.half - 2 * inch, ex + v.half + 2 * inch, ey + v.half + 2 * inch).some(
+            (k) => k.s1 - k.s0 >= 2 * upf && Math.abs(Math.sin(k.ang - v.ang)) > Math.sin(60 * DEG) && distToSeg(ex, ey, k) <= v.half + 2 * inch,
+          );
+        };
+        if ((toS1 >= 3 * upf && toS0 < 3 * upf && tied(v.s0)) || (toS0 >= 3 * upf && toS1 < 3 * upf && tied(v.s1))) return true;
+      }
       // (The same, for a wall drawn in pieces end to end — one ending just past the line, the next carrying
       // on: taken together.)
       if (wallAcross(w, hx, hy, 3 * upf)) return true;
@@ -1322,6 +1460,47 @@ function findRoomOnce(segments: Float32Array | number[], click: Pt, opts: RoomFi
       const off = Math.abs(d.x * v.nx + d.y * v.ny - v.rho);
       if (off <= v.half + 3 * inch && (!wall || off < Math.abs(d.x * wall.nx + d.y * wall.ny - wall.rho))) wall = v;
     }
+    // (A 45° wall that's all doorway: only short jamb stubs either side, under the 6" a wall piece needs — its two faces
+    // drawn at both jambs. That's the wall: the rooms either side go to its faces, corners on its corners, and across
+    // the doorway to its middle. Ngyuen's utility closet, 2026-11-29.)
+    if (!wall && Math.abs(Math.sin(2 * ang)) > Math.sin(80 * DEG) && !(opts as { __noDiagStub?: boolean }).__noDiagStub) {
+      const rho0 = d.x * nx + d.y * ny;
+      const near = strokesNear(Math.min(d.x, e[0]) - 14 * inch, Math.min(d.y, e[1]) - 14 * inch, Math.max(d.x, e[0]) + 14 * inch, Math.max(d.y, e[1]) + 14 * inch).filter(
+        (l) => Math.abs(Math.sin(l.ang - ang)) < Math.sin(4 * DEG) && Math.hypot(l.x2 - l.x1, l.y2 - l.y1) >= 1.5 * inch && Math.hypot(l.x2 - l.x1, l.y2 - l.y1) < 2 * upf,
+      );
+      // Each stroke: its offset off the shut line, its stretch along it — beyond the hinge end or the shut end.
+      const pcs = near
+        .map((l) => {
+          const o = ((l.x1 + l.x2) / 2) * nx + ((l.y1 + l.y2) / 2) * ny - rho0;
+          const [t0, t1] = [l.x1 * lx + l.y1 * ly, l.x2 * lx + l.y2 * ly].sort((p, q) => p - q);
+          const end = t1 <= lo + inch && t0 >= lo - 14 * inch ? -1 : t0 >= hi - inch && t1 <= hi + 14 * inch ? 1 : 0;
+          return { o, t0, t1, end };
+        })
+        .filter((p) => p.end !== 0 && Math.abs(p.o) <= 8 * inch);
+      // Two faces: an offset with a stroke at both jambs, and another 2"–8" off it, also at both.
+      const offs = [...new Set(pcs.map((p) => Math.round(p.o / (0.5 * inch))))].map((k) => k * 0.5 * inch);
+      const both = (o: number) => [-1, 1].every((s) => pcs.some((p) => p.end === s && Math.abs(p.o - o) <= 0.5 * inch));
+      const faceOffs = offs.filter(both).sort((p, q) => p - q);
+      let pair: [number, number] | null = null;
+      for (let i = 0; i < faceOffs.length && !pair; i++)
+        for (let j = i + 1; j < faceOffs.length; j++) {
+          const w = faceOffs[j] - faceOffs[i];
+          if (w >= 2 * inch && w <= 8 * inch && Math.abs(faceOffs[i]) <= 1.5 * inch + w && Math.abs(faceOffs[j]) <= 1.5 * inch + w) {
+            pair = [faceOffs[i], faceOffs[j]];
+            break;
+          }
+        }
+      if (pair) {
+        const on = pcs.filter((p) => Math.abs(p.o - pair![0]) <= 0.5 * inch || Math.abs(p.o - pair![1]) <= 0.5 * inch);
+        const s0 = Math.min(...on.map((p) => p.t0)), s1 = Math.max(...on.map((p) => p.t1));
+        const band: Band = { ang, ux: lx, uy: ly, nx, ny, rho: rho0 + (pair[0] + pair[1]) / 2, half: (pair[1] - pair[0]) / 2, s0, s1 };
+        bands.push(band);
+        wall = band;
+        // (It closes the doorway itself, faces and all: the swing's thin closing line, on one face, would hold that room
+        // a line's width off its face.)
+        bridges.pop();
+      }
+    }
     if (wall) {
       const ta = d.x * wall.ux + d.y * wall.uy, tb = e[0] * wall.ux + e[1] * wall.uy;
       const [o0, o1] = [Math.min(ta, tb), Math.max(ta, tb)];
@@ -1330,6 +1509,7 @@ function findRoomOnce(segments: Float32Array | number[], click: Pt, opts: RoomFi
     }
   }
   const walls = [...bands, ...bridges, ...stairs];
+
 
   // 3. The floor, filled out from the click on a grid (walls blocked off, a cell past their faces so
   // corners and diagonals can't leak).
@@ -2036,9 +2216,26 @@ function findRoomOnce(segments: Float32Array | number[], click: Pt, opts: RoomFi
         if (dr.r < 1.5 * upf || dr.r > 4 * upf) continue;
         for (const e of [dr.a, dr.b]) {
           if (!e) continue;
-          const L = Math.hypot(e[0] - dr.x, e[1] - dr.y);
+          let L = Math.hypot(e[0] - dr.x, e[1] - dr.y);
           if (L < 0.8 * dr.r) continue;
-          const [ux, uy] = [(e[0] - dr.x) / L, (e[1] - dr.y) / L], [nx, ny] = [-uy, ux];
+          let [ux, uy] = [(e[0] - dr.x) / L, (e[1] - dr.y) / L];
+          // (The leaf square to the door's shut line, toward this end — an arc often ends at the leaf's outer corner,
+          // a few degrees off its line — and square to the sheet when that's within 5°. Peveto bedroom, 2026-11-28.)
+          const sh = e === dr.a ? dr.b : dr.a;
+          if (!(globalThis as { __noLeafSquare?: boolean }).__noLeafSquare && sh) {
+            const sl = Math.hypot(sh[0] - dr.x, sh[1] - dr.y);
+            if (sl > 0.8 * dr.r) {
+              let [px, py] = [-(sh[1] - dr.y) / sl, (sh[0] - dr.x) / sl];
+              if (px * ux + py * uy < 0) [px, py] = [-px, -py];
+              let ang = Math.atan2(py, px);
+              const snap = Math.round(ang / (Math.PI / 4)) * (Math.PI / 4);
+              if (Math.abs(ang - snap) < (5 * Math.PI) / 180) ang = snap;
+              [ux, uy] = [Math.cos(ang), Math.sin(ang)];
+              L = (e[0] - dr.x) * ux + (e[1] - dr.y) * uy;
+              if (L < 0.8 * dr.r) continue;
+            }
+          }
+          const [nx, ny] = [-uy, ux];
           const acr = (q: Pt) => (q[0] - dr.x) * nx + (q[1] - dr.y) * ny, alg = (q: Pt) => (q[0] - dr.x) * ux + (q[1] - dr.y) * uy;
           const n = pts.length;
           let done = false;
@@ -2054,7 +2251,10 @@ function findRoomOnce(segments: Float32Array | number[], click: Pt, opts: RoomFi
             const w0 = pts[(o + dir + n) % n], w1 = pts[(o + 2 * dir + 2 * n) % n];
             const off = acr(w0);
             if (Math.abs(off) < 4.5 * inch || Math.abs(off) > 8 * inch || Math.abs(alg(w0) - alg(pts[o])) > inch || Math.abs(acr(w1) - off) > inch || alg(w1) < alg(w0) + 6 * inch) continue;
-            const hinge: Pt = [dr.x, dr.y];
+            // (The hinge taken on the leaf's side, so the step is square.)
+            const sq = !(globalThis as { __noLeafSquare?: boolean }).__noLeafSquare;
+            const hs = sq ? acr(pts[h]) : 0;
+            const hinge: Pt = [dr.x + nx * hs, dr.y + ny * hs];
             const onWall: Pt = [dr.x + nx * off, dr.y + ny * off];
             const add = dir === 1 ? [hinge, onWall] : [onWall, hinge];
             const o2 = pts.flatMap((q, k) => (k === o || k === (o + dir + n) % n ? [] : k === h ? (dir === 1 ? [q, ...add] : [...add, q]) : [q]));
@@ -2108,7 +2308,7 @@ function findRoomOnce(segments: Float32Array | number[], click: Pt, opts: RoomFi
  * The dimension lines among `lines`: a line ending at a tick, or a piece
  * of one broken up around its numbers. `strokesNear` finds lines in a box; `upf`: page units per foot.
  */
-function dimensionsIn(lines: Line[], strokesNear: ReturnType<typeof grid>, upf: number): { dimension: Set<Line> } {
+function dimensionsIn(lines: Line[], strokesNear: ReturnType<typeof grid>, upf: number, wallT?: number[]): { dimension: Set<Line> } {
   const inch = upf / 12;
   // A dimension (or its extension line) isn't a wall's face: it ends at a tick — a short slash crossing
   // it right through (hatching only runs up to a wall's face). A dimension drawn up to a wall puts its
@@ -2143,9 +2343,57 @@ function dimensionsIn(lines: Line[], strokesNear: ReturnType<typeof grid>, upf: 
     }
     return false;
   };
-  const ticked = (l: Line) => {
-    // (Only the strokes around its two ends.)
-    for (const m of [...strokesNear(l.x1, l.y1, l.x1, l.y1), ...strokesNear(l.x2, l.y2, l.x2, l.y2)]) {
+  // (Lines by their ends — a long wall line is found at its end, not only around its middle.)
+  let endsAt: ((x: number, y: number, r: number) => Line[]) | null = null;
+  const linesEndingNear = (x: number, y: number, r: number) => {
+    if (!endsAt) {
+      const cell = upf, m = new Map<string, Line[]>();
+      for (const l of lines)
+        for (const [px, py] of [[l.x1, l.y1], [l.x2, l.y2]]) {
+          const k = `${Math.floor(px / cell)},${Math.floor(py / cell)}`;
+          const a = m.get(k);
+          if (a) a.push(l);
+          else m.set(k, [l]);
+        }
+      endsAt = (qx, qy, qr) => {
+        const out = new Set<Line>();
+        for (let i = Math.floor((qx - qr) / cell); i <= Math.floor((qx + qr) / cell); i++)
+          for (let j = Math.floor((qy - qr) / cell); j <= Math.floor((qy + qr) / cell); j++) for (const l of m.get(`${i},${j}`) ?? []) out.add(l);
+        return [...out];
+      };
+    }
+    return endsAt(x, y, r);
+  };
+  const ticked = (l: Line) => tickedAt(l, l.x1, l.y1) || tickedAt(l, l.x2, l.y2);
+  // (A tick on a line where a dimension square to it stops — ticked at its own far end too, not running on across —
+  // is that dimension's: "to the face of the wall". The face isn't a dimension for it. New Glassy Plans, 2026-11-29.)
+  const ownedTick = (l: Line, tx: number, ty: number) => {
+    if ((globalThis as { __noOwnedTick?: boolean }).__noOwnedTick || !wallT?.length) return false;
+    // (Only on a wall's face: its other face beside it, a wall's thickness off, along most of it — not a cabinet's or
+    // a fixture's front a dimension measures to.)
+    const [mx, my] = [(l.x1 + l.x2) / 2, (l.y1 + l.y2) / 2], R = (l.s1 - l.s0) / 2 + 9 * inch;
+    const faced = strokesNear(mx - R, my - R, mx + R, my + R).some((m) => {
+      if (m === l || Math.abs(m.ux * l.ux + m.uy * l.uy) < 0.9995) return false;
+      const d = Math.abs(((m.x1 + m.x2) / 2) * l.nx + ((m.y1 + m.y2) / 2) * l.ny - l.rho);
+      if (!wallT.some((t) => Math.abs(d / inch - t) <= 0.375)) return false;
+      const a1 = m.x1 * l.ux + m.y1 * l.uy, a2 = m.x2 * l.ux + m.y2 * l.uy;
+      return Math.min(Math.max(a1, a2), l.s1) - Math.max(Math.min(a1, a2), l.s0) >= 0.9 * (l.s1 - l.s0);
+    });
+    if (!faced) return false;
+    return linesEndingNear(tx, ty, 1.5 * inch).some((p) => {
+      if (p === l || Math.abs(p.ux * l.ux + p.uy * l.uy) > Math.sin(3 * DEG) || p.s1 - p.s0 < 2 * upf) return false;
+      const d1 = Math.hypot(p.x1 - tx, p.y1 - ty), d2 = Math.hypot(p.x2 - tx, p.y2 - ty);
+      const [nx, ny, fx, fy] = d1 < d2 ? [p.x1, p.y1, p.x2, p.y2] : [p.x2, p.y2, p.x1, p.y1];
+      if (Math.min(d1, d2) > 1.5 * inch) return false;
+      // (Not running on across: its far end well off to one side, its near end at the line.)
+      const on = nx * l.nx + ny * l.ny - l.rho, far = fx * l.nx + fy * l.ny - l.rho;
+      if (Math.abs(on) > inch || Math.abs(far) < 2 * upf) return false;
+      return tickedAt(p, fx, fy, true);
+    });
+  };
+  const tickedAt = (l: Line, ex: number, ey: number, plain = false): boolean => {
+    // (Only the strokes around this end.)
+    for (const m of strokesNear(ex, ey, ex, ey)) {
       if (m === l || m.s1 - m.s0 > upf) continue;
       const slant = Math.abs(Math.sin(m.ang - l.ang));
       if (slant < Math.sin(20 * DEG) || slant > Math.sin(80 * DEG)) continue;
@@ -2153,7 +2401,8 @@ function dimensionsIn(lines: Line[], strokesNear: ReturnType<typeof grid>, upf: 
       const o2 = m.x2 * l.nx + m.y2 * l.ny - l.rho;
       if (Math.sign(o1) === Math.sign(o2) || Math.min(Math.abs(o1), Math.abs(o2)) < 0.5 * inch || Math.abs((o1 + o2) / 2) > 0.6 * inch) continue;
       const sm = ((m.x1 + m.x2) / 2) * l.ux + ((m.y1 + m.y2) / 2) * l.uy;
-      if (Math.min(Math.abs(sm - l.s0), Math.abs(sm - l.s1)) > 2 * inch || inHatchRow(m) || inHatching(m) || boundAtBothEnds(m)) continue;
+      if (Math.abs(sm - (ex * l.ux + ey * l.uy)) > 2 * inch || inHatchRow(m) || inHatching(m) || boundAtBothEnds(m)) continue;
+      if (!plain && ownedTick(l, (m.x1 + m.x2) / 2, (m.y1 + m.y2) / 2)) continue;
       return true;
     }
     return false;
@@ -2232,7 +2481,52 @@ function dimensionsIn(lines: Line[], strokesNear: ReturnType<typeof grid>, upf: 
     return false;
   };
   const dimension = new Set<Line>();
-  for (const l of lines) if (l.s1 - l.s0 >= 6 * inch && (ticked(l) || arrowed(l)) && !hatchedFace(l)) dimension.add(l);
+  // (Nor a wall's face, ticked only where another wall meets it: a parallel unticked line at one of the sheet's wall
+  // thicknesses along nearly all of it (the wall's other face), and at the ticked end a wall square to it, stopping
+  // on its line, running off the other way — a dimension's tick at the corner where the face line breaks. A dimension's
+  // extension lines run toward the building and on past its line. The user's real clicks, 2026-11-28/29: a face read
+  // as a dimension, the dimension spread along the whole wall, and the room ran out through it.)
+  const pairedFace = (l: Line) => {
+    if (!wallT?.length || (globalThis as { __noPairedFace?: boolean }).__noPairedFace) return false;
+    const t1 = tickedAt(l, l.x1, l.y1), t2 = tickedAt(l, l.x2, l.y2);
+    // (Ticked at one end only — a dimension's own pieces are ticked at both; arrowed, either end.)
+    if (t1 && t2) return false;
+    const ends: Pt[] = t1 ? [[l.x1, l.y1]] : t2 ? [[l.x2, l.y2]] : [[l.x1, l.y1], [l.x2, l.y2]];
+    const [mx, my] = [(l.x1 + l.x2) / 2, (l.y1 + l.y2) / 2], R = (l.s1 - l.s0) / 2 + 9 * inch;
+    let twinSide = 0, twinD = 0;
+    const twin = strokesNear(mx - R, my - R, mx + R, my + R).some((m) => {
+      if (m === l || Math.abs(m.ux * l.ux + m.uy * l.uy) < 0.9995) return false;
+      const sd = ((m.x1 + m.x2) / 2) * l.nx + ((m.y1 + m.y2) / 2) * l.ny - l.rho, d = Math.abs(sd);
+      if (!wallT.some((t) => Math.abs(d / inch - t) <= 0.375)) return false;
+      const a1 = m.x1 * l.ux + m.y1 * l.uy, a2 = m.x2 * l.ux + m.y2 * l.uy;
+      if (Math.min(Math.max(a1, a2), l.s1) - Math.max(Math.min(a1, a2), l.s0) < 0.9 * (l.s1 - l.s0)) return false;
+      if (ticked(m) || arrowed(m)) return false;
+      twinSide = Math.sign(sd);
+      twinD = d;
+      return true;
+    });
+    if (!twin) return false;
+    // The wall meeting it at the ticked end: two lines square to it, a wall's thickness apart, each either starting on
+    // its line (within 1") and running 1' or more off the side away from the twin, or starting between the two (an inch
+    // or two out) and running on 1' or more past the twin, into the house — where a dimension's extension lines never go.
+    return ends.some(([ex, ey]) => {
+    const legs = linesEndingNear(ex, ey, 10 * inch + twinD).filter((m) => {
+      if (Math.abs(m.ux * l.ux + m.uy * l.uy) > Math.sin(3 * DEG) || m.s1 - m.s0 < upf) return false;
+      const o1 = (m.x1 * l.nx + m.y1 * l.ny - l.rho) * -twinSide, o2 = (m.x2 * l.nx + m.y2 * l.ny - l.rho) * -twinSide;
+      const onL = Math.abs(Math.min(o1, o2)) <= inch && Math.max(o1, o2) >= upf;
+      const pastTwin = Math.max(o1, o2) <= 2 * inch && Math.max(o1, o2) >= -twinD - inch && Math.min(o1, o2) <= -twinD - upf;
+      if (!onL && !pastTwin) return false;
+      const a = ((m.x1 + m.x2) / 2) * l.ux + ((m.y1 + m.y2) / 2) * l.uy - (ex * l.ux + ey * l.uy);
+      return Math.abs(a) <= 10 * inch;
+    });
+    return legs.some((p) => legs.some((q) => {
+      if (p === q) return false;
+      const d = Math.abs(((p.x1 + p.x2) / 2 - (q.x1 + q.x2) / 2) * l.ux + ((p.y1 + p.y2) / 2 - (q.y1 + q.y2) / 2) * l.uy);
+      return wallT.some((t) => Math.abs(d / inch - t) <= 0.375);
+    }));
+    });
+  };
+  for (const l of lines) if (l.s1 - l.s0 >= 6 * inch && (ticked(l) || arrowed(l)) && !hatchedFace(l) && !pairedFace(l)) dimension.add(l);
   for (let pass = 0; pass < 3; pass++)
     for (const list of onLine.values()) {
       if (!list.some((l) => dimension.has(l))) continue;

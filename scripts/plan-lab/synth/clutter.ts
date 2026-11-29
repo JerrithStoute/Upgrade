@@ -35,6 +35,9 @@ export type Clutter = {
   doorTags: boolean;
   winTags: boolean;
   stipple: boolean;
+  /** Round 6 (2026-11-27): habits from the user's real misses — wire chains, switch banks, dimension lines through the
+   *  house, hip-tray / X ceiling lines, skylights, gray-filled built-ins. None in the answer key. */
+  r6: { chain: boolean; gang: boolean; thruDims: boolean; diag: boolean; sky: boolean; grayBuilt: boolean };
 };
 
 export function makeClutter(r: Rng): Clutter {
@@ -52,6 +55,7 @@ export function makeClutter(r: Rng): Clutter {
     doorTags: r.chance(0.5),
     winTags: r.chance(0.5),
     stipple: r.chance(0.6),
+    r6: { chain: r.chance(0.6), gang: r.chance(0.4), thruDims: r.chance(0.35), diag: r.chance(0.35), sky: r.chance(0.2), grayBuilt: r.chance(0.3) },
     extra: { layers: r.chance(0.3), ceil: r.pick([0, 0, 0.3, 0.6]), floor: r.chance(0.25), furn: r.chance(0.35), tags: r.chance(0.3), marks: r.chance(0.35), roomFill: r.chance(0.12) },
   };
 }
@@ -544,8 +548,9 @@ export function clutter(L: Layout, g: Geom, c: Clutter, r: Rng, ptIn: number, th
   }
 
   // ---- lights, fans, switches, wires, outlets ----
+  const lightsBy = new Map<number, Pt[]>();
   if (c.electric) {
-    const lights = new Map<number, Pt[]>();
+    const lights = lightsBy;
     for (const rm of rooms)
       for (const z of rm.zones) {
         if (z.role === "hall" && r.chance(0.5)) continue;
@@ -624,7 +629,7 @@ export function clutter(L: Layout, g: Geom, c: Clutter, r: Rng, ptIn: number, th
       if (!ls) continue;
       const side = into === q.sides[1] ? 1 : -1;
       const latchDir = o.hingeAtS0 ? 1 : -1;
-      const gang = r.chance(0.2) ? 2 : 1;
+      const gang = c.r6.gang && o.s1 - o.s0 >= 30 && r.chance(0.5) ? r.pick([2, 3, 4]) : r.chance(0.2) ? 2 : 1;
       let spots: number[] | null = null;
       for (const [edge, dir] of [[o.hingeAtS0 ? o.s1 : o.s0, latchDir], [o.hingeAtS0 ? o.s0 : o.s1, -latchDir]] as [number, number][]) {
         const ss = Array.from({ length: gang }, (_, k) => edge + dir * (6 + k * 6));
@@ -1027,6 +1032,110 @@ export function clutter(L: Layout, g: Geom, c: Clutter, r: Rng, ptIn: number, th
         if (r.chance(0.15)) line([[x, y], [x + 2, y + 0.5], [x + 0.8, y + 2]], fine, undefined, true);
         else line([[x, y], [x + Math.cos(a) * 0.8, y + Math.sin(a) * 0.8]], fine);
       }
+    }
+  // ---- Round 6 (2026-11-27): what tripped the room AI on the user's real plans ----
+  const S6 = c.r6;
+  // Switch legs chained light to light across a room, sometimes on through the wall to a light in the next room
+  // (giarratano: long dashed arcs everywhere).
+  if (S6.chain && lightsBy.size) {
+    const all = [...lightsBy.entries()];
+    for (const [id, ls] of all) {
+      if (ls.length < 2 && !r.chance(0.5)) continue;
+      const left = [...ls], path = [left.shift()!];
+      while (left.length) {
+        const p = path[path.length - 1];
+        left.sort((a, b) => Math.hypot(a[0] - p[0], a[1] - p[1]) - Math.hypot(b[0] - p[0], b[1] - p[1]));
+        path.push(left.shift()!);
+      }
+      if (r.chance(0.35)) {
+        const p = path[path.length - 1];
+        const others = all.filter(([k]) => k !== id).flatMap(([, v]) => v).filter((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 240);
+        if (others.length) path.push(r.pick(others));
+      }
+      const dash = r.pick([[6, 2, 1.5, 2], [8, 4], [5, 3]]);
+      for (let i = 0; i + 1 < path.length; i++) {
+        const a = path[i], b = path[i + 1], d = sub(b, a);
+        if (Math.hypot(d[0], d[1]) < 10) continue;
+        const mid = mul(add(a, b), 0.5), bend = r.pick([0.2, -0.2, 0.35, -0.35]);
+        const n: Pt = [-d[1] * bend, d[0] * bend];
+        curve([[add(a, mul(d, 0.06)), add(mid, n), add(mid, n), add(b, mul(d, -0.06))]], fine, dash);
+      }
+    }
+  }
+  // Dimension lines run right through the house, ticked at every wall they cross (giarratano, Jordan Williams).
+  if (S6.thruDims) {
+    const ex = runs.filter((q) => q.kind === "ext");
+    if (ex.length) {
+      const xs = ex.flatMap((q) => [q.a[0], q.b[0]]), ys = ex.flatMap((q) => [q.a[1], q.b[1]]);
+      const X0 = Math.min(...xs), X1 = Math.max(...xs), Y0 = Math.min(...ys), Y1 = Math.max(...ys);
+      for (let k = r.pick([1, 2, 3]); k > 0; k--) {
+        const horiz = r.chance(0.5);
+        const c0 = horiz ? Y0 + (0.15 + 0.7 * r.f()) * (Y1 - Y0) : X0 + (0.15 + 0.7 * r.f()) * (X1 - X0);
+        const [lo, hi] = horiz ? [X0, X1] : [Y0, Y1];
+        const P = (s: number, o = 0): Pt => (horiz ? [s, c0 + o] : [c0 + o, s]);
+        line([P(lo - 6), P(hi + 6)], fine);
+        const cuts = runs
+          .filter((q) => q.horiz !== horiz && (horiz ? q.a[1] <= c0 && q.b[1] >= c0 : q.a[0] <= c0 && q.b[0] >= c0))
+          .map((q) => (horiz ? q.a[0] : q.a[1]))
+          .sort((a, b) => a - b);
+        const marks = [lo, ...cuts, hi].sort((a, b) => a - b).filter((v, i, a) => i === 0 || v - a[i - 1] > 6);
+        for (const m of marks) line([P(m - 3, -3), P(m + 3, 3)], fine);
+        for (let i = 0; i + 1 < marks.length; i++) {
+          const len = marks[i + 1] - marks[i];
+          if (len > 30) text(feetIn(len), P((marks[i] + marks[i + 1]) / 2, -5), 4, horiz ? "x" : "y");
+        }
+      }
+    }
+  }
+  // Hip trays (dashed inset box with its corners run to the room's corners) or an X across the room (giarratano
+  // dining; a diagonal dashed line cut a room in two).
+  if (S6.diag)
+    for (const { rm, R } of roomRects) {
+      if (!["bed", "master", "great", "flex"].includes(rm.type) || !r.chance(0.5)) continue;
+      const dash = r.pick([[6, 4], [10, 4], [4, 3]]), d = r.pick([12, 18, 24, 36]);
+      if (R.x1 - R.x0 < 2 * d + 30 || R.y1 - R.y0 < 2 * d + 30) continue;
+      const cor: Pt[] = [[R.x0, R.y0], [R.x1, R.y0], [R.x1, R.y1], [R.x0, R.y1]];
+      if (r.chance(0.5)) {
+        const ins: Pt[] = [[R.x0 + d, R.y0 + d], [R.x1 - d, R.y0 + d], [R.x1 - d, R.y1 - d], [R.x0 + d, R.y1 - d]];
+        line(ins, fine, dash, true);
+        for (let i = 0; i < 4; i++) line([cor[i], ins[i]], fine, dash);
+      } else {
+        line([cor[0], cor[2]], fine, dash);
+        line([cor[1], cor[3]], fine, dash);
+      }
+    }
+  // Skylights: dashed boxes in a row down a room, some labeled (Jordan Williams master bedroom).
+  if (S6.sky)
+    for (const { rm, R } of roomRects) {
+      if (!["great", "master", "bed", "flex"].includes(rm.type) || !r.chance(0.4)) continue;
+      const along = R.x1 - R.x0 >= R.y1 - R.y0, n = r.pick([2, 3, 4]), w = r.pick([24, 30]), h = r.pick([36, 48, 72]);
+      const span = along ? R.x1 - R.x0 : R.y1 - R.y0, cross = along ? R.y1 - R.y0 : R.x1 - R.x0;
+      if (h > 0.7 * cross || n * (w + 12) > span) continue;
+      const cc = along ? (R.y0 + R.y1) / 2 : (R.x0 + R.x1) / 2;
+      for (let i = 0; i < n; i++) {
+        const s = (along ? R.x0 : R.y0) + (span * (i + 1)) / (n + 1);
+        const q: Pt[] = along
+          ? [[s - w / 2, cc - h / 2], [s + w / 2, cc - h / 2], [s + w / 2, cc + h / 2], [s - w / 2, cc + h / 2]]
+          : [[cc - h / 2, s - w / 2], [cc + h / 2, s - w / 2], [cc + h / 2, s + w / 2], [cc - h / 2, s + w / 2]];
+        line(q, fine, [4, 3], true);
+        if (r.chance(0.5)) text("SKYLIGHT", [(q[0][0] + q[2][0]) / 2, (q[0][1] + q[2][1]) / 2], 3.5, along ? "y" : "x");
+      }
+    }
+  // Built-ins and shelves filled light gray against a wall (Jordan Williams).
+  if (S6.grayBuilt)
+    for (const { rm, q, R } of roomRects) {
+      if (!r.chance(0.5)) continue;
+      const len = r.pick([36, 48, 72, 96]), dep = r.pick([12, 16, 24]), gray = r.pick([0.8, 0.85, 0.9]);
+      place(rm, q, R, {
+        len,
+        depth: dep,
+        draw: (fr, s0) => {
+          const ring: Pt[] = [fr.f(s0, 0), fr.f(s0 + len, 0), fr.f(s0 + len, dep), fr.f(s0, dep)];
+          out.push({ k: "fill", rings: [[...ring, ring[0]]], gray });
+          rectF(fr, s0, 0, s0 + len, dep);
+          if (r.chance(0.5)) text(r.pick(["SHELVES", "BUILT-IN", "CAB.", "SHELF"]), fr.f(s0 + len / 2, dep / 2), 3.5);
+        },
+      });
     }
   return out;
 }
