@@ -6,6 +6,7 @@ import { BrandMark } from "@/components/brand-mark";
 import { getBrand } from "@/lib/company-brand";
 import { requireClient } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { TermsLinks } from "@/components/terms-agree";
 import { Avatar } from "@/components/ui/avatar";
 import { GetTheAppBanner } from "@/components/phone-app";
 import { PortalNav } from "@/components/portal/nav";
@@ -93,6 +94,7 @@ export default async function PortalLayout({ children }: { children: React.React
         {company?.phone ? ` · ${company.phone}` : ""}
         {company?.email ? ` · ${company.email}` : ""}
         {company?.licenseNumber ? ` · License ${company.licenseNumber}` : ""}
+        <TermsLinks className="mt-1 block text-slate-400" />
       </footer>
     </div>
   );

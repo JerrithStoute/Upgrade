@@ -1,6 +1,7 @@
 import { StationBlock } from "@/components/station-logo";
 import Link from "@/components/link";
 import { brandCss } from "@/lib/brand";
+import { TermsLinks } from "@/components/terms-agree";
 
 /** A client's or sub's builder, on their sign-in pages (src/lib/customer-brand.ts). */
 export type AuthBrand = { name: string; slug: string; color: string | null; logoUrl: string | null };
@@ -59,6 +60,7 @@ export function AuthCard({
           {children}
         </div>
         {footer ? <div className="mt-4 text-center text-sm text-slate-600">{footer}</div> : null}
+        <TermsLinks className="mt-4 block text-center text-xs text-slate-400" />
       </div>
     </main>
   );

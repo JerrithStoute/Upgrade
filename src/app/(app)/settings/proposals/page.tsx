@@ -143,7 +143,7 @@ export default async function ProposalDefaultsPage({ searchParams }: { searchPar
 
         <Group title="Material price escalation">
           <p className="text-xs text-slate-500">
-            When material prices rise more than this after a proposal, the estimate turns the price change red: past it, your contract lets you charge the increase.
+            When material prices rise more than this after a proposal, the estimate turns the price change red: past it, you may charge the increase if your contract allows it.
             Each proposal&apos;s Material list is saved the day it&apos;s sent and the day it&apos;s signed (Files → Bid snapshots).
           </p>
           <Field label="Escalation trigger (%)" htmlFor="p-escalation">

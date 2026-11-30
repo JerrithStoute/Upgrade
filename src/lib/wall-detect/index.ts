@@ -23,7 +23,7 @@
  */
 
 /** Which rules the wall finder runs: saved with each Find walls click (WallFindLog). Change it with them. */
-export const WALL_DETECT_VERSION = "2026-11-26b";
+export const WALL_DETECT_VERSION = "2026-11-30a";
 
 export type Pt = [number, number];
 export type WallKind = "exterior" | "interior";
@@ -54,6 +54,8 @@ export type WallFindOptions = {
   outline?: boolean;
   /** The sheet's door swings (hinge, radius, the two ends of the arc): a door hung on a slant means a wall there. */
   doors?: { x: number; y: number; r: number; a?: Pt; b?: Pt }[];
+  /** The sheet's filled shapes (color, rings as [x, y, …]): a plan that fills its outside and inside walls in different shades says which is which. */
+  fills?: { color: string; rings: number[][] }[];
 };
 
 export type WallFindResult =
@@ -186,7 +188,110 @@ function grid(lines: Line[], cell: number) {
  * stub drawn fatter): that comes in with the outside wall.
  */
 export function findWalls(segments: Float32Array | number[], click: Pt, opts: WallFindOptions): WallFindResult {
-  return inLinesOnly(segments, findWallsOut(segments, click, opts), click, opts);
+  return sameShade(inLinesOnly(segments, findWallsOut(segments, click, opts), click, opts), click, opts);
+}
+
+/**
+ * A plan that fills its walls in more than one shade — dark outside walls, light inside ones (Reed, 2026-11-29): the
+ * walls found are the ones filled the clicked wall's shade. (A plan filling every wall one shade, or none, is as before.)
+ */
+function sameShade(r: WallFindResult, click: Pt, opts: WallFindOptions): WallFindResult {
+  // (Only when it read the wall as inside: an outside wall it found is followed around the house as before — a porch's
+  // wall can be another shade. Swoop, 2026-11-29.)
+  if ((globalThis as { __noShade?: boolean }).__noShade || !r.ok || r.kind === "exterior" || !opts.fills?.length || r.runs.length < 2) return r;
+  const upf = opts.unitsPerFoot;
+  const shapes = opts.fills
+    .filter((f) => {
+      const v = parseInt(f.color.slice(1, 7), 16);
+      return Number.isFinite(v) && ((v >> 16) & 255) + ((v >> 8) & 255) + (v & 255) < 3 * 240;
+    })
+    .map((f) => {
+      let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+      for (const ring of f.rings)
+        for (let i = 0; i < ring.length; i += 2) [x0, y0, x1, y1] = [Math.min(x0, ring[i]), Math.min(y0, ring[i + 1]), Math.max(x1, ring[i]), Math.max(y1, ring[i + 1])];
+      return { color: f.color, rings: f.rings, box: [x0, y0, x1, y1] };
+    });
+  const shadeAt = (x: number, y: number) => {
+    for (const f of shapes) {
+      if (x < f.box[0] || x > f.box[2] || y < f.box[1] || y > f.box[3]) continue;
+      let inside = false;
+      for (const ring of f.rings)
+        for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) {
+          const [xi, yi, xj, yj] = [ring[i], ring[i + 1], ring[j], ring[j + 1]];
+          if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+        }
+      if (inside) return f.color;
+    }
+    return null;
+  };
+  // Each run's shade every inch along it.
+  const inch = upf / 12;
+  const walk = r.runs.map((run) => {
+    const out: { p: Pt; c: string | null; corner: boolean }[] = [];
+    for (let k = 1; k < run.length; k++) {
+      const [a, b] = [run[k - 1], run[k]];
+      const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / inch));
+      for (let t = k === 1 ? 0 : 1; t <= n; t++) {
+        const p: Pt = [a[0] + ((b[0] - a[0]) * t) / n, a[1] + ((b[1] - a[1]) * t) / n];
+        out.push({ p, c: shadeAt(p[0], p[1]), corner: t === 0 || t === n });
+      }
+    }
+    return out;
+  });
+  const seen = new Set(walk.flat().map((q) => q.c).filter((c): c is string => !!c));
+  if (seen.size < 2) return r;
+  // The clicked wall's shade: the most of it within a foot and a half of the click.
+  const tally = new Map<string, number>();
+  for (const ws of walk) for (const q of ws) if (q.c && Math.hypot(q.p[0] - click[0], q.p[1] - click[1]) <= 1.5 * upf) tally.set(q.c, (tally.get(q.c) ?? 0) + 1);
+  const mine = [...tally].sort((a, b) => b[1] - a[1])[0]?.[0];
+  if (!mine) return r;
+  // (Outside walls the darkest shade, inside ones any lighter: a plan can shade some inside walls a third way — the
+  // cross-hatched plumbing walls. Harrison, 2026-11-30: 10' of them cut off an inside-wall click.)
+  const lumOf = (c: string) => { const v = parseInt(c.slice(1, 7), 16); return ((v >> 16) & 255) + ((v >> 8) & 255) + (v & 255); };
+  const darkest = [...seen].sort((a, b) => lumOf(a) - lumOf(b))[0];
+  const same = (c: string | null) => c === mine || (!(globalThis as { __shadeExact?: boolean }).__shadeExact && !!c && mine !== darkest && c !== darkest);
+  // Each run cut to the stretches of that shade (unfilled bits between two of them — an opening — kept).
+  const keep: Pt[][] = [];
+  for (const ws of walk) {
+    const ok = ws.map((q) => same(q.c));
+    for (let i = 0; i < ws.length; i++) {
+      if (ws[i].c !== null) continue;
+      let a = i - 1, b = i + 1;
+      while (a >= 0 && ws[a].c === null) a--;
+      while (b < ws.length && ws[b].c === null) b++;
+      ok[i] = a >= 0 && b < ws.length && same(ws[a].c) && same(ws[b].c);
+    }
+    // (A stub of another shade, 4' or less, where the run ends past the clicked shade — a post at the end of an inside
+    // wall, filled dark: the wall's own end. Harrison, 2026-11-30: the kitchen/living posts.)
+    if (!(globalThis as { __noShadeStub?: boolean }).__noShadeStub && mine !== darkest && ok.some(Boolean)) {
+      const lenOf = (i: number, j: number) => Math.hypot(ws[j].p[0] - ws[i].p[0], ws[j].p[1] - ws[i].p[1]);
+      let i0 = 0;
+      while (i0 < ws.length && !ok[i0]) i0++;
+      if (i0 > 0 && i0 < ws.length && lenOf(0, i0) <= 4 * upf) for (let i = 0; i < i0; i++) ok[i] = true;
+      let i1 = ws.length - 1;
+      while (i1 >= 0 && !ok[i1]) i1--;
+      if (i1 < ws.length - 1 && i1 >= 0 && lenOf(i1, ws.length - 1) <= 4 * upf) for (let i = i1 + 1; i < ws.length; i++) ok[i] = true;
+    }
+    let cur: Pt[] = [];
+    const flush = () => {
+      if (cur.length >= 2 && Math.hypot(cur[cur.length - 1][0] - cur[0][0], cur[cur.length - 1][1] - cur[0][1]) >= 6 * inch) keep.push(cur);
+      cur = [];
+    };
+    for (let i = 0; i < ws.length; i++) {
+      if (!ok[i]) {
+        flush();
+        continue;
+      }
+      if (!cur.length || ws[i].corner || i === ws.length - 1 || !ok[i + 1]) cur.push(ws[i].p);
+    }
+    flush();
+  }
+  if (!keep.length) return r;
+  const lum = (c: string) => { const v = parseInt(c.slice(1, 7), 16); return ((v >> 16) & 255) + ((v >> 8) & 255) + (v & 255); };
+  // (The darkest shade is the outside walls'.)
+  const kind: WallKind = [...seen].every((c) => c === mine || lum(c) > lum(mine)) ? "exterior" : r.kind;
+  const lengthFt = keep.reduce((n, run) => n + run.slice(1).reduce((m, q, k) => m + Math.hypot(q[0] - run[k][0], q[1] - run[k][1]), 0), 0) / upf;
+  return { ...r, kind, runs: keep, lengthFt };
 }
 
 /**

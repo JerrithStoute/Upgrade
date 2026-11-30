@@ -3,6 +3,7 @@
 import { systemDb } from "@/lib/db";
 import { getStationUser, stationLog } from "@/lib/station-auth";
 import { copyJobAcross } from "@/lib/job-copy-across";
+import { PURPOSE_NEEDED, readPurpose } from "@/lib/station-access";
 
 export type CopyState = { error?: string; done?: string } | undefined;
 
@@ -14,6 +15,8 @@ export async function copyJobToBuilder(_prev: CopyState, fd: FormData): Promise<
   const toCompanyId = String(fd.get("to") ?? "");
   if (!fromCompanyId || !projectId) return { error: "Pick the job to copy" };
   if (!toCompanyId) return { error: "Pick the builder to copy it to" };
+  const why = readPurpose(fd);
+  if (!why) return { error: PURPOSE_NEEDED };
   if (fromCompanyId === toCompanyId) return { error: "Pick a different builder to copy it to — that job is already theirs" };
   const [from, to, job] = await Promise.all([
     systemDb.company.findUnique({ where: { id: fromCompanyId }, select: { name: true } }),
@@ -29,7 +32,9 @@ export async function copyJobToBuilder(_prev: CopyState, fd: FormData): Promise<
       contract: fd.get("contract") === "on",
       changeOrders: fd.get("changeOrders") === "on",
     });
-    await stationLog(me.id, "job.copied", `Copied ${from.name}'s #${job.number} ${job.name} to ${to.name} as #${made.number}`, toCompanyId);
+    // On both builders' pages: the one whose job was opened, and the one it went to.
+    await stationLog(me.id, "data.access", `${me.name} opened ${from.name}'s job #${job.number} ${job.name} to copy it to ${to.name} — why: ${why}`, fromCompanyId);
+    await stationLog(me.id, "job.copied", `Copied ${from.name}'s #${job.number} ${job.name} to ${to.name} as #${made.number} — why: ${why}`, toCompanyId);
     return { done: `Copied to ${to.name} as #${made.number} ${made.name}.` };
   } catch (err) {
     console.error("Copy a job to another builder:", err);

@@ -45,6 +45,7 @@ for (const s of sheets) {
       }
     }
     const tag = `${s.plan.name} p${s.pageNumber} [${a.map(Math.round)}]-[${b.map(Math.round)}] old ${res.old === 999 ? "none" : res.old.toFixed(1)} new ${res.new === 999 ? "none" : res.new.toFixed(1)}`;
+    if (process.env.MISSES && res.new > 2) console.log("MISS", tag);
     if (res.old > 2 && res.new <= 2) better.push(tag);
     if (res.old <= 2 && res.new > 2) worse.push(tag);
   }

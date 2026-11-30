@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { db, systemDb } from "@/lib/db";
 import { stationLog } from "@/lib/station-auth";
-import { hashPassword, signOutEverywhere } from "@/lib/auth";
+import { getCurrentUser, hashPassword, signOutEverywhere } from "@/lib/auth";
 import { hashToken, sendResetEmail, sendSecurityNotice, sendVerifyEmail, redeemLink } from "@/lib/account";
 import { passwordProblem } from "@/lib/passwords";
 import { recordFailure, retryAfter } from "@/lib/rate-limit";
@@ -17,6 +17,9 @@ import { passedRobotCheck, ROBOT_CHECK_FAILED } from "@/lib/turnstile";
 import { STARTER_COST_CODES } from "@/lib/starter-cost-codes";
 import { addSampleJob } from "@/lib/sample-job";
 import { logActivity } from "@/lib/activity";
+import { termsAcceptance } from "@/lib/terms";
+
+const TERMS_NEEDED = "Check the box to agree to the Terms of Service and Privacy Policy";
 
 export type FormState = { error?: string; ok?: string; email?: string } | undefined;
 
@@ -65,6 +68,7 @@ export async function signUp(_prev: FormState, fd: FormData): Promise<FormState>
   const starterLumber = fd.get("starterLumber") === "on";
   const sampleJob = fd.get("sampleJob") === "on";
   if (!companyName || !name) return { error: "Fill in your company name and your name" };
+  if (fd.get("terms") !== "on") return { error: TERMS_NEEDED };
   if (!emailOk(email)) return { error: "That email doesn't look right" };
   if (email !== invite.email) return { error: `This invitation is for ${invite.email} — sign up with that email` };
   const problem = passwordProblem(password, email);
@@ -76,7 +80,7 @@ export async function signUp(_prev: FormState, fd: FormData): Promise<FormState>
   // A new company starts with no automatic emails: each is its choice (notify-rules.ts).
   const company = await systemDb.company.create({ data: { name: companyName, notifyRules: "{}" } });
   const user = await runAsCompany(company.id, async () => {
-    const u = await db.user.create({ data: { email, name, passwordHash: await hashPassword(password), role: "ADMIN", passwordChangedAt: new Date() } });
+    const u = await db.user.create({ data: { email, name, passwordHash: await hashPassword(password), role: "ADMIN", passwordChangedAt: new Date(), ...termsAcceptance() } });
     if (starter) await db.costCode.createMany({ data: STARTER_COST_CODES.map((c, i) => ({ code: c.code, name: c.name, division: c.division, sortOrder: i })) });
     if (starterLumber) await addStarterLumber();
     // A made-up house to explore first (sample-job.ts) — after the cost codes, so it files under theirs.
@@ -153,6 +157,7 @@ export async function acceptInvite(_prev: FormState, fd: FormData): Promise<Form
   const invite = token ? await systemDb.invite.findUnique({ where: { tokenHash: hashToken(token) } }) : null;
   if (!invite || invite.acceptedAt || invite.expiresAt < new Date()) return { error: "That invitation isn't valid any more — ask for a new one" };
   if (!name) return { error: "Put in your name" };
+  if (fd.get("terms") !== "on") return { error: TERMS_NEEDED };
   if (password !== String(fd.get("confirm") ?? "")) return { error: "The two passwords don't match — type them again" };
   const problem = passwordProblem(password, invite.email);
   if (problem) return { error: problem };
@@ -177,6 +182,7 @@ export async function acceptInvite(_prev: FormState, fd: FormData): Promise<Form
         role,
         emailVerifiedAt: new Date(),
         passwordChangedAt: new Date(),
+        ...termsAcceptance(),
         ...(role === "STAFF" ? await invitedPosition(perms) : {}),
         vendorId: invite.kind === "VENDOR" ? invite.vendorId : null,
       },
@@ -189,4 +195,14 @@ export async function acceptInvite(_prev: FormState, fd: FormData): Promise<Form
   }).catch((e: Error) => e);
   if (userId instanceof Error) return { error: userId.message };
   redirect(await afterFirstStep(userId, "/dashboard?welcome=1"));
+}
+
+// --- Accept the Terms (someone already signed in: /accept-terms) ----------------------
+
+export async function acceptTerms(_prev: FormState, fd: FormData): Promise<FormState> {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  if (fd.get("terms") !== "on") return { error: TERMS_NEEDED };
+  await systemDb.user.update({ where: { id: user.id }, data: termsAcceptance() });
+  redirect(user.role === "CLIENT" ? "/portal" : user.role === "VENDOR" ? "/vendor" : "/dashboard");
 }

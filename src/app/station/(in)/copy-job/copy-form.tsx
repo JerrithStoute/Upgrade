@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { Field, SubmitButton } from "@/components/ui";
 import { FormNote } from "@/components/auth-card";
 import { copyJobToBuilder, type CopyState } from "./actions";
+import { PurposeField } from "../purpose-field";
 
 type Builder = { id: string; name: string; jobs: { id: string; number: number; name: string; status: string }[] };
 
@@ -60,6 +61,7 @@ export function CopyJobForm({ builders }: { builders: Builder[] }) {
           </span>
         </label>
       </div>
+      <PurposeField />
       <div className="flex items-center gap-3">
         <SubmitButton pendingText="Copying… (a big job takes a minute)">Copy the job</SubmitButton>
         {state?.done ? <span className="text-sm text-emerald-700">{state.done}</span> : null}

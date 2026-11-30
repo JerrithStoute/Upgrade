@@ -31,7 +31,7 @@ export default async function InvitePage({ searchParams }: { searchParams: Promi
   const brand = invite.kind === "CLIENT" || invite.kind === "VENDOR" ? await brandForCompany(invite.companyId) : null;
   return (
     <AuthCard brand={brand} title={`Join ${company.name}`} intro={`You're invited to ${what}. Choose a password to get started.`}>
-      <InviteForm token={token} email={invite.email} name={invite.name ?? ""} />
+      <InviteForm token={token} email={invite.email} name={invite.name ?? ""} builder={brand ? company.name : null} />
     </AuthCard>
   );
 }

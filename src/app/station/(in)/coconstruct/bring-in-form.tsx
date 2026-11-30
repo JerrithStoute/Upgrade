@@ -1,5 +1,6 @@
 "use client";
 
+import { PurposeField } from "../purpose-field";
 import { useMemo, useRef, useState, useTransition } from "react";
 import { Button, Card, CardHeader, Field } from "@/components/ui";
 import { FormNote } from "@/components/auth-card";
@@ -276,6 +277,9 @@ export function BringInForm({ builders }: { builders: { id: string; name: string
                   </tr>
                 </tbody>
               </table>
+              <div className="max-w-sm">
+                <PurposeField />
+              </div>
               <div className="flex items-center gap-3">
                 <Button type="button" onClick={bringIn} disabled={pending}>
                   {pending ? "Bringing it in…" : "Bring it in"}

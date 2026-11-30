@@ -4,6 +4,7 @@ import { BrandMark } from "@/components/brand-mark";
 import { getBrand } from "@/lib/company-brand";
 import { requireVendor } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { TermsLinks } from "@/components/terms-agree";
 import { Avatar } from "@/components/ui/avatar";
 import { GetTheAppBanner } from "@/components/phone-app";
 import { VendorNav } from "@/components/vendor/nav";
@@ -61,6 +62,7 @@ export default async function VendorLayout({ children }: { children: React.React
         {companyName}
         {company?.phone ? ` · ${company.phone}` : ""}
         {company?.email ? ` · ${company.email}` : ""}
+        <TermsLinks className="mt-1 block text-slate-400" />
       </footer>
     </div>
   );

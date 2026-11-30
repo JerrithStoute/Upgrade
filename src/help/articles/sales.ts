@@ -89,11 +89,11 @@ export const SALES: HelpArticle[] = [
     group: "Directory",
     area: "leads",
     pages: ["/clients", "/clients/new", "/clients/*", "/clients/*/edit"],
-    what: "**Clients** lists the people you build for: their contact details, their jobs, and their sign-in to the client portal, where they follow their job, make selections, approve change orders and pay invoices.",
+    what: "**Clients** lists the people you build for: their contact details, their jobs, and their sign-in to the client portal, where they follow their job, make selections, approve change orders and view invoices.",
     how: [
       "Click **Directory** (the Clients tab), then **+ New client**. Making a job? Pick **+ New client…** at the bottom of its client list instead — you stay on the job. (A lead that becomes a job makes its client by itself.)",
       "Fill in their name, contact details and address, and click **Create client**.",
-      "On the client's page, their email is already in the **Client portal** box: click **Invite**. They get an email to choose their own password.",
+      "On the client's page, their email is already in the **Client portal** box: click **Invite**. They get an email to choose their own password and agree to The Builder Station's Terms of Service.",
     ],
     sections: [
       {

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "@/components/link";
+import { TermsLinks } from "@/components/terms-agree";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import {
@@ -132,6 +133,7 @@ function SidebarContent({
           );
         })}
       </nav>
+      <TermsLinks className="shrink-0 px-6 pb-3 text-[11px] text-slate-400" />
     </>
   );
 }
@@ -282,6 +284,7 @@ export function MobileNav({ allowed }: { allowed: string[] }) {
                 </li>
               ))}
             </ul>
+            <TermsLinks className="block pb-2 text-center text-xs text-slate-400" />
           </nav>
         </>
       ) : null}

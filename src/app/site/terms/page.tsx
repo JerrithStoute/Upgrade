@@ -1,72 +1,28 @@
 import { LegalPage } from "../legal";
+import { TERMS_UPDATED } from "@/lib/terms";
+import { BETA_INTRO, BETA_TERMS, TERMS_INTRO, TERMS_SECTIONS } from "./text";
 
 export const metadata = { title: "Terms of Service" };
 
 export default function TermsPage() {
   return (
-    <LegalPage
-      title="Terms of Service"
-      updated="October 12, 2026"
-      sections={[
-        {
-          h: "The service",
-          p: [
-            "The Builder Station is online software for home builders and remodelers: takeoffs, estimates, schedules, budgets, purchasing, and portals for clients and vendors. These terms are between The Builder Station and the company that signs up (“you”).",
-          ],
-        },
-        {
-          h: "Your account",
-          p: [
-            "You're responsible for the people you give logins to — your team, your clients and your vendors — and for what they do in your account. Keep passwords private and tell us right away if you think someone got into your account.",
-          ],
-        },
-        {
-          h: "Your data is yours",
-          p: [
-            "Everything you put in — plans, estimates, prices, schedules, files, client and vendor details — belongs to you. We use it only to run the service for you, and we don't sell it. You can get your data out at any time while your account is open, and for 30 days after it closes.",
-          ],
-        },
-        {
-          h: "Billing",
-          p: [
-            "Your subscription is billed monthly, per company. It includes a set number of users, and more can be added for a monthly fee per user; your clients and vendors are never charged. There's no contract: you can cancel any time and your subscription runs to the end of the month you've paid for. We'll give you at least 30 days' notice before a price change.",
-          ],
-        },
-        {
-          h: "Acceptable use",
-          p: [
-            "Don't use the service to break the law, to send spam, to upload anything you don't have the right to share, or to try to get into other companies' accounts or the service's systems.",
-          ],
-        },
-        {
-          h: "Your numbers are your call",
-          p: [
-            "The Builder Station helps you measure, count and price — including suggestions like span tables and waste. You're responsible for checking quantities, sizes, prices and code requirements before you bid, order or build.",
-          ],
-        },
-        {
-          h: "Availability and changes",
-          p: [
-            "We work to keep the service running and backed up, but it's provided “as is” and may occasionally be down for maintenance or outages. We improve the service over time and may change features; we won't take away something you rely on without notice.",
-          ],
-        },
-        {
-          h: "Limits of liability",
-          p: [
-            "To the extent the law allows, our total liability for any claim is limited to what you paid us in the 12 months before it, and we aren't liable for indirect or lost-profit damages.",
-          ],
-        },
-        {
-          h: "Ending your account",
-          p: [
-            "You can close your account any time. We may suspend or close an account that doesn't pay or breaks these terms, after letting you know when we reasonably can.",
-          ],
-        },
-        {
-          h: "Contact",
-          p: ["Questions about these terms: support@thebuilderstation.com."],
-        },
-      ]}
-    />
+    <LegalPage title="Terms of Service" updated={TERMS_UPDATED} intro={TERMS_INTRO} sections={TERMS_SECTIONS} draft={false}>
+      <section id="appendix-a" className="mt-14 border-t border-slate-200 pt-10">
+        <h2 className="text-center text-lg font-semibold">Appendix A</h2>
+        <p className="text-center text-sm font-semibold tracking-wide text-slate-600">BETA TERMS</p>
+        <p className="mt-4 text-slate-700">{BETA_INTRO}</p>
+        <div className="mt-6 overflow-hidden rounded-md ring-1 ring-slate-300">
+          <p className="bg-slate-200 px-4 py-2 text-center text-sm font-semibold">Beta Period</p>
+          <dl className="divide-y divide-slate-200">
+            {BETA_TERMS.map((r) => (
+              <div key={r.label} className="grid gap-1 px-4 py-3 sm:grid-cols-[9rem_1fr] sm:gap-4">
+                <dt className="font-semibold text-slate-900">{r.label}</dt>
+                <dd className="text-slate-700">{r.text}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+    </LegalPage>
   );
 }

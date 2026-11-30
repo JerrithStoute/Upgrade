@@ -3,6 +3,7 @@ import path from "node:path";
 import { test, expect, type Page } from "@playwright/test";
 import { makeBuilderInvite } from "../../src/lib/builder-invites";
 import { FLOW_COMPANY, FLOW_EMAIL } from "./cleanup";
+import { systemDb } from "../../src/lib/db";
 
 /**
  * One builder's first day, the way they'd click it: sign up from an invitation, look at the sample job,
@@ -49,6 +50,9 @@ test("a new builder signs up from an invitation and confirms their email", async
   await page.locator("[name=name]").fill("Flo Tester");
   await page.locator("[name=password]").fill("flow-test-password-2026");
   await expect(page.locator("[name=sampleJob]")).toBeChecked();
+  // The Terms: a link to read them, and the box to agree (Terms § 1.1).
+  await expect(page.getByRole("link", { name: "Terms of Service" })).toHaveAttribute("href", "/terms");
+  await page.locator("[name=terms]").check();
   await page.locator("form button[type=submit]").click();
   await expect(page.getByText(FLOW_EMAIL).first()).toBeVisible();
 
@@ -944,6 +948,29 @@ test("opens a teammate from Directory → Team and edits them right there", asyn
   await expect(page).toHaveURL(/\/team\/c[a-z0-9]+$/);
   await page.getByRole("link", { name: "← Team" }).click();
   await expect(page.getByText("Owner").first()).toBeVisible();
+});
+
+test("the Terms of Service are the final ones, linked from the menu", async () => {
+  await page.goto("/dashboard");
+  const terms = page.getByRole("link", { name: "Terms", exact: true }).first();
+  await expect(terms).toHaveAttribute("href", "/terms");
+  await page.goto("/terms");
+  await expect(page.getByRole("heading", { name: "Terms of Service" })).toBeVisible();
+  await expect(page.getByText("1.1 Acceptance.")).toBeVisible();
+  await expect(page.getByText("Draft — to be reviewed")).toHaveCount(0);
+  await page.goto("/dashboard");
+});
+
+test("someone who hasn't accepted the current Terms is asked to first, then goes on", async () => {
+  await systemDb.user.update({ where: { email: FLOW_EMAIL }, data: { termsVersion: null, termsAcceptedAt: null } });
+  await page.goto("/projects");
+  await expect(page).toHaveURL(/\/accept-terms/);
+  await page.locator("[name=terms]").check();
+  await page.getByRole("button", { name: "Accept and continue" }).click();
+  await expect(page).toHaveURL(/\/dashboard/);
+  const row = await systemDb.user.findUnique({ where: { email: FLOW_EMAIL }, select: { termsVersion: true, termsAcceptedAt: true } });
+  expect(row?.termsVersion).toBeTruthy();
+  expect(row?.termsAcceptedAt).toBeTruthy();
 });
 
 test("reports a problem", async () => {

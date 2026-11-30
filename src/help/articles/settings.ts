@@ -18,7 +18,7 @@ export const SETTINGS: HelpArticle[] = [
       {
         heading: "On the Team list (admins)",
         items: [
-          { name: "Invite someone", what: "Email, name and position, then **Send invite**: they get an email to choose their own password (good for 7 days). You never set anyone's password. **Admin** gets everything, including Settings." },
+          { name: "Invite someone", what: "Email, name and position, then **Send invite**: they get an email to choose their own password and agree to The Builder Station's Terms of Service (good for 7 days). You never set anyone's password. **Admin** gets everything, including Settings." },
           { name: "Invited · waiting", what: "Invites not yet accepted, in the list. **Resend** sends a fresh 7-day link; **Cancel** stops the old link working." },
           { name: "Add someone who doesn't sign in", what: "A crew member you put on the schedule or the time clock: name, title (Framer) and phone. Their page opens to fill in the rest." },
           { name: "Sign-in", what: "When each person last signed in, or **No sign-in** / **Turned off**." },

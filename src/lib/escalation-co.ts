@@ -11,8 +11,8 @@ import { fmtDate } from "./utils";
 
 /**
  * Material price escalation as a change order: one click on the price change sheet makes a draft
- * change order for the increase the client's sheet shows — one line, no profit on it (the contract
- * lets you charge the increase itself) — with that sheet attached as a PDF the client sees. It's
+ * change order for the increase the client's sheet shows — one line, no profit on it (just the
+ * increase itself, where the contract allows it) — with that sheet attached as a PDF the client sees. It's
  * a draft like any other: you look it over and send it. Clicking again while that draft is still a
  * draft brings it up to today's prices instead of making a second one.
  */

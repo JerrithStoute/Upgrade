@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { authButton, FormNote } from "@/components/auth-card";
 import { RobotCheck } from "@/components/robot-check";
+import { TermsAgree } from "@/components/terms-agree";
 import { resendConfirmation, signUp, type FormState } from "../actions";
 
 export function SignUpForm({ robotKey, invite }: { robotKey: string | null; invite: { token: string; email: string; name: string | null; companyName: string | null } }) {
@@ -94,6 +95,7 @@ export function SignUpForm({ robotKey, invite }: { robotKey: string | null; invi
           <span className="block text-xs text-slate-500">A made-up house with an estimate, schedule, selections and invoices filled in. Remove it in one click when you&apos;re done.</span>
         </span>
       </label>
+      <TermsAgree />
       <RobotCheck siteKey={robotKey} round={state} />
       <FormNote error={state?.error} />
       <button type="submit" disabled={pending} className={authButton}>

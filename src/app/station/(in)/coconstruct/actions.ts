@@ -1,5 +1,6 @@
 "use server";
 
+import { PURPOSE_NEEDED, readPurpose } from "@/lib/station-access";
 import { systemDb } from "@/lib/db";
 import { getStationUser, stationLog } from "@/lib/station-auth";
 import { readSheet } from "@/lib/coconstruct/xlsx";
@@ -55,6 +56,8 @@ export async function bringInCoConstruct(fd: FormData): Promise<CcBringIn> {
   if (!company) return { error: "Pick the builder it goes to" };
   const jobName = String(fd.get("jobName") ?? "").trim();
   if (!jobName) return { error: "Give the job its name (the same as in QuickBooks)" };
+  const why = readPurpose(fd);
+  if (!why) return { error: PURPOSE_NEEDED };
   try {
     const { est } = await readEstimate(fd);
     let plan: CcPlan;
@@ -85,7 +88,7 @@ export async function bringInCoConstruct(fd: FormData): Promise<CcBringIn> {
       files,
     );
     const t = planTotals(est, plan);
-    await stationLog(me.id, "job.imported", `Brought in CoConstruct job ${made.name} for ${company.name} as #${made.number} (contract ${t.contract.toFixed(2)})`, companyId);
+    await stationLog(me.id, "job.imported", `Brought in CoConstruct job ${made.name} for ${company.name} as #${made.number} (contract ${t.contract.toFixed(2)}) — why: ${why}`, companyId);
     return { done: `Brought in as #${made.number} ${made.name} for ${company.name}.` };
   } catch (err) {
     console.error("Bring in a CoConstruct job:", err);

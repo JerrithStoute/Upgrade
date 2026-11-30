@@ -45,6 +45,8 @@ export async function extractSegments(pdfjs: PdfJs, page: PDFPageProxy, arcs?: n
   // Filled triangles, held back: some programs fill a solid wall as a string of triangles, and the seams between
   // them (an edge two triangles share) cross the wall from corner to corner — no line anyone drew.
   const tris = new Map<string, number[]>();
+  // Short pieces, specks too (under MIN_SEGMENT, left out of `out`): a door swing drawn as tiny strokes, each its own path.
+  const shortPieces: number[] = [];
 
   for (let i = 0; i < list.fnArray.length && out.length < MAX_SEGMENTS * 4; i++) {
     const fn = list.fnArray[i];
@@ -105,6 +107,7 @@ export async function extractSegments(pdfjs: PdfJs, page: PDFPageProxy, arcs?: n
       const seg = (a: [number, number], b: [number, number]) => {
         const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
         if (len >= MIN_SEGMENT || len === 0) out.push(a[0], a[1], b[0], b[1]);
+        if (swings && len > 0 && len < 24) shortPieces.push(a[0], a[1], b[0], b[1]);
       };
       // (A door swing some programs draw as a run of short straight pieces, not a curve: each run of
       // lines in the path, looked at for one when it ends.)
@@ -200,7 +203,8 @@ export async function extractSegments(pdfjs: PdfJs, page: PDFPageProxy, arcs?: n
   // with no swing open once a sheet has swings — 2026-11-25, O'Quinn: 2 found, 5 rooms joined).
   // (OFF for now — lab only: on the answer key it shrank rooms builders kept, Goines and Winnie among them. 2026-11-25.)
   if (swings && (globalThis as { __chainArcs?: boolean }).__chainArcs && drawnDoors(out, swings.filter(doorSized)) === 0) {
-    const more = chainedArcs(out);
+    // (From the short pieces, specks and all: Harrison's swings are 2.4-unit strokes. 2026-11-30.)
+    const more = chainedArcs((globalThis as { __chainOut?: boolean }).__chainOut ? out : shortPieces);
     if (drawnDoors(out, more.filter(doorSized)) >= 3) swings.push(...more);
   }
   return new Float32Array(out);
@@ -251,6 +255,14 @@ export function chainedArcs(out: ArrayLike<number>): DoorSwing[] {
       }
     if (chain.length >= 6) arcsOut.push(...polylineArcs(chain));
   }
+  // (The strokes at each end — touching the jamb, the door's slab — meet more than one other, so the chain stops a
+  // stroke or two short: each end squared up to the nearest 45° within 15°, as the door's drawn. Harrison, 2026-11-30.)
+  if (!(globalThis as { __noArcSnap?: boolean }).__noArcSnap)
+    for (const w of arcsOut)
+      for (const k of ["a", "b"] as const) {
+        const e = w[k], a = Math.atan2(e[1] - w.y, e[0] - w.x), q = Math.round(a / (Math.PI / 4)) * (Math.PI / 4);
+        if (Math.abs(a - q) <= (15 * Math.PI) / 180) w[k] = [w.x + w.r * Math.cos(q), w.y + w.r * Math.sin(q)];
+      }
   return arcsOut;
 }
 

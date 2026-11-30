@@ -2890,7 +2890,7 @@ export function PlanViewer({
       const p = toPage(e.clientX, e.clientY);
       let walls = pickFloor(thisFloorWalls, p, (SNAP_PX * 1.5) / zoom, unitsPerFoot ? unitsPerFoot * 0.75 : 12 / zoom);
       if (!walls && vectors?.length && unitsPerFoot) {
-        const r = findWalls(vectors, p, { unitsPerFoot, clickRadius: (SNAP_PX * 1.5) / zoom, outside: outsideFor(vectors, unitsPerFoot), doors: doorSwings });
+        const r = findWalls(vectors, p, { unitsPerFoot, clickRadius: (SNAP_PX * 1.5) / zoom, outside: outsideFor(vectors, unitsPerFoot), doors: doorSwings, fills });
         if (r.ok) walls = r.runs as Pt[][];
       }
       if (!walls) return setError("No wall there — click right on one of the floor above's walls (or trace them first with Find walls).");
@@ -2937,7 +2937,7 @@ export function PlanViewer({
         return setError("This sheet has no line work to read (a scanned plan?) — walls can't be found here. Trace them with Measure.");
       const click = toPage(e.clientX, e.clientY);
       const t0 = performance.now();
-      const r = findWalls(vectors, click, { unitsPerFoot, clickRadius: (SNAP_PX * 1.5) / zoom, outside: outsideFor(vectors, unitsPerFoot), doors: doorSwings });
+      const r = findWalls(vectors, click, { unitsPerFoot, clickRadius: (SNAP_PX * 1.5) / zoom, outside: outsideFor(vectors, unitsPerFoot), doors: doorSwings, fills });
       // Saved quietly, to improve the wall finder from real use (WallFindLog).
       const log = { projectId, sheetId: sheet.id, conditionId: active.id, click, unitsPerFoot, version: WALL_DETECT_VERSION, ms: performance.now() - t0 };
       if (!r.ok) {
@@ -4485,23 +4485,23 @@ export function PlanViewer({
         ) : tool === "findwalls" ? (
           <span>
             <strong className="font-medium text-slate-800">Find walls{active ? ` · ${active.name}` : ""}:</strong> click a wall — it and the walls connected to
-            it are added. Ctrl+Z takes them back; pick one and Delete to drop it. Esc = stop.
+            it are added. Ctrl+Z takes them back; pick one and Delete to drop it. Esc = stop. <span className="text-slate-400">Check before relying on this.</span>
           </span>
         ) : tool === "findopenings" ? (
           <span>
             <strong className="font-medium text-slate-800">Find openings{active ? ` · ${active.name}` : ""}:</strong> click inside an opening — it's added jamb to
-            jamb with its header and studs; a pair side by side comes as one. A click on a wall adds nothing. Ctrl+Z takes it back. By hand: Measure. Esc = stop.
+            jamb with its header and studs; a pair side by side comes as one. A click on a wall adds nothing. Ctrl+Z takes it back. By hand: Measure. Esc = stop. <span className="text-slate-400">Check before relying on this.</span>
           </span>
         ) : tool === "findarea" ? (
           <span>
             <strong className="font-medium text-slate-800">Find area{active ? ` · ${active.name}` : ""}:</strong> click inside a room — its floor is added, to
-            the inside of the walls. Ctrl+Z takes it back. Two rooms came as one? Pick it, then ✂ Split. Esc = stop.
+            the inside of the walls. Ctrl+Z takes it back. Two rooms came as one? Pick it, then ✂ Split. Esc = stop. <span className="text-slate-400">Check before relying on this.</span>
             {sheetUnreadable ? <strong className="ml-1 text-amber-700">{UNREADABLE}</strong> : null}
           </span>
         ) : tool === "autocount" ? (
           <span>
             <strong className="font-medium text-slate-800">Auto-count{active ? ` · ${active.name}` : ""}:</strong> drag a box around one symbol. Found ones show
-            as dashed rings — click a ring to leave it out, then Add. Esc = cancel.
+            as dashed rings — click a ring to leave it out, then Add. Esc = cancel. <span className="text-slate-400">Check before relying on this.</span>
           </span>
         ) : tool === "ruler" ? (
           <span>

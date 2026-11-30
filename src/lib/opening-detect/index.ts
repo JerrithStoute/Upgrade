@@ -33,7 +33,18 @@ type Opts = {
  * user, 2026-11-25: "one click should take the whole pair"). Past a stub of wall, they stay two.
  */
 export function findOpening(segments: Float32Array | number[], click: Pt, opts: Opts): OpeningFind | null {
-  const first = findOne(segments, click, opts) ?? bySwing(segments, click, opts);
+  // (Nothing along the long walls: again by shorter pieces — a pair of doors between two 1' stubs, the wall's only lines
+  // that way. Reed, 2026-11-30: the office's double doors.)
+  // (A door's swing shut along the same line, most as wide, over that: the door's own jambs. Mom, 2026-11-30.)
+  const byShort = () => {
+    if ((globalThis as { __noShortDirs?: boolean }).__noShortDirs) return null;
+    const s = findOne(segments, click, opts, true);
+    if (!s) return null;
+    const w = bySwing(segments, click, opts);
+    const dir = (f: Found) => Math.atan2(f.b[1] - f.a[1], f.b[0] - f.a[0]);
+    return w && Math.abs(Math.sin(dir(w) - dir(s))) < 0.05 && w.widthIn >= 0.8 * s.widthIn ? w : s;
+  };
+  const first = findOne(segments, click, opts) ?? byShort() ?? bySwing(segments, click, opts);
   if (!first) return null;
   const inch = opts.unitsPerFoot / 12;
   const maxPost = (opts.maxPostIn ?? 3.5) * inch;
@@ -103,7 +114,7 @@ function bySwing(segments: Float32Array | number[], click: Pt, opts: Opts): Foun
   return best;
 }
 
-function findOne(segments: Float32Array | number[], click: Pt, opts: Opts): Found | null {
+function findOne(segments: Float32Array | number[], click: Pt, opts: Opts, short = false): Found | null {
   const upf = opts.unitsPerFoot;
   if (!(upf > 0)) return null;
   const inch = upf / 12;
@@ -132,14 +143,31 @@ function findOne(segments: Float32Array | number[], click: Pt, opts: Opts): Foun
   };
 
   // The walls' directions here: long lines within 4', the most line first.
-  const dirs: { ang: number; w: number }[] = [];
-  for (const l of near) {
-    if (l.len < 2 * upf || distTo(l) > 4 * upf) continue;
-    const d = dirs.find((q) => Math.abs(Math.sin(q.ang - l.ang)) < Math.sin(2 * DEG));
-    if (d) d.w += l.len;
-    else dirs.push({ ang: l.ang, w: l.len });
-  }
-  dirs.sort((p, q) => q.w - p.w);
+  const dirsOf = (minLen: number) => {
+    const dirs: { ang: number; w: number }[] = [];
+    for (const l of near) {
+      if (l.len < minLen || distTo(l) > 4 * upf) continue;
+      const d = dirs.find((q) => Math.abs(Math.sin(q.ang - l.ang)) < Math.sin(2 * DEG));
+      if (d) d.w += l.len;
+      else dirs.push({ ang: l.ang, w: l.len });
+    }
+    return dirs.sort((p, q) => q.w - p.w);
+  };
+  const longDirs = dirsOf(2 * upf).slice(0, 3);
+  // (Short: square to the main walls, a way the long lines didn't try — not hatching's slant. Dickson, 2026-11-30.)
+  // (Or any way at all where it's a wall: two faces a wall's thickness apart, each going on past the click both sides —
+  // a door in a wall on a slant, its pieces under 2'. Harrison, 2026-11-30: the pantry's angled wall.)
+  const wallWay = (ang: number) => {
+    if ((globalThis as { __noShortSlant?: boolean }).__noShortSlant) return false;
+    const ux = Math.cos(ang), uy = Math.sin(ang), nx = -uy, ny = ux, sc = cx * ux + cy * uy, rc = cx * nx + cy * ny;
+    const ls = near.filter((l) => l.len >= upf && Math.abs(Math.sin(l.ang - ang)) < Math.sin(2 * DEG) && distTo(l) <= 4 * upf).map((l) => {
+      const a1 = l.x1 * ux + l.y1 * uy, a2 = l.x2 * ux + l.y2 * uy;
+      return { r: ((l.x1 + l.x2) / 2) * nx + ((l.y1 + l.y2) / 2) * ny, s0: Math.min(a1, a2), s1: Math.max(a1, a2) };
+    });
+    const faceAt = (r: number) => ls.some((p) => Math.abs(p.r - r) <= 0.5 * inch && p.s1 <= sc) && ls.some((p) => Math.abs(p.r - r) <= 0.5 * inch && p.s0 >= sc);
+    return ls.some((p) => Math.abs(p.r - rc) <= 14 * inch && faceAt(p.r) && ls.some((q) => Math.abs(q.r - p.r) >= 2 * inch && Math.abs(q.r - p.r) <= 14 * inch && (q.r - rc) * (p.r - rc) <= 0 && faceAt(q.r)));
+  };
+  const tryDirs = short ? dirsOf(upf).filter((d) => longDirs.length > 0 && (Math.abs(Math.cos(d.ang - longDirs[0].ang)) < Math.sin(2 * DEG) || wallWay(d.ang)) && !longDirs.some((q) => Math.abs(Math.sin(q.ang - d.ang)) < Math.sin(2 * DEG))).slice(0, 2) : longDirs;
 
   // (The click on a line running another way, a foot on past it both ways — or between two such lines a wall's thickness
   // apart: it's on a wall crossing there, not in an opening, and what was found runs across that wall or a room. A door's
@@ -179,7 +207,7 @@ function findOne(segments: Float32Array | number[], click: Pt, opts: Opts): Foun
   let best: (Found & { off: number }) | null = null;
   // (The hatching's opening — where it is; the faces' — exactly where its jambs are, when they agree.)
   let hatchBest: (Found & { off: number; lo: number; hi: number; spacing: number; ang: number; inBand: boolean }) | null = null;
-  for (const { ang } of dirs.slice(0, 3)) {
+  for (const { ang } of tryDirs) {
     const ux = Math.cos(ang), uy = Math.sin(ang), nx = -uy, ny = ux;
     const rc = cx * nx + cy * ny, sc = cx * ux + cy * uy;
     // Lines this way within 14" of the click, as [offset across, start, end along].
@@ -223,7 +251,9 @@ function findOne(segments: Float32Array | number[], click: Pt, opts: Opts): Foun
       const crossing = pieces.filter((p) => p.s0 < sc - 0.5 * inch && p.s1 > sc + 0.5 * inch && p.s1 - p.s0 >= 12 * inch);
       // (Dashes — three or more short pieces in a row, a few inches apart: a header or beam drawn above, dashed across an
       // opening — aren't wall. 2026-11-25, Gaspard's cased openings; gaps to 6", Newman's barn door 2026-11-29.)
-      const shortP = pieces.filter((p) => p.s1 - p.s0 < 9 * inch).sort((x, y) => x.s0 - y.s0);
+      // (Lab only — __dashEnds14: end dashes up to 14" fixed Harrison's dressing door but broke 5 others, 2026-11-30.)
+      const endIn = (globalThis as { __dashEnds14?: boolean }).__dashEnds14 ? 14 : 9;
+      const shortP = pieces.filter((p) => p.s1 - p.s0 < endIn * inch).sort((x, y) => x.s0 - y.s0);
       const dashed = new Set<P>();
       for (let k = 0; k + 2 < shortP.length; k++) {
         const [d0, d1, d2] = [shortP[k], shortP[k + 1], shortP[k + 2]];
@@ -231,6 +261,7 @@ function findOne(segments: Float32Array | number[], click: Pt, opts: Opts): Foun
         // (Gaps of 4"–6" only for even dashes: alike in length and spacing, to ½".)
         const even = !(globalThis as { __dash4?: boolean }).__dash4 && Math.abs(g1 - g2) <= 0.5 * inch && Math.abs(d0.s1 - d0.s0 - (d1.s1 - d1.s0)) <= 0.5 * inch && Math.abs(d1.s1 - d1.s0 - (d2.s1 - d2.s0)) <= 0.5 * inch;
         const gMax = (even ? 6 : 4) * inch;
+        if (d1.s1 - d1.s0 >= 9 * inch || (endIn > 9 && [d0, d1, d2].filter((d) => d.s1 - d.s0 >= 9 * inch).length > 1)) continue;
         if (g1 >= 0.5 * inch && g1 <= gMax && g2 >= 0.5 * inch && g2 <= gMax) [d0, d1, d2].forEach((d) => dashed.add(d));
       }
       // (A dimension's mark on the face — a short piece under a foot, a tick through its middle, running on through a jamb
@@ -267,6 +298,9 @@ function findOne(segments: Float32Array | number[], click: Pt, opts: Opts): Foun
         // wall going on. Newman, 2026-11-29: a window's face with a dimension's piece run 3" into it.)
         const poke = (globalThis as { __noPokeClip?: boolean }).__noPokeClip ? false : cap.s < sc ? p.s1 - cap.s <= 4 * inch && p.s1 < sc && cap.s - p.s0 >= 1.5 * (p.s1 - cap.s) : cap.s - p.s0 <= 4 * inch && p.s0 > sc && p.s1 - cap.s >= 1.5 * (cap.s - p.s0);
         if (!tick && !poke) return p;
+        // (A poke's cap runs on into the wall, toward the click — a trim's line ending on the face from outside isn't the
+        // wall's jamb. Harrison, 2026-11-30: the front door off the porch.)
+        if (!tick && !(globalThis as { __pokeAnySide?: boolean }).__pokeAnySide && !(rc > p.r ? cap.r1 >= p.r + 0.5 * inch : cap.r0 <= p.r - 0.5 * inch)) return p;
         return cap.s < sc ? { ...p, s1: cap.s } : { ...p, s0: cap.s };
       };
       for (const p of pieces.filter((q) => !dashed.has(q) && !crossing.includes(q) && !onThrough(q) && !(q.s0 < sc - 0.5 * inch && q.s1 > sc + 0.5 * inch)).map(clip).sort((x, y) => x.s0 - y.s0)) {
@@ -498,7 +532,9 @@ function findOne(segments: Float32Array | number[], click: Pt, opts: Opts): Foun
             const sn = Math.abs(Math.sin(l.ang - ang));
             if (sn < Math.sin(20 * DEG) || sn > Math.sin(70 * DEG) || l.len > 1.5 * (g2.r - g1.r) / sn + inch) continue;
             const m = [(l.x1 + l.x2) / 2, (l.y1 + l.y2) / 2], ms = m[0] * ux + m[1] * uy, mr = m[0] * nx + m[1] * ny;
-            if (!(ms > lo + inch && ms < hi - inch && mr > g1.r && mr < g2.r)) continue;
+            // (2" in from the jambs: a door's slab corner at its hinge isn't hatching. Harrison, 2026-11-30: the front door.)
+            const jm = (globalThis as { __hatchJamb1?: boolean }).__hatchJamb1 ? inch : 2 * inch;
+            if (!(ms > lo + jm && ms < hi - jm && mr > g1.r && mr < g2.r)) continue;
             // (A tick: a line square to the wall runs through it — the dimension's own.)
             const tick = near.some((k) => k !== l && Math.abs(Math.cos(k.ang - ang)) < Math.sin(3 * DEG) && k.len >= 6 * inch && (() => { const dx = k.x2 - k.x1, dy = k.y2 - k.y1, t = Math.max(0, Math.min(1, ((m[0] - k.x1) * dx + (m[1] - k.y1) * dy) / (k.len * k.len))); return Math.hypot(m[0] - k.x1 - t * dx, m[1] - k.y1 - t * dy) <= 0.75 * inch; })());
             if (tick && framed && !(globalThis as { __oneTickHatch?: boolean }).__oneTickHatch) continue;
@@ -537,10 +573,12 @@ function findOne(segments: Float32Array | number[], click: Pt, opts: Opts): Foun
           const t = Math.abs(fr - g1.r);
           if (t < 2 * inch || t > 14 * inch || rc < Math.min(fr, g1.r) - inch || rc > Math.max(fr, g1.r) + inch) continue;
           // (It runs straight across, 6" or more past both jambs — drawn in pieces end to end, to a hair.)
+          // (Or broken an inch or less at a jamb's cap — the door's frame drawn across it. Reed, 2026-11-30: the porch's doors.)
+          const capIn = (a: number, b: number) => !(globalThis as { __noSillGap?: boolean }).__noSillGap && b - a <= inch && across.some((c) => c.s >= a - 0.3 * inch && c.s <= b + 0.3 * inch && c.r0 <= Math.max(fr, g1.r) && c.r1 >= Math.min(fr, g1.r) && c.r1 - c.r0 <= t + 2 * inch);
           const runs: [number, number][] = [];
           for (const p of [...f].sort((x, y) => x.s0 - y.s0)) {
             const last = runs[runs.length - 1];
-            if (last && p.s0 <= last[1] + 0.3 * inch) last[1] = Math.max(last[1], p.s1);
+            if (last && (p.s0 <= last[1] + 0.3 * inch || capIn(last[1], p.s0))) last[1] = Math.max(last[1], p.s1);
             else runs.push([p.s0, p.s1]);
           }
           if (!runs.some(([a, b]) => a <= g1.lo - 6 * inch && b >= g1.hi + 6 * inch)) continue;

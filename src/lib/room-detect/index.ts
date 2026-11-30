@@ -18,7 +18,7 @@
 import { DEG, bucketOf, distToSeg, grid, toLine, type Line, type Pt } from "../wall-detect";
 
 /** Which rules the room finder runs: saved with each Find area click (AreaFindLog). Change it with them. */
-export const ROOM_DETECT_VERSION = "2026-11-29b";
+export const ROOM_DETECT_VERSION = "2026-11-30a";
 
 export type RoomFindOptions = {
   /** The sheet's scale: page units per real foot. */
@@ -443,6 +443,7 @@ function findRoomOnce(segments: Float32Array | number[], click: Pt, opts: RoomFi
   // 0. Stairs aren't floor: a flight is five or more treads — lines alike in length and direction,
   // spaced evenly 8"–13" apart. The whole flight is blocked off like a wall.
   const stairs: Band[] = [];
+  const treadBands = new Set<Band>(); // the treads themselves, and whole flights (not railings)
   const flights: { treads: Line[]; seed: boolean }[] = [];
   {
     const groups = new Map<string, Line[]>();
@@ -473,22 +474,57 @@ function findRoomOnce(segments: Float32Array | number[], click: Pt, opts: RoomFi
           if (ang < 0) ang += Math.PI;
           const [nx, ny] = [-uy, ux];
           const sa = ax * ux + ay * uy;
-          stairs.push({ ang, ux, uy, nx, ny, rho: ax * nx + ay * ny, half: (s1 - s0) / 2, s0: Math.min(sa, sa + len), s1: Math.max(sa, sa + len) });
+          // (Its ends at the first and last treads: a band's blocked a half-width past its ends, here the treads' half
+          // length — 20" of the floor beside the stair gone. Pindo's loft, 2026-11-29.)
+          const trim = (opts as { __stairPad?: boolean }).__stairPad || (globalThis as { __stairPad?: boolean }).__stairPad ? 0 : Math.min((s1 - s0) / 2, len / 2);
+          stairs.push({ ang, ux, uy, nx, ny, rho: ax * nx + ay * ny, half: (s1 - s0) / 2, s0: Math.min(sa, sa + len) + trim, s1: Math.max(sa, sa + len) - trim });
         }
       };
-      for (let i = 1; i < list.length; i++) {
-        const prev = run[run.length - 1];
-        const gap = list[i].rho - prev.rho;
-        const step = run.length > 1 ? prev.rho - run[run.length - 2].rho : gap;
-        const overlap = Math.min(prev.s1, list[i].s1) - Math.max(prev.s0, list[i].s0);
-        if (gap >= 8 * inch && gap <= 13 * inch && Math.abs(gap - step) <= inch && overlap >= 0.8 * (prev.s1 - prev.s0)) run.push(list[i]);
-        else if (gap < 0.5 * inch) continue;
-        else {
+      if ((opts as { __oldFlights?: boolean }).__oldFlights || (globalThis as { __oldFlights?: boolean }).__oldFlights) {
+        for (let i = 1; i < list.length; i++) {
+          const prev = run[run.length - 1];
+          const gap = list[i].rho - prev.rho;
+          const step = run.length > 1 ? prev.rho - run[run.length - 2].rho : gap;
+          const overlap = Math.min(prev.s1, list[i].s1) - Math.max(prev.s0, list[i].s0);
+          if (gap >= 8 * inch && gap <= 13 * inch && Math.abs(gap - step) <= inch && overlap >= 0.8 * (prev.s1 - prev.s0)) run.push(list[i]);
+          else if (gap < 0.5 * inch) continue;
+          else {
+            close();
+            run = [list[i]];
+          }
+        }
+        close();
+      } else {
+        // (A line the same length elsewhere on the sheet, falling between two treads in the sort — another stair, a
+        // dimension — isn't beside this flight: passed over, not the flight's end. Pindo's loft, 2026-11-29: its 12
+        // treads read as three flights of 4, none a stair.)
+        let rest = list;
+        while (rest.length) {
+          run = [rest[0]];
+          const used = new Set<Line>([rest[0]]);
+          for (let i = 1; i < rest.length; i++) {
+            const l = rest[i], prev = run[run.length - 1];
+            const gap = l.rho - prev.rho;
+            if (gap > 13 * inch) break;
+            const overlap = Math.min(prev.s1, l.s1) - Math.max(prev.s0, l.s0);
+            // (Elsewhere entirely — not beside the flight at all: passed over. Partly beside it — a cabinet's or a shelf's
+            // lines among evenly spaced others: the run ends, as before.)
+            if (overlap <= 0) continue;
+            if (overlap < 0.8 * (prev.s1 - prev.s0)) break;
+            if (gap < 0.5 * inch) {
+              used.add(l);
+              continue;
+            }
+            const step = run.length > 1 ? prev.rho - run[run.length - 2].rho : gap;
+            if (gap >= 8 * inch && Math.abs(gap - step) <= inch) {
+              run.push(l);
+              used.add(l);
+            } else break;
+          }
           close();
-          run = [list[i]];
+          rest = rest.filter((l) => !used.has(l));
         }
       }
-      close();
     }
   }
 
@@ -513,6 +549,7 @@ function findRoomOnce(segments: Float32Array | number[], click: Pt, opts: RoomFi
     for (const f of flights.filter(near))
       for (const t of f.treads) {
         stairs.push(thin(t));
+        treadBands.add(stairs[stairs.length - 1]);
         ends.push({ p: [t.x1, t.y1], ang: t.ang }, { p: [t.x2, t.y2], ang: t.ang });
       }
     if (ends.length)
@@ -629,9 +666,12 @@ function findRoomOnce(segments: Float32Array | number[], click: Pt, opts: RoomFi
       return inFilled(shapes, w.ux * sv + w.nx * w.rho, w.uy * sv + w.ny * w.rho);
     });
   let wallFill: FilledShape[] | null = null;
+  const fillKinds: { len: number; shapes: FilledShape[] }[] = [];
+  // (Gray shades that fill a few walls the way wall fill does — under the share above: a third shade. See below.)
+  const fewGray: { len: number; shapes: FilledShape[] }[] = [];
   if (opts.fills?.length) {
     let most = 20 * upf;
-    for (const shapes of fillsByColor(opts.fills).values()) {
+    for (const [color, shapes] of fillsByColor(opts.fills).entries()) {
       check();
       // (A wall's fill is just between its faces: a step past either face is out of it — not lines
       // drawn across a big filled area, like an elevation's siding. Looked at in three places along the
@@ -655,11 +695,39 @@ function findRoomOnce(segments: Float32Array | number[], click: Pt, opts: RoomFi
       // (Walls are filled piece by piece all over the plan; a sheet's border drawn as one heavy filled
       // frame is one shape, or a few.)
       if (len > most && pieces.size >= 6) [most, wallFill] = [len, shapes];
+      if (len > 20 * upf && pieces.size >= 6) fillKinds.push({ len, shapes });
+      if (len >= 4 * upf && pieces.size >= 2) {
+        const v = parseInt(color.slice(1), 16), [r, g, b] = [v >> 16, (v >> 8) & 255, v & 255];
+        if (Math.max(r, g, b) - Math.min(r, g, b) <= 4) fewGray.push({ len, shapes });
+      }
+    }
+    // (A plan can fill its walls in two shades — dark outside walls, light inside ones: Reed, 2026-11-29. Each shade
+    // that fills a good share of walls the way the main one does is wall fill too.)
+    if (wallFill && !(opts as { __oneFill?: boolean }).__oneFill && !(globalThis as { __oneFill?: boolean }).__oneFill) {
+      const also = fillKinds.filter((k) => k.shapes !== wallFill && k.len >= 0.3 * most);
+      // (Two shades already — a third gray, filling a few walls just between their faces, is one more: the cross-hatched
+      // plumbing walls, #ebebeb. Harrison, 2026-11-30: bedroom 2 ran through its bath's wall.)
+      if (also.length && !(globalThis as { __noThirdGray?: boolean }).__noThirdGray) also.push(...fewGray.filter((k) => k.shapes !== wallFill && !also.some((a) => a.shapes === k.shapes)));
+      if (also.length) wallFill = [...wallFill, ...also.flatMap((k) => k.shapes)];
     }
   }
   // On a plan that fills its walls, its short pieces too — down to 4" (a door's return beside a corner),
   // small boxes and all: the fill says which are wall.
   if (wallFill) bands.splice(0, bands.length, ...wallPieces(4 * inch, true));
+  // (A stroke at a slant inside a strip of wall fill — a 14" or thinner strip, running another way — is the strip's
+  // cross-hatching, not wall: in line from strip to strip, they were bridged across rooms. Harrison, 2026-11-30.)
+  if (wallFill && !(globalThis as { __keepHatchBands?: boolean }).__keepHatchBands) {
+    const strip = (w: Band) => {
+      const sv = (w.s0 + w.s1) / 2, [x, y] = [w.ux * sv + w.nx * w.rho, w.uy * sv + w.ny * w.rho];
+      return wallFill!.some((f) => {
+        const [bw, bh] = [f.box[2] - f.box[0], f.box[3] - f.box[1]];
+        if (Math.min(bw, bh) > 14 * inch || Math.max(bw, bh) < 2 * Math.min(bw, bh) || x < f.box[0] || x > f.box[2] || y < f.box[1] || y > f.box[3]) return false;
+        const long = bw >= bh ? 0 : Math.PI / 2;
+        return Math.abs(Math.sin(w.ang - long)) > Math.sin(10 * DEG) && Math.abs(Math.cos(w.ang - long)) > Math.sin(10 * DEG);
+      });
+    };
+    if (bands.some(strip)) bands.splice(0, bands.length, ...bands.filter((w) => !strip(w)));
+  }
   const filled = (w: Band) => {
     if (wallFill) return insideOf(wallFill, w);
     const [ax, ay] = [w.ux * w.s0 + w.nx * w.rho, w.uy * w.s0 + w.ny * w.rho];
@@ -751,7 +819,32 @@ function findRoomOnce(segments: Float32Array | number[], click: Pt, opts: RoomFi
     // sees the same walls.)
     const bucket = (w: Band) => Math.round(((2 * w.half) / inch) * 4) / 4;
     // (A stair's railing or its side wall, however it's drawn, bounds the room like a wall.)
-    const besideStairs = (w: Band) => stairSide.has(w) || nearStairsCheck(w);
+    // (A washer/dryer counter, a closet shelf, a sink cabinet across the wall from a stair, or tread lines running
+    // on under a room's floor past its wall, aren't walls. Pipkins, Sabine, Dolton, 2026-11-29.)
+    // (Only on the stair's own side: a railing, the gap between two treads, treads a dimension cuts off past the
+    // flight. One with a wall between it and the stair — across the wall from the stairwell — isn't.)
+    const isWall = (b: Band) => filledAll.includes(b) || used.some((t) => Math.abs(bucket(b) - t) <= 0.375);
+    const acrossWall = (w: Band) => {
+      const m = (w.s0 + w.s1) / 2, [px, py] = [w.ux * m + w.nx * w.rho, w.uy * m + w.ny * w.rho];
+      let best = Infinity, q: Pt = [px, py];
+      for (const st of stairs) {
+        if (st.half <= 3 * inch && !treadBands.has(st)) continue;
+        const s = Math.max(st.s0, Math.min(st.s1, px * st.ux + py * st.uy)), o = Math.max(-st.half, Math.min(st.half, px * st.nx + py * st.ny - st.rho));
+        const [qx, qy] = [st.ux * s + st.nx * (st.rho + o), st.uy * s + st.ny * (st.rho + o)], d = Math.hypot(qx - px, qy - py);
+        if (d < best) [best, q] = [d, [qx, qy]];
+      }
+      if (best === Infinity || best < 0.5 * inch) return false;
+      return bands.some((b) => {
+        if (b === w || !isWall(b)) return false;
+        const [a0, a1] = [px * b.nx + py * b.ny - b.rho, q[0] * b.nx + q[1] * b.ny - b.rho];
+        if (Math.sign(a0) === Math.sign(a1) && Math.min(Math.abs(a0), Math.abs(a1)) > b.half) return false;
+        if (Math.abs(a0) <= b.half) return false;
+        const t = a0 / (a0 - a1 || 1), s = (px + t * (q[0] - px)) * b.ux + (py + t * (q[1] - py)) * b.uy;
+        return s >= b.s0 && s <= b.s1;
+      });
+    };
+    const thinSide = (w: Band) => (opts as { __sideAny?: boolean }).__sideAny || (globalThis as { __sideAny?: boolean }).__sideAny || !acrossWall(w);
+    const besideStairs = (w: Band) => thinSide(w) && (stairSide.has(w) || nearStairsCheck(w));
     const nearStairsCheck = (w: Band) =>
       [w.s0, (w.s0 + w.s1) / 2, w.s1].some((sv) => stairs.some((st) => distToBand(w.ux * sv + w.nx * w.rho, w.uy * sv + w.ny * w.rho, st) <= upf)) && !!stairSide.add(w);
     const { used, top } = sheetWallThicknesses(segments, upf, deadline);

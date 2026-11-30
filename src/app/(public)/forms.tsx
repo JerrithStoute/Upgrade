@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { authButton, FormNote } from "@/components/auth-card";
 import { RobotCheck } from "@/components/robot-check";
 import { PasswordInput } from "@/components/password-input";
+import { TermsAgree } from "@/components/terms-agree";
 import { acceptInvite, confirmEmail, forgotPassword, resetPassword, type FormState } from "./actions";
 
 export function ForgotForm({ robotKey }: { robotKey: string | null }) {
@@ -65,7 +66,7 @@ export function ConfirmForm({ token }: { token: string }) {
   );
 }
 
-export function InviteForm({ token, email, name }: { token: string; email: string; name: string }) {
+export function InviteForm({ token, email, name, builder }: { token: string; email: string; name: string; builder?: string | null }) {
   const [state, action, pending] = useActionState<FormState, FormData>(acceptInvite, undefined);
   return (
     <form action={action} className="space-y-4">
@@ -93,6 +94,7 @@ export function InviteForm({ token, email, name }: { token: string; email: strin
         </label>
         <PasswordInput id="confirm" name="confirm" />
       </div>
+      <TermsAgree builder={builder} />
       <FormNote error={state?.error} />
       <button type="submit" disabled={pending} className={authButton}>
         {pending ? "Setting up…" : "Join"}

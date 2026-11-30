@@ -141,7 +141,10 @@ model User {
   mailbox           Mailbox?
   passwordChangedAt DateTime?
   lastSignInAt      DateTime?
-  totpSecret        String? // two-step sign-in: the authenticator app's secret, encrypted
+  // The Terms of Service they accepted (src/lib/terms.ts TERMS_VERSION, like "2026-11-23") and when.
+  termsVersion      String?
+  termsAcceptedAt   DateTime?
+  totpSecret       String? // two-step sign-in: the authenticator app's secret, encrypted
   totpEnabledAt     DateTime?
   backupCodes       String? // JSON: hashes of unused one-time backup codes
   // Time clock: pay per hour (null = not set) and salaried (no overtime).

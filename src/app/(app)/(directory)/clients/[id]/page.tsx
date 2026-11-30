@@ -77,7 +77,7 @@ export default async function ClientDetailPage({ params, searchParams }: { param
         <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
           <header className="border-b border-slate-100 px-4 py-2.5">
             <h2 className="text-sm font-semibold text-slate-900">Client portal</h2>
-            <p className="text-xs text-slate-500">They follow their job, make selections, approve change orders and pay invoices.</p>
+            <p className="text-xs text-slate-500">They follow their job, make selections, approve change orders and view invoices.</p>
           </header>
           <div className="px-4 py-2">
             {client.user ? (

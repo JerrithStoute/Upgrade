@@ -234,7 +234,7 @@ export const ESTIMATES: HelpArticle[] = [
       {
         heading: "Material price escalation",
         items: [
-          { name: "Escalation trigger (%)", what: "How much material prices must rise before your contract lets you charge it (10% to start). Past it, the estimate's price change line turns red." },
+          { name: "Escalation trigger (%)", what: "How much material prices must rise before you charge the increase, if your contract allows it (10% to start). Past it, the estimate's price change line turns red." },
           { name: "Measure price increases from", what: "The day the proposal was sent, or the day the contract was signed — use what your contract says. Before it's signed, the estimate measures from the day it was sent either way." },
         ],
       },

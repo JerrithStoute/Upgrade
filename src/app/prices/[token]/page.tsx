@@ -1,3 +1,4 @@
+import { TermsLinkLine } from "@/components/terms-agree";
 import { brandForCompany, type CustomerBrand } from "@/lib/customer-brand";
 import { isLadderLine } from "@/lib/bids";
 import { asSent } from "@/lib/bid-beams";
@@ -89,6 +90,7 @@ function Shell({ children, brand }: { children: React.ReactNode; brand?: Custome
           </div>
         ) : null}
         <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5">{children}</div>
+        <TermsLinkLine className="mt-4" />
       </div>
     </main>
   );

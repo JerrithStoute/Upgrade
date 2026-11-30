@@ -1,4 +1,5 @@
 import "server-only";
+import { acceptedTerms } from "@/lib/terms";
 import { rememberHome } from "./customer-brand";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -27,6 +28,8 @@ export type SessionUser = {
   access: Access;
   /** A vendor portal login: the vendor it's for. */
   vendorId: string | null;
+  /** False until they've accepted the current Terms of Service (src/lib/terms.ts) — requireUser sends them to accept. */
+  termsOk?: boolean;
 };
 
 function secretKey() {
@@ -121,6 +124,7 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
     clientId: user.client?.id ?? null,
     access: user.role === "ADMIN" || user.role === "STAFF" ? resolveAccess(user.role, user.position?.access, user.access) : NO_ACCESS,
     vendorId: user.vendorId,
+    termsOk: acceptedTerms(user.termsVersion),
   };
 });
 
@@ -133,6 +137,8 @@ export async function requireUser(): Promise<SessionUser> {
     if ((await cookies()).get(SESSION_COOKIE)) redirect("/logout");
     redirect("/login");
   }
+  // Not yet accepted the current Terms (new ones, or signed up before there were any): nothing else until they do (Terms § 18.1).
+  if (user.termsOk === false) redirect("/accept-terms");
   return user;
 }
 
