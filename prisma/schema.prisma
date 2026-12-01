@@ -64,6 +64,8 @@ model Company {
   markupTable         String?
   // The days you work, 0 = Sunday … 6 = Saturday ("1,2,3,4,5" = Monday–Friday). Schedules count these.
   workDays            String          @default("1,2,3,4,5")
+  // New jobs start with their schedule on (Settings → Schedule). Off: a builder who doesn't schedule never sees it.
+  scheduleDefault     Boolean         @default(true)
   // A client's choice over (or under) its allowance goes on a draft change order by itself.
   autoSelectionCO     Boolean         @default(true)
   // An approved change order goes on the job's next draft invoice by itself.
@@ -250,6 +252,8 @@ model Project {
   targetEndDate  DateTime?
   actualEndDate  DateTime?
   contractAmount Float     @default(0)
+  // The job's schedule is used: off hides its tasks everywhere (calendar, dashboard, portal); nothing is deleted.
+  scheduleOn     Boolean   @default(true)
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 

@@ -58,7 +58,7 @@ export default async function FilesPage({
 
   const visibility = (f: Row) =>
     PROGRAM_FOLDERS.includes(f.folder) ? (
-      <span title="Bid snapshots are only for your team — the client never sees them." className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
+      <span title="Bid snapshots are visible only to your team, not the client." className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
         <EyeOff className="h-3.5 w-3.5" /> Internal
       </span>
     ) : (
@@ -102,7 +102,7 @@ export default async function FilesPage({
         <a href={`/api/files/${f.id}?original=1`} target="_blank" rel="noreferrer" className="font-medium text-blue-700 hover:underline">
           Original
         </a>
-        <ConfirmForm action={undoMarkup} hidden={{ id: f.id, returnTo }} message={`Take the markup off "${f.name}" and put the original back?`} variant="ghost" size="xs">
+        <ConfirmForm action={undoMarkup} hidden={{ id: f.id, returnTo }} message={`Remove the markup from "${f.name}" and restore the original?`} variant="ghost" size="xs">
           <span className="text-blue-700">Undo markup…</span>
         </ConfirmForm>
       </span>
@@ -129,7 +129,7 @@ export default async function FilesPage({
           </div>
         </header>
         <p className="border-b border-slate-100 px-4 py-2 text-xs text-slate-500">
-          Everything for this job. Daily log photos land in Photos. Click <span className="font-medium">Client</span> / <span className="font-medium">Internal</span> to change
+          All files for this job. Daily log photos are saved in Photos. Click <span className="font-medium">Client</span> / <span className="font-medium">Internal</span> to change
           who sees a file.
         </p>
         <div className="px-4 py-2.5">
@@ -145,7 +145,7 @@ export default async function FilesPage({
         </div>
 
         {files.length === 0 ? (
-          <EmptyState icon={FolderOpen} title={activeFolder ? `Nothing in ${activeFolder}` : "No files yet"} description="Drop plans, contracts, permits and photos above to keep everything with the job." />
+          <EmptyState icon={FolderOpen} title={activeFolder ? `Nothing in ${activeFolder}` : "No files yet"} description="Add plans, contracts, permits and photos above to keep them with the job." />
         ) : (
           <div id="file-list" className="border-t border-slate-100">
             <div data-find-group>

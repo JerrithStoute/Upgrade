@@ -80,8 +80,7 @@ export function DivisionsForm({
   return (
     <div className="space-y-4">
       <p className="max-w-3xl text-sm text-slate-600">
-        Divisions are your big groups — e.g. <span className="font-medium text-slate-800">Excavation and Foundation</span> holding the categories 2000 Excavation and 2100 Footing
-        and Foundation. A category added to an estimate (from your cost codes or the takeoff) goes in its division. Categories you haven&apos;t placed go in{" "}
+        Divisions are your main groups, for example <span className="font-medium text-slate-800">Excavation and Foundation</span> holding the categories 2000 Excavation and 2100 Footing and Foundation. A category added to an estimate (from your cost codes or the takeoff) is added to its division. Unassigned categories go in{" "}
         <span className="font-medium text-slate-800">General</span>. Arranging categories on an estimate and saving it updates this list too.
       </p>
 
@@ -89,7 +88,7 @@ export function DivisionsForm({
         <div className="space-y-3">
           {rows.length === 0 ? (
             <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-10 text-center text-sm text-slate-500">
-              No divisions yet — add your first one below.
+              No divisions yet. Add your first one below.
             </div>
           ) : null}
           {rows.map((c, i) => (
@@ -127,7 +126,7 @@ export function DivisionsForm({
                       "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset",
                       known.has(d) ? "bg-blue-50 text-blue-900 ring-blue-200" : "bg-slate-50 text-slate-500 ring-slate-200",
                     )}
-                    title={known.has(d) ? undefined : "Not in your cost codes any more"}
+                    title={known.has(d) ? undefined : "No longer in your cost codes"}
                   >
                     {d}
                     <button

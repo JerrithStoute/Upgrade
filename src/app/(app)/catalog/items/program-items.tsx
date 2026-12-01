@@ -43,7 +43,7 @@ export function ProgramItems({
     return (
       <div id="program-items" className="flex scroll-mt-20 flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm shadow-sm">
         <Bot className="h-4 w-4 text-slate-400" />
-        <span className="font-medium text-slate-900">Items the program adds</span>
+        <span className="font-medium text-slate-900">Items added by takeoffs</span>
         <span className={cn("text-xs", coded < CODE_GROUP_KEYS.length ? "text-amber-700" : "text-slate-500")}>
           {coded} of {CODE_GROUP_KEYS.length} kinds have a cost code
         </span>
@@ -58,14 +58,13 @@ export function ProgramItems({
         <Bot className="mt-0.5 h-4 w-4 text-slate-400" />
         <div className="flex-1">
           <p className="flex items-center justify-between gap-2 text-sm font-semibold text-slate-900">
-            Items the program adds
+            Items added by takeoffs
             <Link href={closeHref} scroll={false} className="text-xs font-medium text-blue-700 hover:underline">
               Done
             </Link>
           </p>
           <p className="text-xs text-slate-500">
-            When a takeoff adds windows, doors, lumber, sheathing, drywall or trim to this list, they go in the category you pick here with this cost code. Use your own categories
-            — the program still finds them.
+            When a takeoff adds windows, doors, lumber, sheathing, drywall or trim to this list, they are placed in the category selected here with this cost code. Your own categories can be used; they are still recognized.
           </p>
         </div>
       </div>

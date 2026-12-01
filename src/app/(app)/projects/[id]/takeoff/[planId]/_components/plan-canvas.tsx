@@ -170,7 +170,7 @@ export function PlanCanvas({
       (e) => {
         if (!cancelled) {
           setStatus("error");
-          setError(pdfErrorMessage(e, "Couldn't open this page."));
+          setError(pdfErrorMessage(e, "This page could not be opened."));
         }
       },
     );

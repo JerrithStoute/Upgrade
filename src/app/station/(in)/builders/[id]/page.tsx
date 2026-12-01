@@ -65,7 +65,7 @@ export default async function BuilderPage({ params }: { params: Promise<{ id: st
       <Card>
         <CardHeader
           title="How they use it"
-          description={`The last 30 days: each part of the program, the days it was used and by how many people. ${row.activeDays} of 30 days active.`}
+          description={`The last 30 days: each area of the program, the days it was used and by how many people. ${row.activeDays} of 30 days active.`}
         />
         <div className="space-y-4 px-5 pb-5">
           {/* One block a day, oldest first — filled when their team used it. */}
@@ -106,7 +106,7 @@ export default async function BuilderPage({ params }: { params: Promise<{ id: st
       </Card>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
-          <CardHeader title="Status" description={me.role === "OWNER" ? undefined : "Only an owner changes a builder's status."} />
+          <CardHeader title="Status" description={me.role === "OWNER" ? undefined : "Only an owner can change a builder's status."} />
           <div className="p-5">
             {me.role === "OWNER" ? (
               <StatusForm companyId={id} status={row.status} trialEndsAt={dateInput(station?.trialEndsAt ?? null)} />
@@ -119,7 +119,7 @@ export default async function BuilderPage({ params }: { params: Promise<{ id: st
           </div>
         </Card>
         <Card>
-          <CardHeader title="Notes" description="Only the Station sees these — never the builder." />
+          <CardHeader title="Notes" description="Visible only to the Station, never to the builder." />
           <div className="p-5">
             <NotesForm companyId={id} notes={station?.notes ?? ""} />
           </div>
@@ -133,7 +133,7 @@ export default async function BuilderPage({ params }: { params: Promise<{ id: st
         </div>
       </Card>
       <Card>
-        <CardHeader title="Their team" description="Who can sign in to their program (clients and vendors not listed)." />
+        <CardHeader title="Their team" description="Users who can sign in to their account (clients and vendors not listed)." />
         <ul className="divide-y divide-slate-100 text-sm">
           {people.map((p) => (
             <li key={p.id} className={cn("flex flex-wrap gap-x-4 px-5 py-2", !p.active && "text-slate-400")}>
@@ -148,7 +148,7 @@ export default async function BuilderPage({ params }: { params: Promise<{ id: st
         </ul>
       </Card>
       <Card>
-        <CardHeader title="History" description="What the Station did with this builder." />
+        <CardHeader title="History" description="Station actions for this builder." />
         {history.length ? (
           <ul className="divide-y divide-slate-100 text-sm">
             {history.map((h) => (

@@ -28,8 +28,8 @@ export default async function TwoStepSetupPage() {
       title="Set up two-step sign-in"
       intro={
         brand
-          ? `${brand.name} asks for a code from your phone when signing in. It takes a minute.`
-          : "Your company asks everyone on the team to use a code from their phone when signing in. It takes a minute."
+          ? `${brand.name} requires a code from your phone when signing in. Setup takes about a minute.`
+          : "Your company requires everyone on the team to use a code from their phone when signing in. Setup takes about a minute."
       }
       footer={
         <Link href="/logout" className="font-medium text-blue-700 hover:underline">

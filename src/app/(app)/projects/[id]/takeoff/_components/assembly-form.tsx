@@ -115,7 +115,7 @@ export function AssemblyForm({
           </p>
         ) : (
           <p className="flex items-center gap-1 text-[11px] text-emerald-700">
-            <Plus className="h-3 w-3" /> New — added to the Item List when you save
+            <Plus className="h-3 w-3" /> New: added to the Item List when you save
           </p>
         )
       ) : null}
@@ -154,7 +154,7 @@ export function AssemblyForm({
         {hidden.projectId ? (
           <label
             className="flex items-center gap-1 text-slate-700"
-            title="Keeps this price on this job when the Item List changes. Not ticked: the price is the Item List's, so saving it here changes it on every job."
+            title="Keeps this price on this job when the Item List changes. When cleared, the price comes from the Item List, and saving it here updates it on every job."
           >
             <input type="checkbox" name="pinPrice" defaultChecked={values?.pricePinned ?? false} className="h-3.5 w-3.5 rounded border-slate-300" />
             This job only
@@ -164,7 +164,7 @@ export function AssemblyForm({
           id={p("costCodeId")}
           name="costCodeId"
           aria-label="Cost code"
-          title="Just this takeoff's line — the same item can go under another cost code in another takeoff. The price is shared."
+          title="Applies to this takeoff's line only. The same item can use a different cost code in another takeoff. The price is shared."
           className="input min-w-36 flex-1"
           value={costCodeId}
           onChange={(e) => setCostCodeId(e.target.value)}

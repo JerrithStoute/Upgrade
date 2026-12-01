@@ -107,7 +107,7 @@ export function recommendScale(clues: ScaleClues): ScaleRecommendation | null {
   }
   if (fromDoors) {
     const label = labelOf(fromDoors.paperInchesPerFoot);
-    return { label, paperInchesPerFoot: fromDoors.paperInchesPerFoot, why: `At this scale ${fromDoors.fits} door swings come out standard door widths (24" to 36").` };
+    return { label, paperInchesPerFoot: fromDoors.paperInchesPerFoot, why: `At this scale, ${fromDoors.fits} door swings match standard door widths (24" to 36").` };
   }
   return null;
 }

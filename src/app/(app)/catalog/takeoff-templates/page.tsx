@@ -48,8 +48,7 @@ export default async function TakeoffTemplatesPage({ searchParams }: { searchPar
         </form>
       ) : null}
       <p className="border-b border-slate-100 px-4 py-2 text-xs text-slate-500">
-        Sets of takeoffs, with their items, you add to a job from its Takeoff tab. Build one here, or use <strong className="font-medium text-slate-700">Save as template</strong> on a
-        job&apos;s Takeoff tab. Item List items take that day&apos;s price when a template is added to a job.
+        Sets of takeoffs, with their items, that you add to a job from its Takeoff tab. Build one here, or use <strong className="font-medium text-slate-700">Save as template</strong> on a job&apos;s Takeoff tab. Item List items use the current price when a template is added to a job.
       </p>
 
       {templates.length === 0 ? (

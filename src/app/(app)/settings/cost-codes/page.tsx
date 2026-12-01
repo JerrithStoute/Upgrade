@@ -70,7 +70,7 @@ export default async function CostCodesSettingsPage({ searchParams }: { searchPa
 
       {starter ? (
         <p className="flex items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">
-          <CheckCircle2 className="h-4 w-4" /> Added {starter} cost code{starter === "1" ? "" : "s"} from the starter list — rename or switch off any you don&apos;t use.
+          <CheckCircle2 className="h-4 w-4" /> Added {starter} cost code{starter === "1" ? "" : "s"} from the starter list. Rename or turn off any you don&apos;t use.
         </p>
       ) : null}
 
@@ -80,15 +80,13 @@ export default async function CostCodesSettingsPage({ searchParams }: { searchPa
           summary={
             <span className="inline-flex items-center gap-2">
               <ListChecks className="h-4 w-4 text-slate-500" />
-              {codes.length ? `NAHB-style starter list — ${missing.length} code${missing.length === 1 ? "" : "s"} you don't have yet` : "Start with the NAHB-style cost codes"}
+              {codes.length ? `NAHB-style starter list: ${missing.length} code${missing.length === 1 ? "" : "s"} not yet in your list` : "Start with the NAHB-style cost codes"}
             </span>
           }
         >
           <form action={addStarterCostCodes} className="space-y-4">
             <p className="text-sm text-slate-600">
-              Laid out the way NAHB&apos;s chart of accounts groups construction costs — 1000 Preparation, 2000 Excavation &amp; Foundation, 3000 Rough Structure, 4000 Full
-              Enclosure, 5000 Finishing Trades, 6000 Completion &amp; Inspection. Common residential codes to start from (not NAHB&apos;s own list): rename, add to or switch off
-              any of them. Codes you already have, by number, are left alone.
+              Organized the way the NAHB chart of accounts groups construction costs: 1000 Preparation, 2000 Excavation & Foundation, 3000 Rough Structure, 4000 Full Enclosure, 5000 Finishing Trades, 6000 Completion & Inspection. Common residential codes to start from (not the official NAHB list); rename, add to or turn off any of them. Codes you already have, by number, are not changed.
             </p>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {missingGroups.map((g) => (
@@ -138,7 +136,7 @@ export default async function CostCodesSettingsPage({ searchParams }: { searchPa
             <Field label="Name" htmlFor="new-name">
               <input id="new-name" name="name" className="input" required />
             </Field>
-            <Field label="Group" htmlFor="new-division" hint="Pick an existing group or type a new one.">
+            <Field label="Group" htmlFor="new-division" hint="Select an existing group or enter a new one.">
               <input id="new-division" name="division" className="input" list="division-options" required />
               <datalist id="division-options">
                 {divisions.map((d) => (
@@ -149,7 +147,7 @@ export default async function CostCodesSettingsPage({ searchParams }: { searchPa
             <Field label="Sort order" htmlFor="new-sort">
               <input id="new-sort" name="sortOrder" type="number" className="input" defaultValue={(codes.length + 1) * 10} />
             </Field>
-            <Field label="Recheck prices every" htmlFor="new-recheck" hint="Blank = never. Lumber 3 weeks, windows 6 months…">
+            <Field label="Recheck prices every" htmlFor="new-recheck" hint="Leave blank for never. Examples: lumber 3 weeks, windows 6 months.">
               <RecheckInputs id="new-recheck" />
             </Field>
           </FormGrid>

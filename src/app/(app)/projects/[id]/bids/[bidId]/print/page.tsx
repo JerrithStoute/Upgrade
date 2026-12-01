@@ -112,7 +112,7 @@ export default async function BidPrintPage({ params }: { params: Promise<{ id: s
 
         {bid.notes ? <p className="mt-4 whitespace-pre-wrap text-sm leading-relaxed text-slate-700">{bid.notes}</p> : null}
         <p className="mt-2 text-xs text-slate-500">
-          Write your prices in and email this back{company?.email ? (
+          Write in your prices and email this sheet back{company?.email ? (
             <>
               {" "}
               to <b className="text-slate-900">{company.email}</b>
@@ -189,12 +189,12 @@ export default async function BidPrintPage({ params }: { params: Promise<{ id: s
               ))}
             </div>
             <p className="mt-2 text-xs text-slate-500">
-              {items.length} item{items.length === 1 ? "" : "s"} · quantities include waste · if you&apos;d quote a different product, note it next to the item.
+              {items.length} item{items.length === 1 ? "" : "s"} · quantities include waste · to quote a different product, note it next to the item.
             </p>
             {ladder.length ? (
               <section className="break-inside-avoid">
                 <SectionTitle>Price list — other lengths</SectionTitle>
-                <p className="text-xs text-slate-500">No quantity — just your price per board, so we can order the lengths that cost least.</p>
+                <p className="text-xs text-slate-500">No quantity. Enter your price per board so we can order the lowest-cost lengths.</p>
                 <div className="mt-2 grid grid-cols-1 gap-x-8 sm:grid-cols-3">
                   {ladder.map((l) => (
                     <div key={l.id} className="flex items-end gap-2 py-1.5 text-[13.5px]">
@@ -213,7 +213,7 @@ export default async function BidPrintPage({ params }: { params: Promise<{ id: s
         <section className="mt-10 break-inside-avoid rounded-lg border border-slate-200 px-6 py-5">
           <p className="text-sm font-semibold">Your quote</p>
           <div className="mt-3 grid grid-cols-1 gap-x-8 gap-y-5 text-xs text-slate-500 sm:grid-cols-2">
-            {["Prices good through", sub ? "Start date you can make" : "Delivery charge (if any)", "Quoted by", "Date"].map((label) => (
+            {["Prices good through", sub ? "Earliest available start date" : "Delivery charge (if any)", "Quoted by", "Date"].map((label) => (
               <div key={label}>
                 <div className="h-9 border-b border-slate-900" />
                 <p className="mt-1">{label}</p>

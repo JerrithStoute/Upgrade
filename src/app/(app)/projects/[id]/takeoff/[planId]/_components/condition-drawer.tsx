@@ -86,7 +86,7 @@ export function ConditionDrawer({
                 variant="secondary"
                 size="xs"
                 pendingText="Copying…"
-                title="A new takeoff with the same settings and items (none of the shapes), as last saved — e.g. for another pitch"
+                title="Creates a new takeoff with the same settings and items (no shapes), as last saved. Useful for another pitch, for example."
               >
                 <Copy className="h-3.5 w-3.5" /> Make a copy
               </SubmitButton>
@@ -112,7 +112,7 @@ export function ConditionDrawer({
         {condition ? (
           <Section title={isMember ? "Add-ons" : "Orders"} className="mt-3">
             {condition.items.length === 0 && !adding ? (
-              <p className="pt-1.5 text-xs text-slate-500">{isMember ? "None — hangers, ties, blocking…" : "Nothing yet — until it has an item, it's a measurement only (not on the estimate)."}</p>
+              <p className="pt-1.5 text-xs text-slate-500">{isMember ? "None (e.g. hangers, ties, blocking)" : "No items yet. Until an item is added, this is a measurement only (not on the estimate)."}</p>
             ) : null}
             {condition.items.length ? (
               <ul className="border-t border-slate-100">

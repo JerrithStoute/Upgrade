@@ -31,7 +31,7 @@ export function MaterialTable({
   const insteadOf = new Map((edit?.substitutions ?? []).map((s) => [itemNameKey(s.toName), s.fromName]));
   const cols = showPrices ? 7 : 5;
   if (lines.length === 0)
-    return <EmptyState icon={ClipboardList} title="Nothing to list yet" description="Measure takeoffs on your plans; their assembly items show up here." />;
+    return <EmptyState icon={ClipboardList} title="No items to list yet" description="Measure takeoffs on your plans; their assembly items appear here." />;
   return (
     <div className="overflow-x-auto" data-find-group>
       <table className="w-full min-w-[760px] text-left text-sm">
@@ -102,7 +102,7 @@ export function MaterialTable({
                       ) : l.extended > 0 ? (
                         money(l.unitCost)
                       ) : (
-                        <span title="No price — this goes to the estimate at $0. Price it in the takeoff.">No price</span>
+                        <span title="No price. This item goes to the estimate at $0. Price it in the takeoff.">No price</span>
                       )}
                       {l.materialItemId && !l.pinned && stale?.[l.materialItemId] ? (
                         <span className="no-print block whitespace-nowrap text-xs font-medium text-amber-700" title={stale[l.materialItemId]}>

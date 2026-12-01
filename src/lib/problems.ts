@@ -71,11 +71,11 @@ export async function recordError(input: { side: "server" | "browser"; message: 
     });
     console.error(`[problem] ${input.side} ${page}: ${message}`);
     if (!alert) return;
-    const again = before?.fixedAt ? "It was marked fixed, and it's happened again." : row.count > 1 ? `It has happened ${row.count} times so far.` : "This is the first time.";
-    await emailOwners(`Something broke: ${message.slice(0, 70)}`, "Something broke in The Builder Station", [
-      `${input.side === "server" ? "On the server" : "In someone's browser"}, on the page ${page}`,
-      `What it said: ${message.slice(0, 400)}`,
-      input.who ? `It happened to ${input.who.userName} (${input.who.builderName}).` : "Nobody was signed in.",
+    const again = before?.fixedAt ? "This was marked fixed and has occurred again." : row.count > 1 ? `It has occurred ${row.count} times so far.` : "This is the first time.";
+    await emailOwners(`Error: ${message.slice(0, 70)}`, "An error occurred in The Builder Station", [
+      `${input.side === "server" ? "On the server" : "In a user's browser"}, on the page ${page}`,
+      `Message: ${message.slice(0, 400)}`,
+      input.who ? `Affected user: ${input.who.userName} (${input.who.builderName}).` : "No user was signed in.",
       again,
     ]);
   } catch (e) {
@@ -115,7 +115,7 @@ export async function saveProblemReport(input: {
     `${input.who.builderName} · ${input.who.userEmail}`,
     `On the page ${input.page}`,
     `“${input.message.slice(0, 1500)}”`,
-    input.screenshot ? "They added a picture — it's on the Problems tab." : "",
+    input.screenshot ? "An image was attached. It is on the Problems tab." : "",
   ].filter(Boolean)).catch((e) => console.error("[problems] email", e));
   return row.id;
 }

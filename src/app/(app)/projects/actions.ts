@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { requireAdmin, requireStaff, type SessionUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { logActivity } from "@/lib/activity";
-import { getProject, nextProjectNumber } from "@/lib/projects";
+import { getProject, newJobScheduleOn, nextProjectNumber } from "@/lib/projects";
 import { refreshJobSite, siteAddressOf } from "@/lib/job-site";
 import { runAsCompany } from "@/lib/tenant";
 import { createProjectEstimate } from "@/lib/estimate-lines";
@@ -19,7 +19,7 @@ function readProjectFields(fd: FormData) {
   if (!name) throw new Error("Project name is required.");
   const type = str(fd, "type");
   const status = str(fd, "status");
-  if (!type) throw new Error("Pick what kind of job it is — Spec home, Custom home or Remodel (at the top).");
+  if (!type) throw new Error("Select a job type at the top: Spec home, Custom home or Remodel.");
   if (!(PROJECT_TYPES as readonly string[]).includes(type)) throw new Error("Invalid project type.");
   if (!(PROJECT_STATUSES as readonly string[]).includes(status)) throw new Error("Invalid project status.");
   // Square feet, target end date and contract amount are no longer entered here;
@@ -63,7 +63,7 @@ export const createProject = friendly(async function createProject(formData: For
   const data = readProjectFields(formData);
   const number = await nextProjectNumber();
   const team = await readTeam(formData, user, data.managerId);
-  const project = await db.project.create({ data: { ...data, number, members: { create: team.map((userId) => ({ userId })) } } });
+  const project = await db.project.create({ data: { ...data, number, scheduleOn: await newJobScheduleOn(), members: { create: team.map((userId) => ({ userId })) } } });
   findSiteLater(user, project.id);
   await logActivity({
     projectId: project.id,
@@ -88,7 +88,7 @@ export const createProject = friendly(async function createProject(formData: For
 });
 
 type Result = { ok: true } | { ok: false; error: string };
-const fail = (e: unknown): Result => ({ ok: false, error: e instanceof Error ? e.message : "That didn't save — try again" });
+const fail = (e: unknown): Result => ({ ok: false, error: e instanceof Error ? e.message : "Changes could not be saved. Please try again." });
 
 /** The job's Details, edited in place on its Overview: saved, and you stay there. */
 export async function saveJobDetails(formData: FormData): Promise<Result> {
@@ -166,10 +166,10 @@ export async function setJobSite(
   if (spot === "address") {
     await refreshJobSite(projectId, true);
     const p = await db.project.findUnique({ where: { id: projectId }, select: { siteLat: true } });
-    if (p?.siteLat == null) return { ok: false, error: "The address wasn't found on the map — stand at the site and use where you are instead." };
+    if (p?.siteLat == null) return { ok: false, error: "The address was not found on the map. Use your current location at the site instead." };
   } else {
-    if (from !== "PHONE" && from !== "MAP") return { ok: false, error: "That spot didn't come through." };
-    if (!Number.isFinite(spot.lat) || !Number.isFinite(spot.lng) || Math.abs(spot.lat) > 90 || Math.abs(spot.lng) > 180) return { ok: false, error: "That spot didn't come through." };
+    if (from !== "PHONE" && from !== "MAP") return { ok: false, error: "The location could not be received. Please try again." };
+    if (!Number.isFinite(spot.lat) || !Number.isFinite(spot.lng) || Math.abs(spot.lat) > 90 || Math.abs(spot.lng) > 180) return { ok: false, error: "The location could not be received. Please try again." };
     // Kept until the address changes: the address it was set against is noted with it.
     const p = await db.project.findUnique({ where: { id: projectId }, select: { address: true, city: true, state: true, zip: true } });
     await db.project.update({ where: { id: projectId }, data: { siteLat: spot.lat, siteLng: spot.lng, siteFrom: from, siteAddress: p ? siteAddressOf(p) : null } });
@@ -209,16 +209,16 @@ export const copyThisJob = friendly(async function copyThisJob(fd: FormData) {
   const from = await getProject(str(fd, "fromId"));
   const isTemplate = fd.get("isTemplate") === "on";
   const name = str(fd, "name").slice(0, 200);
-  if (!name) throw new Error("Name the new job.");
+  if (!name) throw new Error("Enter a name for the new job.");
   const clientId = isTemplate ? null : strOrNull(fd, "clientId");
-  if (clientId && !(await db.client.findUnique({ where: { id: clientId }, select: { id: true } }))) throw new Error("That client isn't on your list any more.");
+  if (clientId && !(await db.client.findUnique({ where: { id: clientId }, select: { id: true } }))) throw new Error("This client is no longer on your list.");
   const what = {
     takeoff: fd.get("takeoff") === "on",
     estimate: fd.get("estimate") === "on",
     schedule: fd.get("schedule") === "on",
     start: parseDateInput(fd.get("start")),
   };
-  if (what.schedule && !what.start) throw new Error("Pick the date the schedule starts — or leave the schedule off.");
+  if (what.schedule && !what.start) throw new Error("Select a schedule start date, or turn the schedule off.");
   const project = await copyJob(
     from.id,
     {

@@ -189,7 +189,7 @@ function Card({ c, open, onToggle }: { c: PortalCard; open: boolean; onToggle: (
           ) : null}
 
           <div className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
-            {c.choices.length === 0 ? <p className="px-3 py-2.5 text-sm text-slate-500">Your builder is still adding choices for this one.</p> : null}
+            {c.choices.length === 0 ? <p className="px-3 py-2.5 text-sm text-slate-500">Your builder is still adding choices for this item.</p> : null}
             {c.choices.map((x) => (
               <label key={x.id} className={cn("flex items-center gap-2.5 px-3 py-2", final ? "cursor-default" : "cursor-pointer hover:bg-slate-50", c.chosenId === x.id && "bg-emerald-50/60")}>
                 <input
@@ -256,7 +256,7 @@ function Card({ c, open, onToggle }: { c: PortalCard; open: boolean; onToggle: (
               ) : null}
               {err ? <span className="text-xs text-rose-700">{err}</span> : null}
               {final ? (
-                <span className="text-xs text-slate-500">This one is final. Ask your builder if you need to change it.</span>
+                <span className="text-xs text-slate-500">This selection is final. Ask your builder if it needs to be changed.</span>
               ) : c.choices.length ? (
                 <button
                   type="button"

@@ -58,6 +58,6 @@ const ALLOWED: Record<UploadKind, { labels: string[]; say: string }> = {
 /** The file's real type when it's allowed here — otherwise a plain-English reason. */
 export function checkUpload(b: Buffer, name: string, kind: UploadKind): { type: string } | { error: string } {
   const found = sniff(b, name);
-  if (!found || !ALLOWED[kind].labels.includes(found.label)) return { error: `“${name}” can't be uploaded here — it needs to be ${ALLOWED[kind].say}.` };
+  if (!found || !ALLOWED[kind].labels.includes(found.label)) return { error: `“${name}” can't be uploaded here. The file must be ${ALLOWED[kind].say}.` };
   return { type: found.type };
 }

@@ -55,7 +55,7 @@ export async function saveClientInfo(fd: FormData): Promise<Result> {
     revalidatePath(`/clients/${id}`);
     return { ok: true };
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : "That didn't save — try again" };
+    return { ok: false, error: e instanceof Error ? e.message : "Changes could not be saved. Please try again." };
   }
 }
 
@@ -135,9 +135,9 @@ export async function quickClient(input: { firstName: string; lastName: string; 
   const user = await requireEdit("leads");
   const firstName = (input.firstName ?? "").trim().slice(0, 80);
   const lastName = (input.lastName ?? "").trim().slice(0, 80);
-  if (!firstName || !lastName) return { ok: false as const, error: "First and last name, please" };
+  if (!firstName || !lastName) return { ok: false as const, error: "Enter a first and last name." };
   const email = (input.email ?? "").trim().toLowerCase();
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false as const, error: "That email doesn't look right" };
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false as const, error: "Enter a valid email address." };
   const client = await db.client.create({
     data: { firstName, lastName, email: email || null, phone: input.phone?.trim().slice(0, 60) || null, address: input.address?.trim().slice(0, 200) || null },
   });

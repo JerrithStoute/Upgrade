@@ -28,7 +28,7 @@ export const AREAS = [
   { key: "budget", label: "Budget & spec sales", short: "Budget", hint: "Budget, spec sale, spec homes" },
   { key: "invoices", label: "Invoices", short: "Invoices", hint: "Client invoices and payments" },
   { key: "reports", label: "Reports", short: "Reports", hint: "Reports, money cards on the dashboard" },
-  { key: "time", label: "Everyone's time", short: "Everyone's time", hint: "Their own time clock always works; this is everyone else's hours and timesheets" },
+  { key: "time", label: "Everyone's time", short: "Everyone's time", hint: "Users can always use their own time clock; this controls everyone else's hours and timesheets" },
   { key: "lists", label: "Catalog & lists", short: "Catalog", hint: "The Catalog (Item List, doors, windows, lumber, templates), and cost codes, vendors and lead sources in Settings" },
   { key: "quickbooks", label: "Settings: QuickBooks", short: "QuickBooks", hint: "QuickBooks connection and matching" },
 ] as const;
@@ -60,7 +60,7 @@ export const SWITCHES = [
 
 /** What "Sees costs and profit" off does — said the same way wherever the switch is. */
 export const COSTS_OFF_NOTE =
-  "Off: Takeoffs, Budget, Purchasing, Reports and the Catalog are hidden; estimates and change orders open as the client sees them; Selections and Timesheets leave out cost and profit.";
+  "Off: Takeoffs, Budget, Purchasing, Reports and the Catalog are hidden; estimates and change orders display as the client sees them; Selections and Timesheets exclude cost and profit.";
 
 /** The areas that are mostly your costs — hidden when costs and profit are. */
 const COST_AREAS: AreaKey[] = ["takeoffs", "budget", "purchasing", "reports", "lists"];

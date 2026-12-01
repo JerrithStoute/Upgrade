@@ -68,7 +68,7 @@ export default async function TimeClockSettingsPage({ searchParams }: { searchPa
     <div className="space-y-6">
       {saved ? (
         <p className="rounded-md bg-emerald-50 px-4 py-2 text-sm text-emerald-800">
-          {saved === "pay" ? "Saved — new time uses these rates." : "Saved. Labor on the Budget is being worked out again by these rules."}
+          {saved === "pay" ? "Saved. New time entries use these rates." : "Saved. Labor on the Budget is being recalculated with these rules."}
         </p>
       ) : null}
       <form action={saveTimeRules} className="space-y-6">
@@ -99,7 +99,7 @@ export default async function TimeClockSettingsPage({ searchParams }: { searchPa
         </Card>
 
         <Card>
-          <CardHeader title="Overtime" description="For hourly people — salaried people never get overtime. Turn on whichever your state needs." />
+          <CardHeader title="Overtime" description="Applies to hourly employees only; salaried employees do not receive overtime. Turn on the options your state requires." />
           <CardBody className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_20rem]">
             <div className="space-y-3">
               <Limit name="weeklyAfter" label="Weekly overtime after" value={rules.weeklyAfter} after="hours in a week" />
@@ -117,7 +117,7 @@ export default async function TimeClockSettingsPage({ searchParams }: { searchPa
                   </span>
                 </Field>
               </div>
-              <p className="text-xs text-slate-500">Hours already overtime for the day don&apos;t count again toward the week. Job costs include the extra pay.</p>
+              <p className="text-xs text-slate-500">Hours already counted as daily overtime are not counted again toward weekly overtime. Job costs include the overtime pay.</p>
             </div>
             <div className="rounded-lg bg-slate-50 p-4 text-sm text-slate-700">
               <p className="font-medium text-slate-900">With these settings, one 12-hour day at $20/hr:</p>
@@ -127,7 +127,7 @@ export default async function TimeClockSettingsPage({ searchParams }: { searchPa
               <p className="mt-1 tabular-nums">
                 Costs <span className="font-semibold">{money(sample.cost)}</span> ({money(12 * 20)} with no overtime)
               </p>
-              <p className="mt-2 text-xs text-slate-500">Save to update this.</p>
+              <p className="mt-2 text-xs text-slate-500">Save to update this example.</p>
             </div>
           </CardBody>
         </Card>
@@ -144,8 +144,7 @@ export default async function TimeClockSettingsPage({ searchParams }: { searchPa
               </select>
             </Field>
             <p className="text-xs text-slate-500">
-              7:52 → 7:45 and 7:53 → 8:00 with 15 minutes. Timesheets still show the real punch times; only the hours counted change. Rounding has to come out even for workers over
-              time — check your state&apos;s labor rules before you use it.
+              Example with 15 minutes: 7:52 rounds to 7:45 and 7:53 rounds to 8:00. Timesheets still show the actual punch times; only the hours counted change. Rounding must even out for workers over time. Check your state&apos;s labor rules before using it.
             </p>
           </CardBody>
         </Card>
@@ -179,14 +178,14 @@ export default async function TimeClockSettingsPage({ searchParams }: { searchPa
               />
               hours
             </label>
-            <p className="-mt-1 pl-6 text-xs text-slate-500">Only when no break was typed in for that time.</p>
+            <p className="-mt-1 pl-6 text-xs text-slate-500">Applies only when no break was entered for that time.</p>
             <Limit name="longShiftHours" label="Email the person, and whoever fixes time, after" value={rules.longShiftHours} after="hours on the clock" min={4} max={24} />
-            <p className="-mt-1 pl-6 text-xs text-slate-500">Once per shift — it catches a forgotten clock-out the same day.</p>
+            <p className="-mt-1 pl-6 text-xs text-slate-500">Once per shift. Catches a missed clock-out on the same day.</p>
           </CardBody>
         </Card>
 
         <Card>
-          <CardHeader title="Job sites" description="Each job's spot on the map comes from its address (or from a phone at the site — on the job's Edit page)." />
+          <CardHeader title="Job sites" description="Each job's map location comes from its address, or from a phone at the site (on the job's Edit page)." />
           <CardBody className="space-y-2">
             <label className="flex flex-wrap items-center gap-2 text-sm text-slate-700">
               Flag a punch as off site when it&apos;s more than
@@ -203,8 +202,7 @@ export default async function TimeClockSettingsPage({ searchParams }: { searchPa
               feet from the job
             </label>
             <p className="text-xs text-slate-500">
-              Flagged on Timesheets, never blocked. A phone&apos;s location can be off by a lot indoors, so a punch is only flagged when it&apos;s that far even allowing for how
-              sure the phone was.
+              Punches outside this distance are flagged on Timesheets, never blocked. Phone locations can be inaccurate indoors, so a punch is flagged only when it is outside this distance after allowing for the phone&apos;s accuracy.
             </p>
           </CardBody>
         </Card>
@@ -214,7 +212,7 @@ export default async function TimeClockSettingsPage({ searchParams }: { searchPa
 
       <div id="pay" className="scroll-mt-24">
         <Card>
-          <CardHeader title="Pay" description="Each person's pay per hour, for job costs. New time uses these; time already worked keeps the rate it was worked at." />
+          <CardHeader title="Pay" description="Each person's hourly pay rate, used for job costs. New time uses these rates; time already worked keeps the rate in effect when it was worked." />
           <form action={saveTimePay}>
             <table className="w-full text-sm">
               <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
@@ -260,7 +258,7 @@ export default async function TimeClockSettingsPage({ searchParams }: { searchPa
               </tbody>
             </table>
             <div className="flex flex-wrap items-end gap-4 border-t border-slate-200 p-4">
-              <Field label="Labor burden %" htmlFor="tc-burden" hint="Payroll taxes, workers' comp, insurance — added to everyone's pay for job costs.">
+              <Field label="Labor burden %" htmlFor="tc-burden" hint="Payroll taxes, workers' comp and insurance, added to all pay for job costs.">
                 <input id="tc-burden" type="number" name="laborBurden" min={0} max={200} step="0.5" className="input !w-28" defaultValue={company?.laborBurden ?? 0} />
               </Field>
               <SubmitButton>Save pay</SubmitButton>

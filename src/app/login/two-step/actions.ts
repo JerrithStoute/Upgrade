@@ -14,15 +14,15 @@ export type StepState = { error?: string; codes?: string[] } | undefined;
 /** The 6-digit code (or a backup code) — the second half of signing in. */
 export async function finishTwoStep(_prev: StepState, fd: FormData): Promise<StepState> {
   const pending = await readTwoStep();
-  if (!pending || pending.step !== "code") return { error: "That took too long — sign in again" };
+  if (!pending || pending.step !== "code") return { error: "The session timed out. Please sign in again." };
   const key = `two-step:${pending.userId}`;
-  if (await retryAfter(key, 5) > 0) return { error: "Too many wrong codes — wait 15 minutes, or sign in again later" };
+  if (await retryAfter(key, 5) > 0) return { error: "Too many incorrect codes. Wait 15 minutes, or sign in again later." };
   const result = await checkSecondStep(pending.userId, String(fd.get("code") ?? ""));
   if (result === "wrong") {
     await recordFailure(key, 15 * 60 * 1000);
     const who = await systemDb.user.findUnique({ where: { id: pending.userId }, select: { id: true, companyId: true, name: true } });
     if (who) await logSecurity(who, "failed", "entered a wrong two-step code");
-    return { error: "That code isn't right — check the app and try again" };
+    return { error: "The code is incorrect. Check your authenticator app and try again." };
   }
   await clearFailures(key);
   const user = await systemDb.user.findUniqueOrThrow({ where: { id: pending.userId }, select: { id: true, companyId: true, name: true, role: true, sessionVersion: true } });
@@ -44,11 +44,11 @@ async function setupUser() {
 /** Checks the first code from the app, turns two-step on, and hands back the backup codes (shown once). */
 export async function confirmTwoStepSetup(_prev: StepState, fd: FormData): Promise<StepState> {
   const who = await setupUser();
-  if (!who) return { error: "That took too long — sign in again" };
+  if (!who) return { error: "The session timed out. Please sign in again." };
   const user = await systemDb.user.findUnique({ where: { id: who.userId }, select: { id: true, companyId: true, name: true, totpSecret: true, totpEnabledAt: true } });
-  if (!user?.totpSecret) return { error: "Start the setup again" };
+  if (!user?.totpSecret) return { error: "Start the setup again." };
   if (!verifyTotp(unseal(user.totpSecret), String(fd.get("code") ?? "")))
-    return { error: "That code isn't right — make sure you scanned this page's code, then try the newest one" };
+    return { error: "The code is incorrect. Make sure you scanned the code on this page, then enter the newest code." };
   const { codes, hashes } = newBackupCodes();
   await systemDb.user.update({ where: { id: who.userId }, data: { totpEnabledAt: new Date(), backupCodes: JSON.stringify(hashes) } });
   await logSecurity(user, "two-step", "turned on two-step sign-in");

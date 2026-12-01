@@ -30,6 +30,15 @@ export default async function PortalSchedulePage({ searchParams }: { searchParam
     );
   }
 
+  if (!project.scheduleOn) {
+    return (
+      <>
+        <PortalPageHeader title="Schedule" projects={projects} project={project} />
+        <EmptyState icon={CalendarDays} title="No schedule" description="Your builder does not share a schedule for this project." />
+      </>
+    );
+  }
+
   const tasks = await db.scheduleTask.findMany({
     where: { projectId: project.id },
     orderBy: [{ startDate: "asc" }, { sortOrder: "asc" }],
@@ -50,7 +59,7 @@ export default async function PortalSchedulePage({ searchParams }: { searchParam
 
   return (
     <>
-      <PortalPageHeader title="Schedule" description="Where the work stands, phase by phase. Dates may shift as the project progresses." projects={projects} project={project} />
+      <PortalPageHeader title="Schedule" description="Progress by phase. Dates may change as the project progresses." projects={projects} project={project} />
       <div className="space-y-6">
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
           <div className="rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm">

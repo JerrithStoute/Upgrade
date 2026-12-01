@@ -85,7 +85,7 @@ export default async function MaterialListPage({ params, searchParams }: { param
             </Link>
           </div>
           <span className="ml-auto flex flex-wrap items-center gap-3">
-            <Link href={`${base}/inventory`} className={link} title="Use your stored materials on this job — the list orders that much less">
+            <Link href={`${base}/inventory`} className={link} title="Use stored inventory on this job. The Material list orders that much less.">
               Pull from inventory
             </Link>
             <a href={csvHref} className={link}>
@@ -95,7 +95,7 @@ export default async function MaterialListPage({ params, searchParams }: { param
             <Link
               href={`/projects/${project.id}/bids`}
               className="inline-flex h-7 items-center rounded-md bg-blue-700 px-2.5 text-xs font-medium text-white hover:bg-blue-800"
-              title="Send the list (or part of it) to vendors for prices — as Excel or a printout — bring their prices back, compare, and take one per cost code"
+              title="Send all or part of the list to vendors for pricing (Excel or printout), enter their prices, compare, and accept one per cost code"
             >
               Send to vendors
             </Link>
@@ -132,7 +132,7 @@ export default async function MaterialListPage({ params, searchParams }: { param
           <form action={answerInventory} className="no-print flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-slate-100 bg-blue-50 px-4 py-2 text-xs text-blue-900">
             <input type="hidden" name="projectId" value={project.id} />
             <span className="min-w-0 flex-1">
-              <strong className="font-semibold">This job is in contract.</strong> Pull anything from your inventory before you order?
+              <strong className="font-semibold">This job is in contract.</strong> Pull items from inventory before ordering?
             </span>
             <button type="submit" name="answer" value="YES" className="font-semibold text-blue-800 hover:underline">
               Yes, show inventory

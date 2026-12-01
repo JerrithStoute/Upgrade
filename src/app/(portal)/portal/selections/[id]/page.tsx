@@ -79,7 +79,7 @@ export default async function PortalSelectionDetailPage({ params }: { params: Pr
 
           <div className="mt-3 border-t border-slate-100 pt-3">
             {selection.status === "PENDING" ? (
-              <p className="text-sm text-slate-600">{selection.options.length ? "Pick one of the choices below." : "Your builder is still putting the choices together."}</p>
+              <p className="text-sm text-slate-600">{selection.options.length ? "Select one of the choices below." : "Your builder is still preparing the choices."}</p>
             ) : chosen ? (
               <>
                 <p className="text-xs text-slate-500">Your choice</p>
@@ -95,7 +95,7 @@ export default async function PortalSelectionDetailPage({ params }: { params: Pr
                       <Check className="h-4 w-4" /> Approve this choice
                     </SubmitButton>
                     <p className="mt-1.5 text-xs text-slate-500">
-                      Chosen {dateTime(selection.chosenAt)}. Once approved it&apos;s final — until then you can pick a different one{selection.options.length > 1 ? " below" : ""}.
+                      Chosen {dateTime(selection.chosenAt)}. Once approved, it&apos;s final. Until then, you can select a different choice.{selection.options.length > 1 ? " below" : ""}.
                     </p>
                   </form>
                 ) : (
@@ -169,7 +169,7 @@ export default async function PortalSelectionDetailPage({ params }: { params: Pr
               </div>
             </>
           ) : (
-            <EmptyState title="No choices yet" description="Your team is still putting choices together for this item." />
+            <EmptyState title="No choices yet" description="Your team is still preparing choices for this item." />
           )}
         </div>
       </div>

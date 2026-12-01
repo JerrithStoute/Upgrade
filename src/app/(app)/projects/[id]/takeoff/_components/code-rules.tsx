@@ -26,7 +26,7 @@ export function CodeRuleFields({ type, costCodes, rules }: { type: string; costC
     <Section title="Cost codes">
       <Line>
         {missing ? (
-          <span className="text-amber-700">Pick your codes once — every takeoff after this uses them</span>
+          <span className="text-amber-700">Select your codes once. Every future takeoff uses them.</span>
         ) : shown ? (
           <span>Remembered for every job</span>
         ) : (
@@ -62,7 +62,7 @@ function RuleRow({ group, costCodes, rule, hidden }: { group: CodeGroup; costCod
       </span>
       <select
         aria-label={`Cost code for all ${g.label}`}
-        title={same && !code ? `Pick one — otherwise new ${g.plural} get no cost code and you'll be asked later` : "Every new one gets this cost code (codes already on an item never change)"}
+        title={same && !code ? `Select one. Otherwise new ${g.plural} have no cost code and you will be asked later.` : "Every new one is assigned this cost code (existing codes on items do not change)"}
         className={cn("input min-w-40 flex-1", same && !code && "border-amber-400 ring-2 ring-amber-200")}
         value={value}
         onChange={(e) => {

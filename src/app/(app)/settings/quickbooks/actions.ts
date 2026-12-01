@@ -21,7 +21,7 @@ export type PasswordState = { password?: string; error?: string } | undefined;
 export const setUpQuickBooks = friendly(async function setUpQuickBooks() {
   const me = await requireEdit("quickbooks");
   if (await db.qbConnection.findFirst({ select: { id: true } })) return;
-  if (await db.qboConnection.findFirst({ select: { id: true } })) throw new Error("QuickBooks Online is connected — disconnect it first to use QuickBooks Desktop instead");
+  if (await db.qboConnection.findFirst({ select: { id: true } })) throw new Error("QuickBooks Online is connected. Disconnect it first to use QuickBooks Desktop instead.");
   // A password no one has seen: the Web Connector can't sign in until one is made for it.
   await db.qbConnection.create({ data: { ...newConnectionFields(), passwordHash: await hashQbPassword(newPassword()) } });
   await logActivity({ userId: me.id, type: "quickbooks.connected", description: `${me.name} set up the QuickBooks connection` });
@@ -85,7 +85,7 @@ export async function updateFromQuickBooksOnline(): Promise<UpdateState> {
   await requireEdit("quickbooks");
   const r = await syncQboNow();
   revalidatePath(PATH);
-  return r.ok ? { ok: r.summary === "Up to date" ? "Up to date." : `Done — ${r.summary}.` } : { error: r.error };
+  return r.ok ? { ok: r.summary === "Up to date" ? "Up to date." : `Done: ${r.summary}.` } : { error: r.error };
 }
 
 /** The QuickBooks item invoice lines go out on. */
@@ -94,7 +94,7 @@ export const setInvoiceItem = friendly(async function setInvoiceItem(fd: FormDat
   const listId = str(fd, "listId") || null;
   if (listId) {
     const item = await db.qbListItem.findFirst({ where: { kind: "ITEM", listId } });
-    if (!item || !item.active) throw new Error("That isn't an active QuickBooks item — update and try again");
+    if (!item || !item.active) throw new Error("This is not an active QuickBooks item. Update and try again.");
   }
   await db.qboConnection.updateMany({ data: { invoiceItemId: listId } });
   await db.qbConnection.updateMany({ data: { invoiceItemId: listId } });
@@ -115,10 +115,10 @@ export const linkCustomerToJob = friendly(async function linkCustomerToJob(fd: F
   const projectId = str(fd, "listId");
   if (!projectId) return;
   const customer = await db.qbListItem.findFirst({ where: { kind: "CUSTOMER", listId } });
-  if (!customer) throw new Error("That QuickBooks customer is gone — update and try again");
+  if (!customer) throw new Error("This QuickBooks customer no longer exists. Update and try again.");
   const project = await db.project.findUnique({ where: { id: projectId }, select: { id: true, qbListId: true, name: true, isSample: true } });
-  if (!project || project.isSample) throw new Error("That job is gone");
-  if (project.qbListId && project.qbListId !== listId) throw new Error(`${project.name} is already linked to another QuickBooks customer — change it under Jobs`);
+  if (!project || project.isSample) throw new Error("This job no longer exists.");
+  if (project.qbListId && project.qbListId !== listId) throw new Error(`${project.name} is already linked to another QuickBooks customer. Change it under Jobs.`);
   await db.project.update({ where: { id: projectId }, data: { qbListId: listId } });
   await applyBills();
   revalidatePath(PATH);
@@ -135,14 +135,14 @@ export const linkJob = friendly(async function linkJob(fd: FormData) {
   const projectId = str(fd, "projectId");
   const listId = str(fd, "listId") || null;
   const project = await db.project.findUnique({ where: { id: projectId }, select: { id: true, isSample: true } });
-  if (!project) throw new Error("That job is gone");
-  if (project.isSample && listId) throw new Error("The practice job can't be linked to QuickBooks — its numbers aren't real");
+  if (!project) throw new Error("This job no longer exists.");
+  if (project.isSample && listId) throw new Error("The practice job cannot be linked to QuickBooks because its numbers are not real.");
   if (listId) {
     const choices = jobChoices((await db.qbListItem.findMany({ where: { kind: "CUSTOMER" } })).map(entry));
     const pick = choices.find((c) => c.listId === listId);
-    if (!pick) throw new Error("That isn't a QuickBooks customer or job any more — update from QuickBooks and try again");
+    if (!pick) throw new Error("This is no longer a QuickBooks customer or job. Update from QuickBooks and try again.");
     const other = await asWholeCompany(() => db.project.findFirst({ where: { qbListId: listId, id: { not: projectId } }, select: { name: true } }));
-    if (other) throw new Error(`“${pick.fullName}” is already linked to ${other.name}`);
+    if (other) throw new Error(`“${pick.fullName}” is already linked to ${other.name}.`);
   }
   await db.project.update({ where: { id: projectId }, data: { qbListId: listId } });
   await applyBills();
@@ -156,9 +156,9 @@ export const linkCostCode = friendly(async function linkCostCode(fd: FormData) {
   const listId = str(fd, "listId") || null;
   if (listId) {
     const item = await db.qbListItem.findFirst({ where: { kind: "ITEM", listId } });
-    if (!item || !costableItem(entry(item))) throw new Error("That isn't a QuickBooks item a cost can go on");
+    if (!item || !costableItem(entry(item))) throw new Error("This QuickBooks item cannot be used for costs.");
     const other = await db.costCode.findFirst({ where: { qbListId: listId, id: { not: costCodeId } }, select: { code: true, name: true } });
-    if (other) throw new Error(`“${item.fullName}” is already linked to ${[other.code, other.name].filter(Boolean).join(" ")}`);
+    if (other) throw new Error(`“${item.fullName}” is already linked to ${[other.code, other.name].filter(Boolean).join(" ")}.`);
   }
   await db.costCode.update({ where: { id: costCodeId }, data: { qbListId: listId } });
   await applyBills();

@@ -87,7 +87,7 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
             {createdBy ? ` by ${createdBy.name}` : ""}
             {po.sentAt ? ` · sent ${fmtDate(po.sentAt)}` : ""}
             {po.respondedAt ? ` · ${po.status === "DECLINED" ? "declined" : "accepted"} ${dateTime(po.respondedAt)}` : ""}
-            {po.bidId ? " · from a bid you took" : ""}
+            {po.bidId ? "· from an accepted bid" : ""}
           </p>
           {po.responseNote ? <p className="mt-1 text-sm text-slate-700">Their note: “{po.responseNote}”</p> : null}
         </div>
@@ -135,7 +135,7 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
             </>
           ) : (
             <>
-              <span className="font-medium text-amber-700">No email address for {po.vendorName}</span> — it won&apos;t be emailed. Print it for them
+              <span className="font-medium text-amber-700">No email address for {po.vendorName}</span> . It won&apos;t be emailed. Print it for them
               {po.vendorId ? (
                 <>
                   , or{" "}
@@ -192,7 +192,7 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
         />
         {po.bills.length === 0 ? (
           <CardBody>
-            <p className="text-sm text-slate-500">{canBill ? "No bills yet." : po.status === "DRAFT" ? "Bills come in once the PO is sent." : "No bills."}</p>
+            <p className="text-sm text-slate-500">{canBill ? "No bills yet." : po.status === "DRAFT" ? "Bills can be entered once the PO is sent." : "No bills."}</p>
           </CardBody>
         ) : (
           <Table>

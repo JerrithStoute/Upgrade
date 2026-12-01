@@ -72,7 +72,7 @@ const usd = (n: number) => n.toLocaleString("en-US", { style: "currency", curren
 /** The sentence with the numbers, in the client's words. */
 export function sheetSummary(kind: "SENT" | "SIGNED", since: string, s: { then: number; now: number; change: number; pct: number }) {
   const start = kind === "SENT" ? `Your proposal of ${since} priced the materials for your home at ${usd(s.then)}.` : `When your contract was signed on ${since}, the materials for your home were priced at ${usd(s.then)}.`;
-  const end = s.change > 0.005 ? `: up ${usd(s.change)} (${s.pct}%).` : s.change < -0.005 ? `: down ${usd(-s.change)} (${Math.abs(s.pct)}%).` : ", the same.";
+  const end = s.change > 0.005 ? `: up ${usd(s.change)} (${s.pct}%).` : s.change < -0.005 ? `: down ${usd(-s.change)} (${Math.abs(s.pct)}%).` : ", unchanged.";
   return `${start} At today's prices they come to ${usd(s.now)}${end}`;
 }
 

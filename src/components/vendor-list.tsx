@@ -216,7 +216,7 @@ export function VendorList({
         ) : null}
 
         {count === 0 ? (
-          <p className="no-print py-10 text-center text-sm text-slate-500">Tick a category on the left to put it on the sheet.</p>
+          <p className="no-print py-10 text-center text-sm text-slate-500">Select a category on the left to add it to the sheet.</p>
         ) : (
           <table className="mt-3 w-full text-left text-sm">
             <thead className="text-xs uppercase tracking-wide text-slate-500">

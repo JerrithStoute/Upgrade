@@ -17,7 +17,7 @@ export default async function ForgotPage({ searchParams }: { searchParams: Promi
     <AuthCard
       brand={brand}
       title="Forgot your password?"
-      intro="Put in your email and we'll send a link to choose a new one."
+      intro="Enter your email address to receive a link to choose a new password."
       footer={
         <Link href={brand ? `/login/${brand.slug}` : "/login"} className="font-medium text-blue-700 hover:underline">
           Back to sign in

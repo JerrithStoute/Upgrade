@@ -103,7 +103,7 @@ export function ClockPanel({
         />
       ) : null}
       <p className="border-t border-slate-100 px-5 py-2.5 text-center text-[11px] leading-snug text-slate-400">
-        Your location is noted when you clock in and out — only at that moment, and only for whoever does timesheets. Not sharing it doesn&apos;t stop the clock.
+        Your location is recorded only when you clock in and out, and only people who manage timesheets can see it. Clocking in works even if you do not share it.
       </p>
     </div>
   );
@@ -146,7 +146,7 @@ function Picker({
   const groups = [...new Set(jobs.map((j) => j.group))];
   const divisions = [...new Set(codes.map((c) => c.division))];
 
-  if (!jobs.length) return <p className="px-5 py-6 text-center text-sm text-slate-500">No jobs to clock in to yet — add a project first.</p>;
+  if (!jobs.length) return <p className="px-5 py-6 text-center text-sm text-slate-500">No jobs available to clock in to. Add a project first.</p>;
 
   return (
     <form action={clockInHere} className="space-y-4 px-5 py-5">

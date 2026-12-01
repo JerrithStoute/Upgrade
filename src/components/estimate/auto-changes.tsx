@@ -31,8 +31,8 @@ export function AutoChanges({
   const [error, setError] = useState<string | null>(null);
   const lock = (keep: boolean) => {
     const ask = keep
-      ? "Lock this estimate with these takeoff changes? It won't change by itself again until you unlock it.\n\nChanges on the sheet you haven't saved are thrown away."
-      : "Put this estimate back exactly as you last saved it (before these takeoff changes) and lock it?\n\nChanges on the sheet you haven't saved are thrown away too.";
+      ? "Lock this estimate with these takeoff changes? It will not update automatically until you unlock it. Unsaved changes on the sheet will be discarded."
+      : "Restore this estimate to its last saved version (before these takeoff changes) and lock it? Unsaved changes on the sheet will also be discarded.";
     if (!window.confirm(ask)) return;
     setError(null);
     start(async () => {
@@ -62,7 +62,7 @@ export function AutoChanges({
                 type="button"
                 disabled={busy}
                 onClick={() => lock(false)}
-                title="Undo these changes — back to the estimate as you last saved it — and lock it"
+                title="Undo these changes, restore the last saved estimate, and lock it"
                 className="inline-flex items-center gap-1 rounded-md border border-blue-300 bg-white px-2 py-1 text-xs font-medium text-blue-800 hover:bg-blue-100 disabled:opacity-50"
               >
                 <Undo2 className="h-3.5 w-3.5" /> Put back what I bid &amp; lock
@@ -72,7 +72,7 @@ export function AutoChanges({
               type="button"
               disabled={busy}
               onClick={() => lock(true)}
-              title="Keep these changes and lock the estimate so it doesn't change again"
+              title="Keep these changes and lock the estimate"
               className="inline-flex items-center gap-1 rounded-md border border-blue-300 bg-white px-2 py-1 text-xs font-medium text-blue-800 hover:bg-blue-100 disabled:opacity-50"
             >
               <Lock className="h-3.5 w-3.5" /> Keep these &amp; lock

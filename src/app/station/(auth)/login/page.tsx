@@ -10,7 +10,7 @@ export const metadata = { title: "Station sign-in" };
 export default async function StationLoginPage() {
   if (await getStationUser()) redirect("/station");
   return (
-    <AuthCard home="/station/login" title="The Builder Station · Station" intro="For the people who run The Builder Station. Builders sign in at the regular sign-in page.">
+    <AuthCard home="/station/login" title="The Builder Station · Station" intro="For The Builder Station staff. Builders sign in on the standard sign-in page.">
       <StationLoginForm robotKey={robotCheckKey()} />
     </AuthCard>
   );

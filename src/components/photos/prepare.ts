@@ -29,7 +29,7 @@ export async function openPicture(file: Blob): Promise<HTMLImageElement> {
 /** A canvas as a JPG file, named after the original. */
 export async function toJpeg(canvas: HTMLCanvasElement, name: string): Promise<File> {
   const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, "image/jpeg", QUALITY));
-  if (!blob) throw new Error("The photo couldn't be saved");
+  if (!blob) throw new Error("The photo could not be saved.");
   return new File([blob], `${name.replace(/\.[^.]+$/, "") || "photo"}.jpg`, { type: "image/jpeg", lastModified: Date.now() });
 }
 

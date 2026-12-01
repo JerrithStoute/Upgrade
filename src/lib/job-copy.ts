@@ -3,7 +3,7 @@ import { db } from "./db";
 import { copyUpload, deleteUpload } from "./uploads";
 import { copyIntoEstimate } from "./estimate-lines";
 import { copySchedule } from "./schedule-templates";
-import { nextProjectNumber } from "./projects";
+import { newJobScheduleOn, nextProjectNumber } from "./projects";
 
 /**
  * A job copied to a new job — a house you build over and over, onto another lot (⋯ Copy this job, or
@@ -50,7 +50,7 @@ function remapIds(json: string | null, ...maps: Map<string, string>[]) {
 
 export async function copyJob(fromId: string, job: NewJob, what: CopyWhat, userId: string) {
   const from = await db.project.findUnique({ where: { id: fromId }, include: { members: { select: { userId: true } } } });
-  if (!from) throw new Error("That job isn't here any more");
+  if (!from) throw new Error("This job no longer exists");
 
   // The plan files first (outside the database work), so a copy that fails part-way leaves no new job.
   const plans = what.takeoff
@@ -64,6 +64,7 @@ export async function copyJob(fromId: string, job: NewJob, what: CopyWhat, userI
   const project = await db.project.create({
     data: {
       number: await nextProjectNumber(),
+      scheduleOn: await newJobScheduleOn(),
       name: job.name,
       status: "LEAD",
       type: from.type,

@@ -54,7 +54,7 @@ async function uploadOne(projectId: string, file: File, clientVisible: boolean, 
       }
       reject(new Error(message));
     };
-    xhr.onerror = () => reject(new Error("Network error"));
+    xhr.onerror = () => reject(new Error("Network error. Please try again."));
     xhr.send(fd);
   });
 }
@@ -74,8 +74,8 @@ export function PlanUpload({ projectId }: { projectId: string }) {
     if (!files.length) return;
     const batch: Item[] = files.map((file) => {
       const key = `${file.name}-${file.size}-${Math.random().toString(36).slice(2)}`;
-      if (!isPlanFile(file)) return { key, file, progress: 0, status: "error", error: "Not a PDF or PNG/JPG/WebP image" };
-      if (file.size > MAX_BYTES) return { key, file, progress: 0, status: "error", error: `Larger than 100 MB (${mb(file.size)})` };
+      if (!isPlanFile(file)) return { key, file, progress: 0, status: "error", error: "The file must be a PDF or a PNG, JPG or WebP image." };
+      if (file.size > MAX_BYTES) return { key, file, progress: 0, status: "error", error: `The file is larger than 100 MB (${mb(file.size)}).` };
       return { key, file, progress: 0, status: "queued" };
     });
     setItems((list) => [...list.filter((i) => i.status !== "done"), ...batch]);
@@ -117,8 +117,8 @@ export function PlanUpload({ projectId }: { projectId: string }) {
         )}
       >
         <Upload className={cn("h-5 w-5", dragging ? "text-blue-600" : "text-slate-400")} />
-        <p className="text-sm font-medium text-slate-800">Drop plan files here, or click to choose</p>
-        <p className="text-xs text-slate-500">PDF plan sets or PNG/JPG/WebP images · several at once · up to 100 MB each · also saved in Files → Plans</p>
+        <p className="text-sm font-medium text-slate-800">Drag plan files here, or click to select</p>
+        <p className="text-xs text-slate-500">PDF plan sets or PNG/JPG/WebP images · multiple files allowed · up to 100 MB each · also saved in Files → Plans</p>
         <input
           ref={inputRef}
           type="file"

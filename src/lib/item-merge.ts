@@ -14,13 +14,13 @@ const NAMED = ["sheathingItem", "drywallItem", "baseItem", "casingItem", "headIt
  * them may be stocked.
  */
 export async function mergeItems(keepId: string, dropId: string) {
-  if (keepId === dropId) throw new Error("Pick two different items");
+  if (keepId === dropId) throw new Error("Select two different items");
   const [keep, drop] = await Promise.all([
     db.materialItem.findUnique({ where: { id: keepId }, select: { id: true, name: true, trimUses: true, inventory: { select: { id: true } } } }),
     db.materialItem.findUnique({ where: { id: dropId }, select: { id: true, name: true, trimUses: true, inventory: { select: { id: true } } } }),
   ]);
-  if (!keep || !drop) throw new Error("That item isn't on the Item List any more — reload the page");
-  if (keep.inventory && drop.inventory) throw new Error(`Both are in Inventory — take "${drop.name}" off Inventory first, then merge`);
+  if (!keep || !drop) throw new Error("This item is no longer on the Item List. Reload the page.");
+  if (keep.inventory && drop.inventory) throw new Error(`Both items are in Inventory. Remove "${drop.name}" from Inventory first, then merge.`);
 
   // The jobs' door / window lists hold item ids (JSON): the one dropped becomes the one kept, once.
   const listed = await db.project.findMany({

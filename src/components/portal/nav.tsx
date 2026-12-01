@@ -28,14 +28,14 @@ const NAV: { href: string; label: string; icon: LucideIcon; exact?: boolean }[] 
   { href: "/portal/warranty", label: "Warranty", icon: ShieldCheck },
 ];
 
-/** Horizontal portal nav. Preserves the `?project=` switcher param across pages. Warranty: once a home is finished. */
-export function PortalNav({ warranty }: { warranty: boolean }) {
+/** Horizontal portal nav. Preserves the `?project=` switcher param across pages. Warranty: once a home is finished. Schedule: when a job uses one. */
+export function PortalNav({ warranty, schedule }: { warranty: boolean; schedule: boolean }) {
   const pathname = usePathname();
   const params = useSearchParams();
   const project = params.get("project");
   return (
     <nav className="no-print -mb-px flex gap-1 overflow-x-auto" aria-label="Portal">
-      {NAV.filter((item) => warranty || item.href !== "/portal/warranty").map((item) => {
+      {NAV.filter((item) => (warranty || item.href !== "/portal/warranty") && (schedule || item.href !== "/portal/schedule")).map((item) => {
         const active = item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(item.href + "/");
         const href = project ? `${item.href}?project=${project}` : item.href;
         return (

@@ -11,7 +11,7 @@ export default async function VendorSchedulePage() {
   const today = (await companyClock()).now; // today, on the company's clock
   const day = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   const tasks = await db.scheduleTask.findMany({
-    where: { vendorId: user.vendorId },
+    where: { vendorId: user.vendorId, project: { scheduleOn: true } },
     include: { project: { select: { name: true, address: true, city: true } } },
     orderBy: { startDate: "asc" },
   });
@@ -51,9 +51,9 @@ export default async function VendorSchedulePage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-xl font-semibold text-slate-900">Your schedule</h1>
-        <p className="text-sm text-slate-500">Dates can move with the job — check back before you go.</p>
+        <p className="text-sm text-slate-500">Dates may change as the job progresses. Check again before you go.</p>
       </div>
-      {upcoming.length ? table(upcoming) : <EmptyState icon={CalendarDays} title="Nothing scheduled for you right now" />}
+      {upcoming.length ? table(upcoming) : <EmptyState icon={CalendarDays} title="Nothing scheduled for you" />}
       {past.length ? (
         <section className="space-y-2">
           <h2 className="text-sm font-semibold text-slate-700">Done or past</h2>

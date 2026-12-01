@@ -129,7 +129,7 @@ export default async function ProjectOverviewPage({ params, searchParams }: { pa
             <Tile label="Balance due" value={money(financials.outstanding, true)} tone={financials.outstanding > 0 ? "warn" : undefined} />
           </>
         ) : null}
-        {sees("field") ? <Tile label="Schedule" value={`${progress}%`} hint={`${tasks.length} task${tasks.length === 1 ? "" : "s"}`} /> : null}
+        {sees("field") && project.scheduleOn ? <Tile label="Schedule" value={`${progress}%`} hint={`${tasks.length} task${tasks.length === 1 ? "" : "s"}`} /> : null}
       </div>
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
@@ -177,7 +177,7 @@ export default async function ProjectOverviewPage({ params, searchParams }: { pa
       </div>
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-        {sees("field") ? (
+        {sees("field") && project.scheduleOn ? (
           <Box title="Upcoming tasks" note={`${tasks.length} on the schedule`} href={`${base}/schedule`} link="Schedule">
             {upcomingTasks.length === 0 ? (
               <Empty>{tasks.length === 0 ? "No schedule yet." : "All tasks complete."}</Empty>
@@ -209,7 +209,7 @@ export default async function ProjectOverviewPage({ params, searchParams }: { pa
         {sees("selections") ? (
           <Box title="Waiting on the client" note={waiting ? `${waiting}` : undefined}>
             {waiting === 0 ? (
-              <Empty>Nothing waiting on the client.</Empty>
+              <Empty>Nothing awaiting the client.</Empty>
             ) : (
               <ul className="divide-y divide-slate-100">
                 {pendingSelections.map((s) => (
@@ -319,7 +319,7 @@ export default async function ProjectOverviewPage({ params, searchParams }: { pa
             action={deleteProject}
             hidden={{ id: project.id }}
             variant="ghost"
-            message={`Delete job #${project.number} "${project.name}" and everything in it — estimates, selections, change orders, schedule, invoices, logs, files and messages? This can't be undone.`}
+            message={`Delete job #${project.number} "${project.name}" and everything in it (estimates, selections, change orders, schedule, invoices, logs, files and messages)? This can't be undone.`}
           >
             <span className="inline-flex items-center gap-1 text-xs text-rose-600">
               <Trash2 className="h-3.5 w-3.5" /> Delete job

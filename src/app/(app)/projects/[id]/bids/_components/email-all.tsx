@@ -20,7 +20,7 @@ export function EmailAllButton({ projectId, count }: { projectId: string; count:
         disabled={busy}
         onClick={async () => {
           const way = `${how.attach ? "with its Excel file and PDF attached" : "with its link to type prices online (Excel and PDF on that page)"}${how.copyMe ? ", and a copy to you" : ""}`;
-          if (!window.confirm(`Email ${count === 1 ? "the bid that hasn't" : `the ${count} bids that haven't`} been emailed yet — each to its vendor, ${way}?`)) return;
+          if (!window.confirm(`Email ${count === 1 ? "the bid that hasn't" : `the ${count} bids that haven't`} been emailed yet, each to its vendor, ${way}?`)) return;
           setBusy(true);
           setNote(null);
           try {

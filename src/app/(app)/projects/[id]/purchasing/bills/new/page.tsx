@@ -32,7 +32,7 @@ export default async function NewBillPage({ params, searchParams }: { params: Pr
           ← {po ? "Back to the PO" : picked.length ? "Budget" : "Purchasing"}
         </Link>
         <h2 className="mt-1 text-lg font-semibold text-slate-900">Enter a bill</h2>
-        <p className="text-sm text-slate-500">What a sub or vendor billed you. Once approved it&apos;s the job&apos;s actual cost on the Budget.</p>
+        <p className="text-sm text-slate-500">Bills from subs and vendors. Once approved, a bill counts as the job&apos;s actual cost on the Budget.</p>
       </div>
       <Card>
         <CardBody>

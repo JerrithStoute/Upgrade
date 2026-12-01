@@ -19,7 +19,7 @@ export const PO_STATUS_LABEL: Record<string, string> = {
   CLOSED: "Closed",
   VOID: "Void",
 };
-export const BILL_STATUS_LABEL: Record<string, string> = { PENDING: "Waiting for approval", APPROVED: "Approved — not paid", PAID: "Paid", REJECTED: "Rejected" };
+export const BILL_STATUS_LABEL: Record<string, string> = { PENDING: "Waiting for approval", APPROVED: "Approved, not paid", PAID: "Paid", REJECTED: "Rejected" };
 
 const cents = (n: number) => Math.round(n * 100) / 100;
 

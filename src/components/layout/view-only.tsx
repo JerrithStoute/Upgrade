@@ -12,7 +12,7 @@ export function ViewOnly({ access }: { access: Access }) {
   return (
     <p className="no-print mb-3 flex items-center gap-2 rounded-md bg-slate-100 px-3 py-1.5 text-xs text-slate-600">
       <Eye className="h-3.5 w-3.5 shrink-0 text-slate-500" />
-      View only — your position can see {label} but not change it.
+      View only. Your position can view {label} but not change it.
     </p>
   );
 }

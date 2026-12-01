@@ -22,7 +22,7 @@ export default async function LeadSourcesPage() {
     <Card>
       <CardHeader
         title="Lead sources"
-        description="How leads find you — picked on each lead, and used for win rate by source in Reports. The common ones below are always offered on a lead, whether you add them here or not."
+        description="Where leads come from. Selected on each lead and used for win rate by source in Reports. The common sources below are always available on a lead, whether or not you add them here."
       />
       <CardBody className="space-y-3">
         {sources.length ? (
@@ -47,7 +47,7 @@ export default async function LeadSourcesPage() {
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-slate-600">None of your own yet — the common ones are offered on every lead. Add any others you get leads from.</p>
+          <p className="text-sm text-slate-600">No custom sources yet. The common sources are available on every lead. Add any other sources you use.</p>
         )}
         {suggestions.length ? (
           <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
@@ -58,7 +58,7 @@ export default async function LeadSourcesPage() {
                 <button
                   type="submit"
                   className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                  title="Add it to your list (to rename or order it)"
+                  title="Add to your list (to rename or reorder it)"
                 >
                   + {c}
                 </button>

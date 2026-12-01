@@ -222,7 +222,7 @@ export function Sidebar({
               type="button"
               onClick={() => writePinned(false)}
               className="shrink-0 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-              title="Tuck the menu away on the drawing screen"
+              title="Hide the menu on the drawing screen"
               aria-label="Tuck the menu away"
             >
               <PinOff className="h-4 w-4" />

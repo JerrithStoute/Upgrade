@@ -8,7 +8,7 @@ import { logSecurity } from "@/lib/security-log";
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) return new NextResponse("Unauthorized", { status: 401 });
-  if (user.role !== "ADMIN") return new NextResponse("Only an admin can download all of the company's data", { status: 403 });
+  if (user.role !== "ADMIN") return new NextResponse("Only admins can download all company data.", { status: 403 });
   const { zip, filename } = await companyExport(user.companyId);
   await logSecurity(user, "export", "downloaded all of the company's data");
   return new NextResponse(Readable.toWeb(zip) as ReadableStream, {

@@ -171,7 +171,7 @@ export function QtyCell({
     return () => document.removeEventListener("mousedown", close);
   }, [picking]);
   const result = formula ? evaluateFormula(formula, values, params) : null;
-  const missing = result?.missing.length ? `Fill in: ${result.missing.join(", ")}` : "";
+  const missing = result?.missing.length ? `Required: ${result.missing.join(", ")}` : "";
   const shown = text ?? (money ? fmtMoney(value) : num(value, 4));
   const commit = (t: string) => {
     if (!t.trim().startsWith("=")) {

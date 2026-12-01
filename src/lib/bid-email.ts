@@ -29,11 +29,11 @@ export function bidEmailText(o: {
   const middle = o.standard?.trim()
     ? [o.standard.trim()]
     : [
-        `Please send us your prices for the list below — ${items.length} item${items.length === 1 ? "" : "s"} (${codes.join(", ")}).`,
+        `Please send us your prices for the list below: ${items.length} item${items.length === 1 ? "" : "s"} (${codes.join(", ")}).`,
         ...(ladder
-          ? ["At the end there's a short price list of other lumber lengths — just a price per board, so we can order the lengths that cost least."]
+          ? ["A short price list of other lumber lengths is included at the end. Please enter a price per board so we can order the lowest-cost lengths."]
           : []),
-        "The quickest way is the Type your prices online button. Or fill in the Excel file or the PDF and send it back.",
+        "The fastest option is the Type your prices online button. You can also fill in the Excel file or the PDF and send it back.",
       ];
   return {
     subject: `Request for prices — Job #${o.project.number} ${o.project.name} (Bid #${o.bid.number})`,
@@ -74,8 +74,8 @@ export function subBidEmailText(o: {
       "",
       `We'd like your bid for ${trades.join(", ")} on this job.`,
       o.plans
-        ? "The plans are on the page the button below opens — look them over, then send your price there (or reply to this email with your quote)."
-        : "Send your price on the page the button below opens — or reply to this email with your quote.",
+        ? "The plans are available on the page linked by the button below. Please review them, then submit your price there (or reply to this email with your quote)."
+        : "Submit your price on the page linked by the button below, or reply to this email with your quote.",
       ...(due ? ["", `Please have it to us by ${due}.`] : []),
       ...(o.bid.notes ? ["", o.bid.notes] : []),
       "",
@@ -117,12 +117,12 @@ export function bidEmail(o: {
   const items = o.lines.filter((l) => !isLadderLine(l));
   const files = o.attachments.map((a) => a.filename).join(" and ");
   const filesLine = files
-    ? `Attached: ${files} — prices typed in the Excel file's yellow column come back in by themselves; the PDF is for writing them in by hand.`
-    : "The Excel file and a PDF to print and fill in are on that page too, to download.";
+    ? `Attached: ${files}. Prices entered in the Excel file's yellow column are imported automatically; the PDF is for writing prices in by hand.`
+    : "The Excel file and a printable PDF are also available to download on that page.";
   const text = [
     o.body,
     "",
-    `Type your prices online (the quickest way): ${o.onlineUrl}`,
+    `Type your prices online (fastest): ${o.onlineUrl}`,
     "",
     "The list:",
     ...items.map((l) => {
@@ -142,16 +142,7 @@ export function bidEmail(o: {
       return `<tr><td style="padding:6px 10px 6px 0;border-top:1px solid #e2e8f0;text-align:right;white-space:nowrap">${esc(qty(sent.quantity))}</td><td style="padding:6px 10px 6px 0;border-top:1px solid #e2e8f0;color:#64748b">${esc(sent.unit)}</td><td style="padding:6px 0;border-top:1px solid #e2e8f0">${esc(l.name)}</td></tr>`;
     })
     .join("");
-  const html = `<!doctype html><html><body style="margin:0;background:#f1f5f9;font-family:Segoe UI,Arial,sans-serif">
-<div style="max-width:620px;margin:24px auto;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:28px">
-<p style="margin:0 0 18px;font-size:13px;font-weight:600;color:#64748b">${esc(o.companyName)}</p>
-${paragraphs}
-<p style="margin:22px 0 4px"><a href="${esc(o.onlineUrl)}" style="display:inline-block;background:#1d4ed8;color:#fff;text-decoration:none;font-weight:600;padding:11px 18px;border-radius:8px">Type your prices online</a></p>
-<p style="margin:0 0 14px;font-size:12px;color:#94a3b8">The quickest way — or fill in the ${files ? "attached " : ""}Excel file or PDF and send it back.</p>
-<p style="margin:20px 0 6px;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:#64748b">The list (${items.length} item${items.length === 1 ? "" : "s"})</p>
-<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:14px;color:#0f172a">${rows}</table>
-<p style="margin:18px 0 0;font-size:13px;color:#64748b">${esc(filesLine)}</p>
-</div></body></html>`;
+  const html = `<!doctype html><html><body style="margin:0;background:#f1f5f9;font-family:Segoe UI,Arial,sans-serif"> <div style="max-width:620px;margin:24px auto;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:28px"> <p style="margin:0 0 18px;font-size:13px;font-weight:600;color:#64748b">${esc(o.companyName)}</p> ${paragraphs} <p style="margin:22px 0 4px"><a href="${esc(o.onlineUrl)}" style="display:inline-block;background:#1d4ed8;color:#fff;text-decoration:none;font-weight:600;padding:11px 18px;border-radius:8px">Type your prices online</a></p> <p style="margin:0 0 14px;font-size:12px;color:#94a3b8">The fastest option. You can also fill in the ${files ? "attached " : ""}Excel file or PDF and send it back.</p> <p style="margin:20px 0 6px;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:#64748b">The list (${items.length} item${items.length === 1 ? "" : "s"})</p> <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:14px;color:#0f172a">${rows}</table> <p style="margin:18px 0 0;font-size:13px;color:#64748b">${esc(filesLine)}</p> </div></body></html>`;
   return {
     to: o.to,
     subject: o.subject,

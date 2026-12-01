@@ -79,8 +79,7 @@ export default async function SalesReport({ searchParams }: { searchParams: Prom
         <PrintButton label="Print / PDF" small />
       </div>
       <Explain>
-        <strong>Win rate</strong> = won ÷ (won + lost), counting leads decided in the period. Leads still open don&apos;t count either way. Values are each lead&apos;s rough
-        budget. Leads come from{" "}
+        <strong>Win rate</strong> = won ÷ (won + lost), counting leads decided in the period. Open leads are not counted. Values are each lead&apos;s estimated budget. Leads come from{" "}
         <Link href="/leads" className="font-medium text-blue-700 hover:underline">
           Leads
         </Link>
@@ -97,7 +96,7 @@ export default async function SalesReport({ searchParams }: { searchParams: Prom
           )}
           hint={`${won.length} job${won.length === 1 ? "" : "s"}`}
         />
-        <Tile label="Days to win" value={avgDays ?? "—"} hint="Average, first call to won" />
+        <Tile label="Days to win" value={avgDays ?? "—"} hint="Average time from first call to won" />
         <Tile
           label="Open pipeline"
           value={money(

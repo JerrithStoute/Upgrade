@@ -190,7 +190,7 @@ type Result = { ok: true } | { ok: false; error: string };
 
 const choiceInput = z.object({
   id: z.string().nullable(),
-  name: z.string().trim().min(1, "Give the choice a name").max(500),
+  name: z.string().trim().min(1, "Enter a name for the choice.").max(500),
   description: z.string().trim().max(5000),
   price: z.number().finite().min(-1e9).max(1e9),
   cost: z.number().finite().min(-1e9).max(1e9).nullable(),
@@ -355,8 +355,8 @@ export async function setDeadlines(projectId: string, raw: unknown): Promise<Res
   for (const r of parsed.data) {
     if (!ok.has(r.selectionId)) continue;
     const task = r.mode === "task" && r.taskId ? taskById.get(r.taskId) : undefined;
-    if (r.mode === "task" && !task) return { ok: false, error: "Pick a schedule item" };
-    if (r.mode === "date" && !r.date) return { ok: false, error: "Pick a date" };
+    if (r.mode === "task" && !task) return { ok: false, error: "Select a schedule item." };
+    if (r.mode === "date" && !r.date) return { ok: false, error: "Select a date." };
     const data =
       r.mode === "task" && task
         ? { scheduleTaskId: task.id, leadDays: r.leadDays, dueDate: tiedDeadline(task.startDate, r.leadDays) }
@@ -382,7 +382,7 @@ export async function setDeadlines(projectId: string, raw: unknown): Promise<Res
 export async function commentOnSelection(projectId: string, selectionId: string, body: string, internal: boolean): Promise<Result> {
   const user = await requireEdit("selections");
   const text = body.trim().slice(0, 5000);
-  if (!text) return { ok: false, error: "Write a comment first" };
+  if (!text) return { ok: false, error: "Enter a comment first." };
   const sel = await boardSelection(projectId, selectionId);
   await addComment(sel.id, user, text, internal);
   revalidate(projectId, sel.id);
@@ -436,14 +436,14 @@ export async function putChoicePicture(
   const sel = await boardSelection(projectId, selectionId);
   const opt = sel.options.find((o) => o.id === optionId);
   const file = fd.get("file");
-  if (!opt || !(file instanceof File) || !file.size) return { ok: false, error: "Pick a picture" };
+  if (!opt || !(file instanceof File) || !file.size) return { ok: false, error: "Select a picture." };
   let fileId: string;
   try {
     fileId = await saveChoicePicture(projectId, opt.id, file, user.id);
   } catch (e) {
     return { ok: false, error: (e as Error).message };
   }
-  await noteChange(sel.id, user, `Added a picture to "${opt.name}"`);
+  await noteChange(sel.id, user, `Picture added to "${opt.name}".`);
   revalidate(projectId, sel.id);
   return { ok: true, fileId };
 }
@@ -454,11 +454,11 @@ export async function undoChoicePicture(projectId: string, selectionId: string, 
   const sel = await boardSelection(projectId, selectionId);
   const opt = sel.options.find((o) => o.id === optionId);
   const file = await db.fileAsset.findFirst({ where: { id: fileId, projectId, selectionOptionId: optionId } });
-  if (!opt || !file) return { ok: false, error: "That picture is already gone" };
+  if (!opt || !file) return { ok: false, error: "That picture has already been removed." };
   await db.fileAsset.delete({ where: { id: file.id } });
   await deleteUpload(file.storagePath);
   if (file.originalStoragePath) await deleteUpload(file.originalStoragePath);
-  await noteChange(sel.id, user, `Took the new picture off "${opt.name}"`);
+  await noteChange(sel.id, user, `New picture removed from "${opt.name}".`);
   revalidate(projectId, sel.id);
   revalidatePath(`/projects/${projectId}/files`);
   return { ok: true };
@@ -470,7 +470,7 @@ export async function makeMainPicture(projectId: string, selectionId: string, op
   const sel = await boardSelection(projectId, selectionId);
   const opt = sel.options.find((o) => o.id === optionId);
   const file = await db.fileAsset.findFirst({ where: { id: fileId, projectId, selectionOptionId: optionId, mimeType: { startsWith: "image/" } }, select: { id: true } });
-  if (!opt || !file) return { ok: false, error: "That picture isn't on this choice" };
+  if (!opt || !file) return { ok: false, error: "This picture is not attached to this choice." };
   await db.selectionOption.update({ where: { id: opt.id }, data: { mainPictureId: file.id } });
   revalidate(projectId, sel.id);
   return { ok: true };
@@ -482,13 +482,13 @@ export async function setChoicePicture(projectId: string, selectionId: string, o
   const sel = await boardSelection(projectId, selectionId);
   const opt = sel.options.find((o) => o.id === optionId);
   const file = fd.get("file");
-  if (!opt || !(file instanceof File) || !file.size) return { ok: false, error: "Pick a picture" };
+  if (!opt || !(file instanceof File) || !file.size) return { ok: false, error: "Select a picture." };
   try {
     await saveChoicePicture(projectId, opt.id, file, user.id);
   } catch (e) {
     return { ok: false, error: (e as Error).message };
   }
-  await noteChange(sel.id, user, `Added a picture to "${opt.name}"`);
+  await noteChange(sel.id, user, `Picture added to "${opt.name}".`);
   revalidate(projectId, sel.id);
   return { ok: true };
 }

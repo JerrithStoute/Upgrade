@@ -97,7 +97,7 @@ export function PdfClipper({
         setDoc(opened);
         setPage((p) => Math.min(Math.max(1, p), opened.numPages));
       } catch (e) {
-        if (!cancelled) setLoadErr(e instanceof Error ? e.message : "Couldn't open the PDF");
+        if (!cancelled) setLoadErr(e instanceof Error ? e.message : "The PDF could not be opened.");
       }
     })();
     return () => {
@@ -188,7 +188,7 @@ export function PdfClipper({
         return;
       }
     }
-    setFindNote(anyText ? "Not in this PDF" : "This PDF has no text to search (it's scanned) — page through it");
+    setFindNote(anyText ? "Not in this PDF" : "This PDF has no searchable text (it is scanned). Page through it instead.");
   };
 
   const pointOf = (e: React.PointerEvent) => {
@@ -266,7 +266,7 @@ export function PdfClipper({
                   <Search className="h-3.5 w-3.5" />
                 </button>
               </div>
-              {findNote ? <p className="mt-1 px-1 text-xs text-slate-500">{findNote}</p> : <p className="mt-1 px-1 text-xs text-slate-400">Enter again for the next one.</p>}
+              {findNote ? <p className="mt-1 px-1 text-xs text-slate-500">{findNote}</p> : <p className="mt-1 px-1 text-xs text-slate-400">Press Enter again for the next match.</p>}
             </form>
           ) : null}
         </aside>
@@ -311,14 +311,14 @@ export function PdfClipper({
           <div className="relative min-h-0 flex-1 overflow-auto p-3 sm:p-5">
             {!pdfs.length ? (
               <p className="mx-auto mt-10 max-w-sm text-center text-sm text-slate-600">
-                No PDFs on this job yet. Add the vendor&apos;s picture book or spec sheet in Files (or drop it on the choice), then clip from it here.
+                No PDFs on this job yet. Add the vendor&apos;s catalog or spec sheet in Files (or drag it onto the choice), then clip from it here.
               </p>
             ) : loadErr ? (
-              <p className="rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-700">Couldn&apos;t open this PDF. ({loadErr})</p>
+              <p className="rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-700">This PDF could not be opened. ({loadErr})</p>
             ) : (
               <>
                 {drawn ? (
-                  <p className="pointer-events-none sticky top-0 z-10 mx-auto mb-2 w-fit rounded-full bg-slate-900 px-3 py-1 text-xs text-white shadow">Drag a box around the picture you want</p>
+                  <p className="pointer-events-none sticky top-0 z-10 mx-auto mb-2 w-fit rounded-full bg-slate-900 px-3 py-1 text-xs text-white shadow">Drag a box around the picture you want.</p>
                 ) : (
                   <p className="mb-2 text-center text-xs text-slate-500">Opening…</p>
                 )}

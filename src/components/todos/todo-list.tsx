@@ -38,7 +38,7 @@ function TodoFields({
   return (
     <FormGrid className="md:grid-cols-4">
       <Field label="Title" htmlFor={`${prefix}-title`} className="md:col-span-4">
-        <input id={`${prefix}-title`} name="title" className="input" required defaultValue={values.title ?? ""} placeholder="What needs to happen?" />
+        <input id={`${prefix}-title`} name="title" className="input" required defaultValue={values.title ?? ""} placeholder="Enter a to-do" />
       </Field>
       <Field label="Description" htmlFor={`${prefix}-desc`} className="md:col-span-4">
         <textarea id={`${prefix}-desc`} name="description" className="input" rows={2} defaultValue={values.description ?? ""} />
@@ -210,8 +210,8 @@ export function TodoList({
         </header>
         <p className="border-b border-slate-100 px-4 py-2 text-xs text-slate-500">
           {isGlobal
-            ? "To-dos across every job, plus lead follow-ups and reminders. Check the box when it's done."
-            : "Things to get done on this job. Check the box when it's done. Only your team sees them."}
+            ? "To-dos across all jobs, plus lead follow-ups and reminders. Select the check box when a to-do is complete."
+            : "To-dos for this job. Select the check box when a to-do is complete. Visible to your team only."}
         </p>
 
         {adding ? (
@@ -226,7 +226,7 @@ export function TodoList({
               <input type="hidden" name="returnTo" value={returnTo} />
               {projectId ? <input type="hidden" name="projectId" value={projectId} /> : null}
               <div className="flex flex-wrap items-center gap-1.5">
-                <input name="title" className="input h-8 py-1! min-w-48 flex-[2] text-sm" required placeholder="What needs to happen?" aria-label="Title" autoFocus />
+                <input name="title" className="input h-8 py-1! min-w-48 flex-[2] text-sm" required placeholder="Enter a to-do" aria-label="Title" autoFocus />
                 <input type="date" name="dueDate" className="input h-8 py-1! w-auto text-sm" aria-label="Due date" />
                 <div className="w-28">
                   <PrioritySelect id="new-priority" defaultValue="NORMAL" />
@@ -252,8 +252,8 @@ export function TodoList({
         {todos.length === 0 ? (
           <EmptyState
             icon={CheckSquare}
-            title={show === "done" ? "Nothing completed yet" : "All clear"}
-            description={show === "open" ? "No open to-dos. Click Add to-do to make one." : "No to-dos match these filters."}
+            title={show === "done" ? "No completed to-dos" : "All clear"}
+            description={show === "open" ? "No open to-dos. Click Add to-do to create one." : "No to-dos match these filters."}
           />
         ) : (
           <div id="todo-list">

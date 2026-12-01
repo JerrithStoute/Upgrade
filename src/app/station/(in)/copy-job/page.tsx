@@ -21,11 +21,11 @@ export default async function CopyJobPage() {
   ]);
   return (
     <div className="space-y-6">
-      <PageHeader title="Copy a job" description="One builder's job into another builder's account — for a demo or a test account. The original is never changed." />
+      <PageHeader title="Copy a job" description="Copies one builder's job into another builder's account for a demo or test account. The original is never changed." />
       <Card>
         <CardHeader
           title="Copy a job to another builder"
-          description="Comes along: the plans and every takeoff, the newest estimate and the schedule. Their own cost codes, Item List, sizes and parameters are used where they match by name, and anything missing is added to their lists. The client comes over by name only — no email, phone or address — so nothing sent from the copy reaches the real client. Never: bids, POs, bills, invoices, change orders, selections, logs, time, messages, photos or other files."
+          description="Copied: the plans and all takeoffs, the latest estimate and the schedule. The receiving builder's cost codes, Item List, sizes and parameters are used where names match; anything missing is added to their lists. The client is copied by name only (no email, phone or address), so nothing sent from the copy reaches the real client. Not copied: bids, POs, bills, invoices, change orders, selections, logs, time, messages, photos or other files."
         />
         <div className="p-5">
           <CopyJobForm builders={companies.map((c) => ({ id: c.id, name: c.name, jobs: jobs.filter((j) => j.companyId === c.id) }))} />

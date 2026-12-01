@@ -17,7 +17,7 @@ export function ItemSearch({
   value,
   onChange,
   items,
-  placeholder = "Find in the Item List or type a new one",
+  placeholder = "Search the Item List or enter a new item",
   label = "Item",
   autoFocus,
   required,

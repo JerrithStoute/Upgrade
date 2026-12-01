@@ -188,7 +188,7 @@ export function ItemTable({
                           required
                           autoFocus
                           className="input !h-7 !w-56 !py-0 text-xs"
-                          placeholder="New name, or pick one to merge into"
+                          placeholder="New name, or select one to merge into"
                           aria-label="Rename or merge into"
                         />
                         <datalist id="item-categories">
@@ -274,7 +274,7 @@ export function ItemTable({
                             <button
                               type="button"
                               className="rounded px-1 font-medium text-blue-700 underline-offset-2 hover:underline"
-                              title="The price hasn't changed — mark it checked today"
+                              title="Price unchanged: mark it checked today"
                               onClick={() => stillGood(i.id)}
                             >
                               Still good
@@ -346,10 +346,10 @@ export function ItemTable({
       <p className="border-t border-slate-100 px-4 py-2 text-xs text-slate-500">
         {picked.length > 1 ? (
           <span className="font-medium text-blue-800">
-            {picked.length} rows ticked — change a box on any of them and it goes into all {picked.length}.{" "}
+            {picked.length} rows selected. A change to any of them applies to all. {picked.length}.{" "}
           </span>
         ) : null}
-        Change a price or code right in its row — it saves when you click away. Tick several rows to change them together, like a spreadsheet.
+        Edit a price or code directly in its row. Changes save when you click away. Select several rows to change them together, like a spreadsheet.
       </p>
       {undo ? <UndoToast key={undo.text + undo.prev.length} undo={undo} onClose={() => setUndo(null)} /> : null}
     </>

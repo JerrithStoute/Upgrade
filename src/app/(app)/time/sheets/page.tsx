@@ -39,7 +39,7 @@ function Pin({ lat, lng, accuracy, what, check }: { lat: number | null; lng: num
       href={`https://www.google.com/maps?q=${lat},${lng}`}
       target="_blank"
       rel="noopener noreferrer"
-      title={`${what} here${accuracy ? ` (within about ${Math.round(accuracy * 3.28084)} ft)` : ""}${check ? ` — ${fmtFeet(check.feet)} from the job site` : ""} — opens a map`}
+      title={`${what} here${accuracy ? ` (within about ${Math.round(accuracy * 3.28084)} ft)` : ""}${check ? ` — ${fmtFeet(check.feet)} from the job site` : ""} (opens a map)`}
       aria-label={`${what} location on a map${off ? " (off site)" : ""}`}
       className={cn("ml-0.5 inline-flex items-center gap-0.5 align-middle", off ? "text-amber-600 hover:text-amber-800" : "text-blue-600 hover:text-blue-800")}
     >
@@ -179,7 +179,7 @@ export default async function TimesheetsPage({ searchParams }: { searchParams: P
         </span>
         <input name="notes" className={cn(box, "min-w-[10rem] flex-1")} defaultValue={e?.notes ?? ""} placeholder="Note" aria-label="Note" />
       </div>
-      {e && !e.clockOut ? <p className="text-xs text-slate-500">Leave Stopped blank if they&apos;re still on the clock.</p> : null}
+      {e && !e.clockOut ? <p className="text-xs text-slate-500">Leave Stopped blank if they are still clocked in.</p> : null}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 pt-2">
         <span className="flex gap-1.5">
           <SubmitButton size="sm" className={small} pendingText="Saving…">
@@ -266,8 +266,7 @@ export default async function TimesheetsPage({ searchParams }: { searchParams: P
           <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
           <span className="min-w-[12rem] flex-1">
             <span className="font-medium">{e.user.name}</span> has been on the clock since{" "}
-            {wall(e.clockIn).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })} {timeOf(wall(e.clockIn))} (#{e.project.number} {e.project.name}) — forgot to
-            clock out?
+            {wall(e.clockIn).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })} {timeOf(wall(e.clockIn))} (#{e.project.number} {e.project.name}). Missed clock-out?
           </span>
           <span className="flex items-center gap-1.5">
             <label className="text-xs" htmlFor={`out-${e.id}`}>
@@ -283,7 +282,7 @@ export default async function TimesheetsPage({ searchParams }: { searchParams: P
 
       {seesCosts && noRate.length ? (
         <p className="text-xs text-amber-800">
-          No pay rate for {noRate.map((r) => r.name).join(", ")} — their hours count, but cost nothing on the Budget until one is set in{" "}
+          No pay rate for {noRate.map((r) => r.name).join(", ")} — their hours are counted but have no cost on the Budget until a rate is set in{" "}
           <Link href="/settings/time-clock#pay" className="font-medium underline">
             Settings → Time clock
           </Link>
@@ -294,7 +293,7 @@ export default async function TimesheetsPage({ searchParams }: { searchParams: P
       {addingTop ? (
         <section className={cn(card, "px-4 py-3")}>
           {formHead("Add time")}
-          <p className="mb-2 text-xs text-slate-500">Time someone worked but didn&apos;t clock (or a crew member without a phone).</p>
+          <p className="mb-2 text-xs text-slate-500">Time worked without clocking in (for example, a crew member without a phone).</p>
           {entryForm()}
         </section>
       ) : null}
@@ -302,7 +301,7 @@ export default async function TimesheetsPage({ searchParams }: { searchParams: P
       <section className={cn(card, "@container")}>
         <header className={head}>
           <h2 className="text-sm font-semibold text-slate-900">Everyone this week</h2>
-          <span className="text-xs text-slate-500">Click a name to see their punches</span>
+          <span className="text-xs text-slate-500">Click a name to view their punches</span>
         </header>
         <div className="overflow-x-auto">
           <table className={cn("w-full text-sm tabular-nums", seesCosts ? "min-w-[44rem]" : "min-w-[38rem]")}>
@@ -491,7 +490,7 @@ function Punches<E extends Entry>({
                 return (
                   <tr key={e.id}>
                     <td colSpan={6} className="rounded-lg bg-blue-50/70 px-3 py-2">
-                      {formHead(`Fix ${first}'s time — ${wall(e.clockIn).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}`)}
+                      {formHead(`Edit ${first}'s time: ${wall(e.clockIn).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}`)}
                       {form(e)}
                     </td>
                   </tr>
@@ -513,7 +512,7 @@ function Punches<E extends Entry>({
                     <Pin lat={e.outLat} lng={e.outLng} accuracy={e.outAccuracy} what="Clocked out" check={at({ lat: e.outLat, lng: e.outLng, accuracy: e.outAccuracy }, e.project)} />
                     {/* A real punch (not typed in by a manager) that came without a location says so. */}
                     {!e.editedBy && e.inLat === null && e.outLat === null ? (
-                      <span title="No location came with this punch (not shared, or no signal)" className="ml-0.5 inline-flex align-middle text-slate-300">
+                      <span title="No location recorded for this punch (not shared or no signal)" className="ml-0.5 inline-flex align-middle text-slate-300">
                         <MapPinOff className="h-3.5 w-3.5" aria-label="No location" />
                       </span>
                     ) : null}
@@ -522,7 +521,7 @@ function Punches<E extends Entry>({
                     {e.breakMinutes ? (
                       `${e.breakMinutes} min`
                     ) : lunch ? (
-                      <span title="Settings → Time clock takes out a lunch on long shifts with no break typed in">{lunch} min (auto)</span>
+                      <span title="Settings → Time clock deducts a lunch break on long shifts when no break was entered">{lunch} min (auto)</span>
                     ) : (
                       <span className="text-slate-300">—</span>
                     )}

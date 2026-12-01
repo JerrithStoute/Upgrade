@@ -53,7 +53,7 @@ export function PlanList({ projectId, plans, editId, here }: { projectId: string
                 <ConfirmForm
                   action={deletePlan}
                   hidden={{ projectId, id: plan.id, returnTo: here }}
-                  message={`Delete "${plan.name}"? Every measurement on it is removed and the file is deleted from Files and storage.`}
+                  message={`Delete "${plan.name}"? All measurements on it will be removed, and the file will be deleted from Files and storage.`}
                   variant="ghost"
                 >
                   <span className="text-xs text-rose-600">Delete plan…</span>
@@ -87,7 +87,7 @@ export function PlanList({ projectId, plans, editId, here }: { projectId: string
                     Measure
                   </Link>
                 )}
-                <a href={`/api/files/${plan.fileId}`} target="_blank" rel="noreferrer" className={link} title="Open the plan set to look at it">
+                <a href={`/api/files/${plan.fileId}`} target="_blank" rel="noreferrer" className={link} title="Open the plan set to view it">
                   View
                 </a>
                 <Link href={`${base}/${plan.id}/print?pages=all`} className={link} title="Print or save the measured sheets with the takeoff drawn on them">

@@ -35,7 +35,7 @@ export default async function ProjectInvoicesPage({ params }: { params: Promise<
     })),
   );
   // Not in the contract until approved: waiting on the client, and the Selections change order still a draft.
-  const waiting = cos.filter((c) => c.status !== "APPROVED").map((c) => `#${c.number} ${c.title} ${money(coTotal(c))} (${c.status === "DRAFT" ? "draft" : "waiting on the client"})`);
+  const waiting = cos.filter((c) => c.status !== "APPROVED").map((c) => `#${c.number} ${c.title} ${money(coTotal(c))} (${c.status === "DRAFT" ? "draft" : "awaiting the client"})`);
   const rows = invoices.map((inv) => {
     const total = invoiceTotal(inv.items);
     const paid = paymentsTotal(inv.payments);
@@ -109,7 +109,7 @@ export default async function ProjectInvoicesPage({ params }: { params: Promise<
           <p>
             Paid <span className="font-medium text-emerald-700">{money(sum.paid)}</span> · Balance due{" "}
             <span className={cn("font-medium", sum.balance > 0 ? "text-amber-700" : "text-slate-700")}>{money(sum.balance)}</span>
-            {" · "}billed counts invoices that have gone out (not drafts or void ones)
+            {" · "}billed includes invoices that have been sent (not drafts or void invoices)
           </p>
         </div>
       </BillSummary>

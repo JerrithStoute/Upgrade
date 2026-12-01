@@ -207,7 +207,7 @@ export function JobDetails({
                 {client.phone || client.email ? <span className="block text-xs text-slate-500">{[client.phone, client.email].filter(Boolean).join(" · ")}</span> : null}
               </>
             ) : j.isSpec ? (
-              <span className="text-slate-500">None — a spec home</span>
+              <span className="text-slate-500">None (spec home)</span>
             ) : null,
           )}
           {row("Manager", manager ?? "Unassigned")}

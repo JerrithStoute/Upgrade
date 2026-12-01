@@ -55,7 +55,7 @@ export function AccessFields({ value, base, form }: { value: Access; base?: Acce
           </label>
         ))}
       </div>
-      <p className="-mt-2 text-xs text-slate-500">Sees costs and profit — {COSTS_OFF_NOTE}</p>
+      <p className="-mt-2 text-xs text-slate-500">Can view costs and profit: {COSTS_OFF_NOTE}</p>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "./db";
-import { nextProjectNumber } from "./projects";
+import { newJobScheduleOn, nextProjectNumber } from "./projects";
 import { logActivity } from "./activity";
 import { COMMON_SOURCES, stageFromJob, stageLabel } from "./leads-math";
 
@@ -116,6 +116,7 @@ export async function leadToJob(leadId: string, userId: string) {
   const project = await db.project.create({
     data: {
       number: await nextProjectNumber(),
+      scheduleOn: await newJobScheduleOn(),
       name: lead.title || `${lead.lastName || lead.firstName} ${JOB_TYPE_NAME[lead.jobType] ?? "Project"}`.trim(),
       status: "ESTIMATING",
       type: lead.jobType,

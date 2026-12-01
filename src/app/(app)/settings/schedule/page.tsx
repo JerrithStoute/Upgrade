@@ -4,7 +4,7 @@ import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { DAY_NAMES, parseWorkDays } from "@/lib/workdays";
 import { Card, CardBody, CardHeader, SubmitButton } from "@/components/ui";
-import { addDelayReason, deleteDelayReason, renameDelayReason, saveWorkDays } from "./actions";
+import { addDelayReason, deleteDelayReason, renameDelayReason, saveScheduleDefault, saveWorkDays } from "./actions";
 
 export const metadata = { title: "Schedule settings" };
 
@@ -14,7 +14,7 @@ const COMMON = ["Rain / weather", "Inspection", "Material late", "Sub no-show", 
 export default async function ScheduleSettingsPage() {
   await requireAdmin();
   const [company, reasons] = await Promise.all([
-    db.company.findFirst({ select: { workDays: true } }),
+    db.company.findFirst({ select: { workDays: true, scheduleDefault: true } }),
     db.delayReason.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }),
   ]);
   const days = parseWorkDays(company?.workDays);
@@ -23,7 +23,23 @@ export default async function ScheduleSettingsPage() {
   return (
     <div className="space-y-6">
       <Card>
-        <CardHeader title="Work week" description="The days your crews work. Task lengths count these days, and schedules skip the rest — and the holidays on the calendar." />
+        <CardHeader
+          title="Schedules on new jobs"
+          description="Turn this off if you do not use schedules. Each job can still be turned on or off from its Schedule tab. When a job's schedule is off, its tasks are hidden from the calendar, the dashboard and the client portal."
+        />
+        <CardBody>
+          <form action={saveScheduleDefault} className="flex flex-wrap items-center gap-4">
+            <label className="flex items-center gap-2 text-sm text-slate-800">
+              <input type="checkbox" name="scheduleDefault" defaultChecked={company?.scheduleDefault ?? true} className="h-4 w-4 rounded border-slate-300" />
+              Use a schedule on new jobs
+            </label>
+            <SubmitButton size="sm">Save</SubmitButton>
+          </form>
+        </CardBody>
+      </Card>
+
+      <Card>
+        <CardHeader title="Work week" description="The days your crews work. Task durations count these days; schedules skip all other days and the holidays on the calendar." />
         <CardBody>
           <form action={saveWorkDays} className="space-y-3">
             <div className="flex flex-wrap gap-2">
@@ -41,7 +57,7 @@ export default async function ScheduleSettingsPage() {
             <div className="flex items-center gap-3">
               <SubmitButton size="sm">Save work week</SubmitButton>
               <span className="text-xs text-slate-500">
-                Dates already on schedules stay; new tasks, templates, moves and delays use it. Holidays go on the{" "}
+                Dates already on schedules are not changed. New tasks, templates, moves and delays use these settings. Holidays are set on the{" "}
                 <Link href="/schedule/calendar" className="text-blue-700 hover:underline">
                   calendar
                 </Link>
@@ -53,9 +69,9 @@ export default async function ScheduleSettingsPage() {
       </Card>
 
       <Card>
-        <CardHeader title="Delay reasons" description="The list you pick from when you delay a job. Delays already logged keep their reason." />
+        <CardHeader title="Delay reasons" description="The list of reasons available when you delay a job. Delays already logged keep their reason." />
         <CardBody className="space-y-3">
-          {reasons.length === 0 ? <p className="text-sm text-slate-600">No reasons yet — click the ones you use below, or add your own.</p> : null}
+          {reasons.length === 0 ? <p className="text-sm text-slate-600">No reasons yet. Click the reasons you use below, or add your own.</p> : null}
           {reasons.length ? (
             <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
               {reasons.map((r) => (

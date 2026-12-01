@@ -151,7 +151,7 @@ export function ChangeOrderEditor({
         title={draft ? "Click to change it" : "Click to change its cost code"}
       >
         <td className="px-3 py-1.5 text-slate-900">
-          {charge ? <span className="text-slate-500">Extra charge — </span> : null}
+          {charge ? <span className="text-slate-500">Extra charge: </span> : null}
           {i.description}
         </td>
         {ch ? <td className="px-3 py-1.5 text-slate-700">{i.kind === "SELECTION" ? i.choiceName : "—"}</td> : null}
@@ -215,8 +215,8 @@ export function ChangeOrderEditor({
               <Row label="Title">
                 <TextBox value={co.title} onSave={(v) => save({ title: v })} />
               </Row>
-              <Row label="Description" hint="For you — the client doesn't see it">
-                <TextBox value={co.description} onSave={(v) => save({ description: v })} placeholder="What it's about, for your team" />
+              <Row label="Description" hint="Internal only. Not visible to the client.">
+                <TextBox value={co.description} onSave={(v) => save({ description: v })} placeholder="Internal description for your team" />
               </Row>
             </Card>
           ) : null}
@@ -256,14 +256,14 @@ export function ChangeOrderEditor({
                   <tr>
                     <th className="px-3 py-1.5 font-normal">{ch ? "Selection / item" : "Item"}</th>
                     {ch ? <th className="px-3 py-1.5 font-normal">Choice</th> : null}
-                    <th className="px-3 py-1.5 font-normal" title="Yours — the budget uses it; the client never sees it">
+                    <th className="px-3 py-1.5 font-normal" title="Internal: used by the budget, never shown to the client">
                       Cost code
                     </th>
                     <th className="px-3 py-1.5 text-right font-normal">{ch ? "Client price" : "Amount"}</th>
                     {ch ? <th className="px-3 py-1.5 text-right font-normal">Allowance</th> : null}
                     <th className="px-3 py-1.5 text-right font-normal">{ch ? "Difference" : "Price"}</th>
                     {showProfit ? (
-                      <th className="px-3 py-1.5 font-normal" title="This line's own profit — or the change order's">
+                      <th className="px-3 py-1.5 font-normal" title="This line's own profit, or the change order's">
                         {taxOn ? "Profit · tax" : "Profit"}
                       </th>
                     ) : null}
@@ -274,7 +274,7 @@ export function ChangeOrderEditor({
                   {items.length === 0 && !adding ? (
                     <tr>
                       <td colSpan={cols + 1} className="px-3 py-3 text-center text-slate-500">
-                        Nothing on it yet{draft ? " — add a new item or client choices." : "."}
+                        No items yet{draft ? ". Add a new item or client choices." : "."}
                       </td>
                     </tr>
                   ) : null}
@@ -353,7 +353,7 @@ export function ChangeOrderEditor({
           <Card
             title="Pricing"
             right={
-              <Link href={`/projects/${projectId}/change-orders/${co.id}/print`} className="text-xs text-blue-700 hover:underline" title="How the items, profit and tax show the client — on the Print / PDF page">
+              <Link href={`/projects/${projectId}/change-orders/${co.id}/print`} className="text-xs text-blue-700 hover:underline" title="How items, profit and tax appear to the client on the Print / PDF page">
                 What the client sees →
               </Link>
             }
@@ -389,7 +389,7 @@ export function ChangeOrderEditor({
             </Row>
             <Row
               label="Sales tax"
-              hint={taxOn ? "Sales tax you pay, on the lines ticked Tax (your items start ticked; extra charges don't) — part of their price, so profit is figured on it too." : "Sales tax you pay"}
+              hint={taxOn ? "Sales tax you pay on lines ticked Tax (items are ticked by default; extra charges are not). Tax is included in the price, so profit is calculated on it." : "Sales tax you pay"}
             >
               <NumInput value={co.taxPct} disabled={!draft} label="%" onSave={(v) => save({ taxPct: v })} />
             </Row>
@@ -872,7 +872,7 @@ function LineEditor({
               <input className="input !h-7 !w-16 !px-2 !py-0 text-right !text-xs" inputMode="decimal" aria-label={mode === "PCT" ? "Markup %" : "Profit $"} value={pv} onChange={(e) => setPv(e.target.value)} />
             ) : null}
             {taxOn ? (
-              <label className="flex items-center gap-1 text-slate-700" title="You pay sales tax on it — part of its price, profit figured on it too">
+              <label className="flex items-center gap-1 text-slate-700" title="You pay sales tax on this item. It is included in the price, and profit is calculated on it.">
                 <input type="checkbox" className="h-3.5 w-3.5 rounded border-slate-300" checked={taxed} onChange={(e) => setTaxed(e.target.checked)} />
                 Tax
               </label>

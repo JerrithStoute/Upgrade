@@ -90,7 +90,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
             ) : null}
           </div>
           {canEdit && (!lead.projectId || lead.project?.isSpec) ? (
-            <ConfirmForm action={deleteLead} hidden={{ id: lead.id }} message={`Delete the lead ${name}? (To keep it in your win rate, mark it lost instead.)`} variant="ghost">
+            <ConfirmForm action={deleteLead} hidden={{ id: lead.id }} message={`Delete the lead ${name}? To keep it in your win rate, mark it lost instead.`} variant="ghost">
               <span className="inline-flex items-center gap-1 text-xs text-rose-600">
                 <Trash2 className="h-3.5 w-3.5" /> Delete
               </span>
@@ -136,14 +136,14 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
                   <option key={r}>{r}</option>
                 ))}
               </select>
-              <input name="otherReason" className={cn(field, "w-full")} placeholder="…or type the reason" aria-label="Other reason" />
+              <input name="otherReason" className={cn(field, "w-full")} placeholder="…or enter the reason" aria-label="Other reason" />
               <SubmitButton size="sm" variant="danger" className={small}>
                 Mark lost
               </SubmitButton>
             </form>
           </details>
         ) : null}
-        {!lead.projectId && isOpen ? <span className="ml-1 text-xs text-slate-500">Estimate makes it a job</span> : null}
+        {!lead.projectId && isOpen ? <span className="ml-1 text-xs text-slate-500">Moving to Estimate creates a job</span> : null}
       </div>
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
@@ -153,10 +153,10 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
           <section id="follow-up" className={cn(card, "scroll-mt-24", next && "ring-2 ring-blue-400")}>
             <header className={cardHead}>
               <h2 className="text-sm font-semibold text-slate-900">Follow-up</h2>
-              <p className="text-xs text-slate-500">{next ? "Done — when's the next one?" : "A To-Do for whoever's on it: To-Dos, the Dashboard and the calendar."}</p>
+              <p className="text-xs text-slate-500">{next ? "Completed. Set the next follow-up." : "Creates a To-Do for the lead's owner on To-Dos, the Dashboard and the calendar."}</p>
             </header>
             <div className="divide-y divide-slate-100">
-              {followUps.length === 0 && isOpen ? <p className="px-4 py-2 text-sm text-amber-700">No follow-up set — set one so this lead doesn&apos;t go quiet.</p> : null}
+              {followUps.length === 0 && isOpen ? <p className="px-4 py-2 text-sm text-amber-700">No follow-up set. Set one to keep this lead active.</p> : null}
               {followUps.map((t) => {
                 const late = t.dueDate && day0(t.dueDate) < day0(today);
                 return (
@@ -210,7 +210,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
             <section className={card}>
               <header className={cardHead}>
                 <h2 className="text-sm font-semibold text-slate-900">Meeting</h2>
-                {lead.meetingAt ? null : <p className="text-xs text-slate-500">Goes on the calendar; an inquiry moves to Meeting.</p>}
+                {lead.meetingAt ? null : <p className="text-xs text-slate-500">Added to the calendar. An inquiry moves to Meeting.</p>}
               </header>
               <div className="space-y-1.5 px-4 py-2">
                 {lead.meetingAt ? (
@@ -243,7 +243,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
       <section id="log" className={cn(card, "scroll-mt-24")}>
         <header className={cn(cardHead, "flex flex-wrap items-center justify-between gap-2")}>
           <h2 className="text-sm font-semibold text-slate-900">Log</h2>
-          <span className="text-xs text-slate-500">Calls, emails, meetings, notes — and where it&apos;s been</span>
+          <span className="text-xs text-slate-500">Calls, emails, meetings, notes and stage history</span>
         </header>
         {canEdit ? (
           <form action={addLeadEntry} className="flex flex-wrap gap-1.5 px-4 py-2">

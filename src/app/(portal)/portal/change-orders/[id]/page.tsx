@@ -49,7 +49,7 @@ export default async function PortalChangeOrderDetailPage({ params }: { params: 
     <div className="space-y-4">
       {co.status === "DRAFT" ? (
         <p className="no-print rounded-lg border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
-          <b>Draft</b> — your client can&apos;t see this yet. This is how it will look when you send it.
+          <b>Draft</b> : Your client cannot see this yet. This is how it will appear when sent.
         </p>
       ) : null}
       <div className="no-print flex items-center justify-between text-sm">

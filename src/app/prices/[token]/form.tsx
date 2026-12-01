@@ -52,16 +52,16 @@ export function PricesForm({ token, lines, company, attached }: { token: string;
           name="message"
           rows={2}
           className="mt-0.5 w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm"
-          placeholder="Delivery time, prices good through, anything they should know…"
+          placeholder="Delivery time, price expiration date, other details…"
         />
       </label>
       {/* Their own paperwork, sent along with the prices (or instead of typing them). */}
       <label className="mb-3 flex cursor-pointer flex-wrap items-center gap-2 rounded-lg border border-dashed border-slate-300 px-3 py-2 text-sm hover:bg-slate-50">
         <Paperclip className="h-4 w-4 shrink-0 text-slate-500" />
         <span className="font-medium text-slate-800">
-          {quote ? quote : attached ? "Your quote is attached — attach another to replace it" : "Attach your quote (optional)"}
+          {quote ? quote : attached ? "Your quote is attached. Attach another file to replace it." : "Attach your quote (optional)"}
         </span>
-        <span className="text-xs text-slate-500">PDF, photo or Excel · goes with your prices</span>
+        <span className="text-xs text-slate-500">PDF, photo or Excel · sent with your prices</span>
         <input
           type="file"
           name="quote"
@@ -70,7 +70,7 @@ export function PricesForm({ token, lines, company, attached }: { token: string;
           onChange={(e) => setQuote(e.target.files?.[0]?.name ?? null)}
         />
       </label>
-      <p className="mb-2 text-xs text-slate-500">Price per unit on each line — leave it blank if you don&apos;t carry it.</p>
+      <p className="mb-2 text-xs text-slate-500">Enter a price per unit on each line. Leave it blank if you do not carry the item.</p>
       <div className="divide-y divide-slate-100 rounded-lg border border-slate-200 text-sm">
         {items.map((l) => {
           const p = num(prices[l.id] ?? "");
@@ -101,7 +101,7 @@ export function PricesForm({ token, lines, company, attached }: { token: string;
                     "shrink-0 rounded px-1.5 py-1 text-xs font-medium ring-1 ring-inset",
                     subOpen[l.id] ? "bg-amber-50 text-amber-800 ring-amber-300" : "text-slate-600 ring-slate-300 hover:bg-slate-50",
                   )}
-                  title="Substitute: offer something else for this line"
+                  title="Substitute: offer a different product for this line"
                   aria-label={`Substitute something else for ${l.name}`}
                   onClick={() => setSubOpen((s) => ({ ...s, [l.id]: !s[l.id] }))}
                 >
@@ -113,7 +113,7 @@ export function PricesForm({ token, lines, company, attached }: { token: string;
                   name={`sub_${l.id}`}
                   defaultValue={l.substitute ?? ""}
                   className="mb-1 ml-[4.5rem] mt-1 h-8 w-[calc(100%-4.5rem)] rounded-md border border-amber-300 px-2 text-sm"
-                  placeholder="Substitute: what you'd send instead (the price is for this)"
+                  placeholder="Substitute: the product you would send instead (the price applies to it)"
                   aria-label={`Instead of ${l.name}`}
                 />
               ) : null}
@@ -123,7 +123,7 @@ export function PricesForm({ token, lines, company, attached }: { token: string;
       </div>
       {ladder.length ? (
         <div className="mt-3">
-          <p className="text-xs text-slate-500">Other lengths — a price per board (optional), so {company} can order the lengths that cost least.</p>
+          <p className="text-xs text-slate-500">Other lengths: a price per board (optional), so {company} can order the lowest-cost lengths.</p>
           <div className="mt-1 divide-y divide-slate-100 rounded-lg border border-slate-200 text-sm">
             {ladder.map((l) => (
               <div key={l.id} className="flex items-center gap-2 px-2 py-1">
@@ -177,15 +177,15 @@ export function SubBidForm({ token, trades, company, attached }: { token: string
           name="message"
           rows={2}
           className="mt-0.5 w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm"
-          placeholder="Start date, how long the price is good, anything they should know…"
+          placeholder="Start date, price expiration date, other details…"
         />
       </label>
       <label className="mb-3 flex cursor-pointer flex-wrap items-center gap-2 rounded-lg border border-dashed border-slate-300 px-3 py-2 text-sm hover:bg-slate-50">
         <Paperclip className="h-4 w-4 shrink-0 text-slate-500" />
         <span className="font-medium text-slate-800">
-          {quote ? quote : attached ? "Your quote is attached — attach another to replace it" : "Attach your quote (optional)"}
+          {quote ? quote : attached ? "Your quote is attached. Attach another file to replace it." : "Attach your quote (optional)"}
         </span>
-        <span className="text-xs text-slate-500">PDF, photo or Excel · goes with your bid</span>
+        <span className="text-xs text-slate-500">PDF, photo or Excel · sent with your bid</span>
         <input
           type="file"
           name="quote"
@@ -215,7 +215,7 @@ export function SubBidForm({ token, trades, company, attached }: { token: string
               rows={2}
               defaultValue={t.note ?? ""}
               className="mt-2 w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm"
-              placeholder="What's included — and what isn't"
+              placeholder="What's included and excluded"
               aria-label={`What's included for ${t.name}`}
             />
           </div>

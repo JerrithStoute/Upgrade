@@ -35,7 +35,7 @@ export default async function ChangeOrdersPage({ params }: { params: Promise<{ i
             <span>
               {rows.length} change order{rows.length === 1 ? "" : "s"} ·
             </span>
-            <span className={pending.length ? "font-medium text-slate-800" : undefined}>{pending.length} waiting on the client</span>
+            <span className={pending.length ? "font-medium text-slate-800" : undefined}>{pending.length} awaiting the client</span>
             <span>
               · approved ones add {approvedDays} day{approvedDays === 1 ? "" : "s"}
             </span>
@@ -69,7 +69,7 @@ export default async function ChangeOrdersPage({ params }: { params: Promise<{ i
           ) : null}
         </header>
         <p className="border-b border-slate-100 px-4 py-2 text-xs text-slate-500">
-          Scope changes, priced and sent to the client to approve. Approved ones add to the contract and the schedule.
+          Scope changes, priced and sent to the client for approval. Approved change orders are added to the contract and the schedule.
         </p>
 
         {rows.length === 0 ? (

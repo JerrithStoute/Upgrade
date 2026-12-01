@@ -87,7 +87,7 @@ export default async function SpecSalePage({ params, searchParams }: { params: P
       <section className={card}>
         <div className="flex flex-col items-center gap-3 py-10 text-center">
           <Home className="h-8 w-8 text-slate-400" />
-          <p className="font-medium text-slate-800">This job isn&apos;t marked as a spec house</p>
+          <p className="font-medium text-slate-800">This job is not marked as a spec house.</p>
           <p className="max-w-md text-sm text-slate-500">A spec house is built to sell, with no client. Mark it to track its listing, carrying costs and offers.</p>
           <form action={setSpec}>
             <input type="hidden" name="projectId" value={project.id} />
@@ -166,9 +166,9 @@ export default async function SpecSalePage({ params, searchParams }: { params: P
       </div>
 
       <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-        <Tile label="The house" value={money(p.build, true)} hint={`${money(p.buildSpent, true)} spent · the rest from the estimate`} />
+        <Tile label="The house" value={money(p.build, true)} hint={`${money(p.buildSpent, true)} spent · remainder from the estimate`} />
         <Tile label="Carrying so far" value={money(p.carryingToDate, true)} hint={`${money(p.perDay)} a day · ${money(p.perDay * 30, true)} a month`} tone={p.perDay > 0 ? "warn" : undefined} />
-        <Tile label="Break-even" value={breakEven ? money(Math.ceil(breakEven), true) : "—"} hint="Closing in 30 days, usual concessions" />
+        <Tile label="Break-even" value={breakEven ? money(Math.ceil(breakEven), true) : "—"} hint="Closing in 30 days, typical concessions" />
         <Tile
           label="Profit at list"
           value={atList ? money(atList.profit, true) : "—"}
@@ -176,11 +176,11 @@ export default async function SpecSalePage({ params, searchParams }: { params: P
           tone={atList ? (atList.profit >= 0 ? "good" : "bad") : undefined}
         />
       </div>
-      {!p.hasEstimate ? <p className="text-sm text-amber-700">This job has no estimate, so &quot;the house&quot; is only what&apos;s been spent so far.</p> : null}
+      {!p.hasEstimate ? <p className="text-sm text-amber-700">This job has no estimate, so &quot;the house&quot; includes only costs spent to date.</p> : null}
       {runningOut.map((r) => (
         <p key={r.label} className="flex items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-1.5 text-sm text-amber-900">
           <AlertTriangle className="h-4 w-4 shrink-0" />
-          {r.label}: {money(r.toDate, true)} so far of {money(r.est, true)} estimated{r.toDate > r.est ? " — over the estimate" : " — almost used up"}.
+          {r.label}: {money(r.toDate, true)} so far of {money(r.est, true)} estimated{r.toDate > r.est ? "(over the estimate)" : "(nearly used up)"}.
         </p>
       ))}
 
@@ -229,8 +229,7 @@ export default async function SpecSalePage({ params, searchParams }: { params: P
                 <input name="notes" className="input" defaultValue={spec?.notes ?? ""} placeholder="Agent, MLS #, showing notes…" aria-label="Notes" />
               </EditRow>
               <p className="border-t border-slate-100 py-1.5 text-xs text-slate-500">
-                Taxes: you credit the buyer Jan 1 → closing. HOA: if you&apos;ve paid ahead, the buyer pays back the days after closing (leave it blank if you pay monthly —
-                that&apos;s a carrying cost).
+                Taxes: you credit the buyer from Jan 1 to closing. HOA: if dues are prepaid, the buyer reimburses the days after closing. Leave blank if you pay monthly (that is a carrying cost).
               </p>
               <label className="flex items-center gap-2 border-t border-slate-100 py-1.5 text-xs text-slate-600">
                 <input type="checkbox" name="makeDefault" className="h-3.5 w-3.5 rounded border-slate-300" /> Use these commissions, closing costs and concessions for my next spec
@@ -277,7 +276,7 @@ export default async function SpecSalePage({ params, searchParams }: { params: P
                         {!spec?.listPrice && closingPct ? <span className="font-normal text-slate-500"> + {pct(closingPct)} of the price</span> : null}
                       </span>
                     </li>
-                    {!spec?.closingLines ? <li className="text-xs text-amber-700">Typical amounts — change them to your title company&apos;s.</li> : null}
+                    {!spec?.closingLines ? <li className="text-xs text-amber-700">Typical amounts. Replace them with your title company&apos;s figures.</li> : null}
                   </ul>
                 ) : null}
               </Row>
@@ -335,7 +334,7 @@ export default async function SpecSalePage({ params, searchParams }: { params: P
                             <ConfirmForm
                               action={deleteCarrying}
                               hidden={{ projectId: project.id, id: c.id }}
-                              message={`Remove ${c.name}? Its ${money(c.posted, true)} of charges come off the Budget too.`}
+                              message={`Remove ${c.name}? Its ${money(c.posted, true)} of charges will also be removed from the Budget.`}
                               variant="ghost"
                             >
                               <span className="text-xs text-rose-600">Remove</span>
@@ -349,8 +348,8 @@ export default async function SpecSalePage({ params, searchParams }: { params: P
                         <td colSpan={4} className="px-4 py-2.5">
                           <p className="mb-2 text-xs text-slate-500">
                             {c.kind === "INTEREST"
-                              ? "The starting balance is what was owed before the draws you log. Log draws, paydowns and rate changes under the line — every month follows them."
-                              : "Changes count from now on — months already charged keep what they were charged."}
+                              ? "The starting balance is the amount owed before the draws you log. Log draws, paydowns and rate changes below; each month's interest is based on them."
+                              : "Changes apply from now on. Months already charged are not changed."}
                           </p>
                           <CarryingForm
                             action={updateCarrying}
@@ -384,7 +383,7 @@ export default async function SpecSalePage({ params, searchParams }: { params: P
                                         <td className="py-1 pr-2 text-slate-500">{e.note}</td>
                                         <td className="py-1 text-right">
                                           {canEdit ? (
-                                            <ConfirmForm action={deleteLoanEntry} hidden={{ projectId: project.id, id: e.id }} message="Remove this from the loan's log?" variant="ghost">
+                                            <ConfirmForm action={deleteLoanEntry} hidden={{ projectId: project.id, id: e.id }} message="Remove this entry from the loan's log?" variant="ghost">
                                               <span className="text-xs text-rose-600">Remove</span>
                                             </ConfirmForm>
                                           ) : null}
@@ -395,8 +394,7 @@ export default async function SpecSalePage({ params, searchParams }: { params: P
                                 </table>
                               ) : (
                                 <p className="text-xs text-slate-500">
-                                  Log each draw as the bank funds it (and any you&apos;ve already taken). Interest is worked out on each day&apos;s balance. Type the bank&apos;s
-                                  interest for a month to match your statement exactly.
+                                  Log each draw when the bank funds it, including any already taken. Interest is calculated on each day&apos;s balance. Enter the bank&apos;s interest for a month to match your statement exactly.
                                 </p>
                               )}
                               {canEdit ? <LoanEntryForm action={addLoanEntry} projectId={project.id} carryingCostId={c.id} today={dateInput(today)} /> : null}
@@ -422,8 +420,7 @@ export default async function SpecSalePage({ params, searchParams }: { params: P
             </table>
           ) : (
             <p className="px-4 py-2.5 text-sm text-slate-500">
-              None yet — add the construction loan&apos;s interest, insurance, HOA dues, utilities and anything else the house costs while it sits. (Property taxes go under Listing
-              and selling costs — they&apos;re paid at closing.)
+              None yet. Add construction loan interest, insurance, HOA dues, utilities and any other costs of holding the house. (Property taxes go under Listing and selling costs because they are paid at closing.)
             </p>
           )}
           {canEdit ? (
@@ -469,7 +466,7 @@ export default async function SpecSalePage({ params, searchParams }: { params: P
         <section id="offers" className={cn(card, "scroll-mt-24")}>
           <header className={head}>
             <h2 className="text-sm font-semibold text-slate-900">
-              Offers <span className="text-xs font-normal text-slate-500">as worked out when they came in</span>
+              Offers <span className="text-xs font-normal text-slate-500">as calculated when they were received</span>
             </h2>
           </header>
           {offers.length ? (
@@ -522,7 +519,7 @@ export default async function SpecSalePage({ params, searchParams }: { params: P
               ))}
             </ul>
           ) : (
-            <p className="px-4 py-2.5 text-sm text-slate-500">No offers yet. {!sold ? "Work out an offer (top right) and save it here." : ""}</p>
+            <p className="px-4 py-2.5 text-sm text-slate-500">No offers yet. {!sold ? "Calculate an offer (top right) and save it here." : ""}</p>
           )}
         </section>
         <section id="sold" className={cn(card, "scroll-mt-24")}>
@@ -540,7 +537,7 @@ export default async function SpecSalePage({ params, searchParams }: { params: P
                 Sold for <strong>{money(spec!.soldPrice, true)}</strong> on {fmtDate(spec!.soldAt)}.
               </span>
               {canEdit ? (
-                <ConfirmForm action={unmarkSold} hidden={{ projectId: project.id }} message="Put it back on the market? The sale and its selling costs come off the Budget." variant="ghost">
+                <ConfirmForm action={unmarkSold} hidden={{ projectId: project.id }} message="Return it to the market? The sale and its selling costs will be removed from the Budget." variant="ghost">
                   <span className="text-xs text-blue-700">Back on the market</span>
                 </ConfirmForm>
               ) : null}
@@ -584,8 +581,7 @@ export default async function SpecSalePage({ params, searchParams }: { params: P
             </form>
           ) : (
             <p className="px-4 py-2.5 text-xs text-slate-500">
-              {accepted ? "Opens a short form filled in from the accepted offer. " : ""}Carrying costs stop, and everything the sale cost — commissions, closing costs, the tax
-              proration, concessions, repairs — goes on the Budget, so the job&apos;s profit is real.
+              {accepted ? "Opens a short form filled in from the accepted offer. " : ""}Carrying costs stop, and all costs of the sale (commissions, closing costs, the tax proration, concessions and repairs) are added to the Budget so the job&apos;s profit is accurate.
             </p>
           )}
         </section>
@@ -593,7 +589,7 @@ export default async function SpecSalePage({ params, searchParams }: { params: P
 
       {canEdit ? (
         <div className="text-xs text-slate-500">
-          Not a spec house after all?{" "}
+          No longer a spec house?{" "}
           <form action={setSpec} className="inline">
             <input type="hidden" name="projectId" value={project.id} />
             <input type="hidden" name="on" value="0" />

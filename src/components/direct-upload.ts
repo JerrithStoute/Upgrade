@@ -14,7 +14,7 @@ export async function startDirect(projectId: string, purpose: "plan" | "file", f
     body: JSON.stringify({ projectId, purpose, name: file.name, size: file.size }),
   });
   const body = (await res.json().catch(() => ({}))) as Started & { error?: string };
-  if (!res.ok || body.error) throw new Error(body.error ?? `Upload failed (${res.status})`);
+  if (!res.ok || body.error) throw new Error(body.error ?? `Upload failed (${res.status}).`);
   return body;
 }
 
@@ -25,8 +25,8 @@ export function putFile(url: string, file: File, onProgress?: (pct: number) => v
     xhr.open("PUT", url);
     xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
     if (onProgress) xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(Math.round((e.loaded / e.total) * 100));
-    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`“${file.name}” didn't upload (${xhr.status}) — try again`)));
-    xhr.onerror = () => reject(new Error(`“${file.name}” didn't upload — check your connection and try again`));
+    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`“${file.name}” could not be uploaded (${xhr.status}). Please try again.`)));
+    xhr.onerror = () => reject(new Error(`“${file.name}” could not be uploaded. Check your connection and try again.`));
     xhr.send(file);
   });
 }

@@ -25,7 +25,7 @@ export function MarkUpPhoto({ id, name, chip, className }: { id: string; name: s
       const blob = await res.blob();
       setFile(new File([blob], name, { type: blob.type }));
     } catch {
-      window.alert("That photo didn't open — try again.");
+      window.alert("The photo could not be opened. Please try again.");
     } finally {
       setBusy(null);
     }

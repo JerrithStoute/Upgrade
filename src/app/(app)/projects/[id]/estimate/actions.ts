@@ -71,12 +71,12 @@ export type SaveEstimateResult = { ok: true; estimateId: string; version: number
 export async function saveEstimate(projectId: string, estimateId: string, raw: unknown, mode: "over" | "new"): Promise<SaveEstimateResult> {
   const user = await requireEdit("estimates", { costs: true });
   const parsed = saveSheetInput.safeParse(raw);
-  if (!parsed.success) return { ok: false, error: "Some numbers on the sheet aren't valid — check the highlighted cells." };
+  if (!parsed.success) return { ok: false, error: "Some numbers on the sheet are not valid. Check the highlighted cells." };
   const input = parsed.data;
   const est = await db.estimate.findFirst({ where: { id: estimateId, projectId } });
   if (!est) return { ok: false, error: "Estimate not found" };
-  if (mode === "over" && est.status !== "DRAFT") return { ok: false, error: `v${est.version} is ${est.status.toLowerCase()} — save it as a new version.` };
-  if (mode === "over" && est.lockedAt) return { ok: false, error: `v${est.version} is locked — unlock it to save changes, or save them as a new version.` };
+  if (mode === "over" && est.status !== "DRAFT") return { ok: false, error: `v${est.version} is ${est.status.toLowerCase()}. Save your changes as a new version.` };
+  if (mode === "over" && est.lockedAt) return { ok: false, error: `v${est.version} is locked. Unlock it to save changes, or save them as a new version.` };
   // The Markup, Margin & Tax table: saved with the sheet (a new version starts from what's on screen).
   const header = {
     basePrice: input.basePrice,
@@ -196,9 +196,9 @@ export const estimateAsBudget = friendly(async function estimateAsBudget(formDat
   const est = await loadEstimate(projectId, id);
   if (est.status === "APPROVED") return;
   const project = await loadProject(projectId);
-  if (!project.isSpec) throw new Error("Only a spec house's estimate is used as the budget this way — a client's is sent and approved");
+  if (!project.isSpec) throw new Error("Only a spec house's estimate can be used as the budget this way. A client estimate must be sent and approved.");
   const other = await db.estimate.findFirst({ where: { projectId, status: "APPROVED", id: { not: id } }, select: { name: true, version: true } });
-  if (other) throw new Error(`"${other.name}" v${other.version} is already the budget — that one stays unless you change it back first`);
+  if (other) throw new Error(`"${other.name}" v${other.version} is already the budget. Change it back first to use a different version.`);
   await db.estimate.update({ where: { id }, data: { status: "APPROVED", approvedAt: new Date(), sentAt: est.sentAt ?? new Date() } });
   if (["LEAD", "ESTIMATING", "PROPOSAL_SENT"].includes(project.status)) await db.project.update({ where: { id: projectId }, data: { status: "IN_PROGRESS" } });
   const totals = lineTotals(est.items);
@@ -351,7 +351,7 @@ export const addTemplateToEstimate = friendly(async function addTemplateToEstima
   const projectId = str(formData, "projectId");
   const estimateId = str(formData, "estimateId");
   const templateId = str(formData, "templateId");
-  if (!templateId) throw new Error("Pick a template");
+  if (!templateId) throw new Error("Select a template.");
   const est = await loadDraftEstimate(projectId, estimateId);
   const template = await loadTemplate(templateId);
   // The template's parameter values fill in only the ones this estimate doesn't have yet.
@@ -422,7 +422,7 @@ export async function saveProposalOptions(
     await db.estimate.update({ where: { id: est.id }, data: { proposalOptions: null } });
   } else {
     const parsed = proposalOptionsSchema.safeParse(raw);
-    if (!parsed.success) return { ok: false, error: "Those options couldn't be saved." };
+    if (!parsed.success) return { ok: false, error: "The options could not be saved. Please try again." };
     const json = JSON.stringify(parsed.data);
     if (scope === "estimate") await db.estimate.update({ where: { id: est.id }, data: { proposalOptions: json } });
     else {
@@ -452,7 +452,7 @@ export async function savePriceSheet(
   if (scope === "reset") await db.estimate.update({ where: { id: est.id }, data: { priceSheetOptions: null } });
   else {
     const parsed = priceSheetSchema.safeParse(raw);
-    if (!parsed.success) return { ok: false, error: "Those settings couldn't be saved." };
+    if (!parsed.success) return { ok: false, error: "The settings could not be saved. Please try again." };
     // (A category left off one job means nothing on the next: the default never keeps them.)
     const json = JSON.stringify(scope === "default" ? { ...parsed.data, leaveOut: [] } : parsed.data);
     if (scope === "estimate") await db.estimate.update({ where: { id: est.id }, data: { priceSheetOptions: json } });
@@ -506,7 +506,7 @@ export async function saveProposalText(
   const user = await requireEdit("estimates", { costs: true });
   const est = await db.estimate.findFirst({ where: { id: estimateId, projectId }, select: { id: true } });
   if (!est) return { ok: false, error: "Estimate not found" };
-  if (field !== "intro" && field !== "terms") return { ok: false, error: "That can't be saved." };
+  if (field !== "intro" && field !== "terms") return { ok: false, error: "The changes could not be saved." };
   const value = String(text ?? "").replace(/\r\n?/g, "\n").trim().slice(0, 20000) || null;
   if (scope === "default" && user.role !== "ADMIN") return { ok: false, error: "Only an admin can change your standard wording." };
   await db.estimate.update({ where: { id: est.id }, data: field === "intro" ? { notes: value } : { terms: value } });
@@ -533,7 +533,7 @@ const proposalSpec = (projectId: string, estimateId: string, specId: string) =>
 export async function setProposalPhotos(projectId: string, estimateId: string, specId: string, ids: string[]): Promise<{ ok: true } | { ok: false; error: string }> {
   await requireEdit("estimates");
   const spec = await proposalSpec(projectId, estimateId, specId);
-  if (!spec) return { ok: false, error: "That category isn't on this estimate any more." };
+  if (!spec) return { ok: false, error: "This category is no longer on this estimate." };
   const want = [...new Set((Array.isArray(ids) ? ids : []).map(String))].slice(0, MAX_PROPOSAL_PHOTOS);
   const ok = new Set(
     (await db.fileAsset.findMany({ where: { id: { in: want }, projectId, clientVisible: true, mimeType: { startsWith: "image/" } }, select: { id: true } })).map((f) => f.id),
@@ -547,10 +547,10 @@ export async function setProposalPhotos(projectId: string, estimateId: string, s
 export async function uploadProposalPhoto(projectId: string, estimateId: string, specId: string, fd: FormData): Promise<{ ok: true } | { ok: false; error: string }> {
   const user = await requireEdit("estimates");
   const spec = await proposalSpec(projectId, estimateId, specId);
-  if (!spec) return { ok: false, error: "That category isn't on this estimate any more." };
-  if (spec.photos.length >= MAX_PROPOSAL_PHOTOS) return { ok: false, error: `${MAX_PROPOSAL_PHOTOS} pictures is the most for one line.` };
+  if (!spec) return { ok: false, error: "This category is no longer on this estimate." };
+  if (spec.photos.length >= MAX_PROPOSAL_PHOTOS) return { ok: false, error: `A line can have up to ${MAX_PROPOSAL_PHOTOS} pictures.` };
   const file = fd.get("file");
-  if (!(file instanceof File) || file.size === 0) return { ok: false, error: "Pick a picture first." };
+  if (!(file instanceof File) || file.size === 0) return { ok: false, error: "Select a picture first." };
   if (!/^image\/(png|jpe?g|webp)$/.test(file.type)) return { ok: false, error: "Use a PNG, JPG or WebP picture." };
   try {
     const meta = await saveUpload(file, projectId, undefined, "photo");
@@ -571,7 +571,7 @@ export async function uploadProposalPhoto(projectId: string, estimateId: string,
 export async function saveMarkupDefault(raw: unknown): Promise<{ ok: true } | { ok: false; error: string }> {
   await requireEdit("estimates", { costs: true });
   const parsed = markupTableSchema.safeParse(raw);
-  if (!parsed.success) return { ok: false, error: "Check the table's rows" };
+  if (!parsed.success) return { ok: false, error: "Check the rows in the table." };
   const company = await db.company.findFirst({ select: { id: true } });
   if (!company) return { ok: false, error: "Set up your company first (Settings)." };
   await db.company.update({ where: { id: company.id }, data: { markupTable: JSON.stringify(parsed.data) } });
@@ -582,7 +582,7 @@ export async function saveMarkupDefault(raw: unknown): Promise<{ ok: true } | { 
 export async function saveParameterValues(projectId: string, estimateId: string, raw: unknown): Promise<{ ok: true } | { ok: false; error: string }> {
   await requireEdit("estimates", { costs: true });
   const parsed = saveSheetInput.shape.parameterValues.unwrap().safeParse(raw);
-  if (!parsed.success) return { ok: false, error: "One of the numbers isn't valid." };
+  if (!parsed.success) return { ok: false, error: "One of the numbers is invalid." };
   const est = await db.estimate.findFirst({ where: { id: estimateId, projectId }, select: { id: true } });
   if (!est) return { ok: false, error: "Estimate not found" };
   await db.$transaction((tx) => saveEstimateValues(tx, est.id, parsed.data));
@@ -635,7 +635,7 @@ export async function lockFromAutoNote(projectId: string, estimateId: string, ke
       description: restored ? `Estimate v${estimate.version} put back to its last save and locked` : `Estimate v${estimate.version} locked with the takeoff's changes`,
     });
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : "Couldn't lock the estimate" };
+    return { ok: false, error: e instanceof Error ? e.message : "The estimate could not be locked." };
   }
   revalidate(projectId);
   return { ok: true };

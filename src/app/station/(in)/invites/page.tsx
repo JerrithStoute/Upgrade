@@ -24,7 +24,7 @@ export default async function InvitesPage({ searchParams }: { searchParams: Prom
     <div className="space-y-6">
       <PageHeader
         title="Invite a builder"
-        description={`Sign-up is by invitation for now. Each link works for that one email, for ${INVITE_DAYS} days.`}
+        description={`Sign-up is currently by invitation only. Each link works only for its email address and expires in ${INVITE_DAYS} days.`}
         actions={
           <Link href="/site" className="rounded-md px-3 py-2 text-sm font-medium text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50">
             {siteIsLive() ? "The website" : "Preview the website"}
@@ -32,13 +32,13 @@ export default async function InvitesPage({ searchParams }: { searchParams: Prom
         }
       />
       <Card>
-        <CardHeader title="New invitation" description="They get an email with their own sign-up link — or copy the link to text them." />
+        <CardHeader title="New invitation" description="The recipient receives an email with a personal sign-up link. You can also copy the link and text it." />
         <div className="p-5">
           <InviteBuilderForm key={fill.email ?? ""} fill={fill} />
         </div>
       </Card>
       <Card>
-        <CardHeader title="Requests from the website" description="People who asked for an invitation. The latest 50." />
+        <CardHeader title="Requests from the website" description="People who requested an invitation (latest 50)." />
         {requests.length ? (
           <ul className="divide-y divide-slate-100 text-sm">
             {requests.map((r) => {
@@ -63,7 +63,7 @@ export default async function InvitesPage({ searchParams }: { searchParams: Prom
         )}
       </Card>
       <Card>
-        <CardHeader title="Sent" description="The latest 50." />
+        <CardHeader title="Sent" description="Latest 50." />
         {sent.length ? (
           <ul className="divide-y divide-slate-100 text-sm">
             {sent.map((s) => (

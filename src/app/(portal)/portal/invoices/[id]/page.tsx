@@ -40,7 +40,7 @@ export default async function PortalInvoiceDetailPage({ params }: { params: Prom
     <>
       {invoice.status === "DRAFT" ? (
         <p className="no-print mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
-          <b>Draft</b> — your client can&apos;t see this yet. This is how it will look when you send it.
+          <b>Draft</b> : Your client cannot see this yet. This is how it will appear when sent.
         </p>
       ) : null}
       {/* The short version first (beside the paper on a computer); printing gets just the paper. */}

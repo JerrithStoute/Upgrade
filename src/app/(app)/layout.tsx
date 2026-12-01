@@ -38,7 +38,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           {trial ? <div className="no-print mb-4 rounded-md bg-amber-50 px-4 py-2 text-sm text-amber-900 ring-1 ring-inset ring-amber-200">{trial}</div> : null}
           {mailbox?.brokenAt ? (
             <div className="no-print mb-4 flex flex-wrap items-center gap-2 rounded-md bg-amber-50 px-4 py-2 text-sm text-amber-900 ring-1 ring-inset ring-amber-200">
-              <span className="flex-1">Your {providerOf(mailbox.provider).label} needs reconnecting. Emails you send go from The Builder Station until then.</span>
+              <span className="flex-1">Your {providerOf(mailbox.provider).label} needs to be reconnected. Until then, emails are sent from The Builder Station.</span>
               <a href={`/api/mailbox/${providerOf(mailbox.provider).route}/connect`} className="rounded-md bg-blue-700 px-2.5 py-1 text-xs font-medium text-white hover:bg-blue-800">
                 Reconnect
               </a>

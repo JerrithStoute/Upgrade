@@ -44,7 +44,7 @@ export default async function PriceChangePage({ params, searchParams }: { params
         <EmptyState
           icon={TrendingUp}
           title="No bid snapshot for this version yet"
-          description="The Material list is saved the day the proposal is marked sent (and again when it's signed). The price change is measured from it."
+          description="The Material list is saved when the proposal is marked sent (and again when it is signed). Price changes are measured from that saved list."
         />
       </div>
     );

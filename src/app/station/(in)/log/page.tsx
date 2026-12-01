@@ -11,7 +11,7 @@ export default async function StationLogPage() {
   const rows = await systemDb.stationLog.findMany({ orderBy: { createdAt: "desc" }, take: 300, include: { stationUser: { select: { name: true } } } });
   return (
     <div className="space-y-6">
-      <PageHeader title="Log" description="Who did what at The Builder Station: sign-ins (and wrong passwords or codes), people added or removed, invitations sent, website requests. The latest 300." />
+      <PageHeader title="Log" description="Activity at The Builder Station: sign-ins (including failed password and code attempts), users added or removed, invitations sent and website requests. Latest 300." />
       <Card>
         <CardHeader title="Latest first" />
         {rows.length ? (

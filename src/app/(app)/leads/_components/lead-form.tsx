@@ -107,7 +107,7 @@ export function LeadForm({
           <input id={id("value")} name="value" inputMode="decimal" className="input" defaultValue={v?.value ?? ""} placeholder="$" />
         </Field>
         <Field label="How they found you" htmlFor={id("source")}>
-          <input id={id("source")} name="source" list="lead-sources" className="input" defaultValue={v?.source ?? ""} placeholder="Pick or type" />
+          <input id={id("source")} name="source" list="lead-sources" className="input" defaultValue={v?.source ?? ""} placeholder="Select or type" />
           <datalist id="lead-sources">
             {sources.map((s) => (
               <option key={s} value={s} />
@@ -130,7 +130,7 @@ export function LeadForm({
             rows={3}
             className="input"
             defaultValue={v?.notes ?? ""}
-            placeholder="What they told you — timeline, must-haves, how they heard of you…"
+            placeholder="Timeline, must-haves, referral source…"
           />
         </Field>
       </FormGrid>
@@ -141,7 +141,7 @@ export function LeadForm({
             <input name="followUp" type="date" className="input" defaultValue={followDefault ?? ""} aria-label="Follow up on" />
             <input name="followNote" className="input" placeholder="e.g. Call to set up a meeting" aria-label="Follow-up note" />
           </div>
-          <p className="mt-1 text-xs text-slate-500">It goes in To-Dos for whoever&apos;s lead it is. Clear the date to skip it.</p>
+          <p className="mt-1 text-xs text-slate-500">Added to To-Dos for the lead&apos;s owner. Clear the date to skip.</p>
         </div>
       )}
       <div className="flex flex-wrap items-center gap-3">

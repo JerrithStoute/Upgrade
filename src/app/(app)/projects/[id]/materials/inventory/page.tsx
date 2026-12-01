@@ -50,8 +50,7 @@ export default async function PullFromInventoryPage({ params, searchParams }: { 
         </Link>
         <h2 className="mt-1 text-lg font-semibold text-slate-900">Pull from your inventory</h2>
         <p className="max-w-3xl text-sm text-slate-500">
-          Type how many of each to pull. What you pull is charged to this job at what it&apos;s worth in inventory (already paid for), and the Material list orders that much less —
-          bids to vendors ask only for the rest.{" "}
+          Enter the quantity of each item to pull. Pulled items are charged to this job at their inventory value (already paid for), and the Material list reduces its order by that amount. Vendor bids request only the remainder.{" "}
           <Link href="/inventory" className="font-medium text-blue-700 hover:underline">
             See all inventory
           </Link>
@@ -72,11 +71,11 @@ export default async function PullFromInventoryPage({ params, searchParams }: { 
             <PackageOpen className="h-8 w-8 text-slate-400" />
             <p className="font-medium text-slate-800">Nothing in inventory yet</p>
             <p className="max-w-md text-sm text-slate-500">
-              Add what&apos;s on your shelves on the{" "}
+              Add your stock on the{" "}
               <Link href="/inventory" className="font-medium text-blue-700 hover:underline">
                 Inventory
               </Link>{" "}
-              page — or return a job&apos;s leftovers below, and they&apos;ll be here for the next one.
+              page, or return a job&apos;s leftover materials below to make them available for the next job.
             </p>
           </CardBody>
         </Card>
@@ -86,7 +85,7 @@ export default async function PullFromInventoryPage({ params, searchParams }: { 
           <Card>
             <CardHeader
               title="What this job needs that you have"
-              description="Filled in with what the job still needs, as much as you have — change any of them, or clear it to leave it."
+              description="Filled in with the quantity the job still needs, up to what you have. Change any quantity, or clear it to skip the item."
             />
             {needed.length === 0 ? (
               <CardBody>
@@ -117,8 +116,7 @@ export default async function PullFromInventoryPage({ params, searchParams }: { 
                             <span className="font-medium text-slate-900">{i.label}</span>
                             {sent.length && suggest > 0 ? (
                               <span className="mt-0.5 flex items-center gap-1 text-xs text-amber-700">
-                                <AlertTriangle className="h-3 w-3 shrink-0" /> Already sent to {sent.map((b) => `${b.vendorName} (Bid #${b.number})`).join(", ")} — order that much
-                                less from them.
+                                <AlertTriangle className="h-3 w-3 shrink-0" /> Already sent to {sent.map((b) => `${b.vendorName} (Bid #${b.number})`).join(", ")} . Order that much less from them.
                               </span>
                             ) : null}
                           </td>
@@ -154,7 +152,7 @@ export default async function PullFromInventoryPage({ params, searchParams }: { 
 
           {others.length ? (
             <Card>
-              <CardHeader title="Everything else in inventory" description="Not on this job's Material list — pull any of it and it's charged to the job." />
+              <CardHeader title="Everything else in inventory" description="Not on this job's Material list. Anything pulled is charged to the job." />
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[480px] text-left text-sm">
                   <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
@@ -200,7 +198,7 @@ export default async function PullFromInventoryPage({ params, searchParams }: { 
 
       {pulls.length ? (
         <Card>
-          <CardHeader title="Pulled to this job" description="Put one back and it goes back on the shelf; its cost comes off the job and the Material list orders it again." />
+          <CardHeader title="Pulled to this job" description="Returning an item puts it back in inventory, removes its cost from the job, and adds it back to the Material list order." />
           <ul className="divide-y divide-slate-100">
             {pulls.map((m) => {
               const line = m.lineKey ? lineByKey.get(m.lineKey) : null;
@@ -237,7 +235,7 @@ export default async function PullFromInventoryPage({ params, searchParams }: { 
         <div id="leftovers" className="scroll-mt-24" />
         <CardHeader
           title="Return leftovers to inventory"
-          description="Material left over from this job goes back on the shelf. The job is credited what it cost — so the next job that pulls it pays for it."
+          description="Leftover material from this job is returned to inventory. The job is credited its cost, and the next job that pulls it is charged for it."
         />
         <CardBody className="space-y-3">
           <form action={returnLeftovers} className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
@@ -262,7 +260,7 @@ export default async function PullFromInventoryPage({ params, searchParams }: { 
                       {num(m.quantity)} {m.item.unit} {label(m)}
                     </span>
                     <span className="block text-xs text-slate-500">
-                      {fmtDate(m.createdAt)} · {money(m.quantity * m.unitCost)} credit{m.undone ? " · taken back" : ""}
+                      {fmtDate(m.createdAt)} · {money(m.quantity * m.unitCost)} credit{m.undone ? "· returned" : ""}
                     </span>
                   </span>
                   {m.undone ? null : (

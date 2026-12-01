@@ -90,7 +90,7 @@ export default async function DuplicatesPage({ searchParams }: { searchParams: P
             hidden={{ keepId: keep.id, dropId: drop.id }}
             variant="secondary"
             className="mt-auto"
-            message={`Keep "${keep.name}" (its name and price)? "${drop.name}" comes off the Item List, and everything that used it — takeoffs, estimates and bids — uses "${keep.name}".`}
+            message={`Keep "${keep.name}" (its name and price)? "${drop.name}" will be removed from the Item List, and all takeoffs, estimates and bids that used it will use "${keep.name}".`}
           >
             Keep this one
           </ConfirmForm>
@@ -103,8 +103,8 @@ export default async function DuplicatesPage({ searchParams }: { searchParams: P
     <div className="max-w-4xl space-y-4">
       <h1 className="text-xl font-semibold text-slate-900">Possible duplicates</h1>
       <p className="text-sm text-slate-600">
-        Items that could be one thing under two names. Keep one — the other comes off the Item List and everything that used it uses the one you keep — or mark them{" "}
-        <strong>Not the same</strong> and they won&apos;t show here again. Names with different numbers (2x4x16 and 2x4x14) are never paired.
+        Items that may be the same item under two names. Keep one (the other is removed from the Item List, and everything that used it switches to the one you keep), or mark them{" "}
+        <strong>Not the same</strong> and they won&apos;t appear here again. Names with different numbers (2x4x16 and 2x4x14) are never paired.
       </p>
       {merged ? (
         <p className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
@@ -120,7 +120,7 @@ export default async function DuplicatesPage({ searchParams }: { searchParams: P
         </div>
       ) : null}
       {pairs.length === 0 ? (
-        <EmptyState icon={CheckCircle2} title="No possible duplicates" description="Everything on your Item List looks like its own thing." />
+        <EmptyState icon={CheckCircle2} title="No possible duplicates" description="No items on your Item List appear to be duplicates." />
       ) : (
         pairs.map((p) => {
           const a = byId.get(p.a)!;

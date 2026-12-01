@@ -49,10 +49,10 @@ export default async function ScheduleTemplatesPage({ searchParams }: { searchPa
         </form>
       ) : null}
       <div className="border-b border-slate-100 px-4 py-2 text-xs text-slate-500">
-        Tasks with lengths in workdays and what each waits on. Start a job&apos;s schedule from one, or use{" "}
+        Tasks with durations in workdays and their dependencies. Start a job&apos;s schedule from a template, or use{" "}
         <strong className="font-medium text-slate-700">Save as template</strong> on a job&apos;s Schedule tab.{" "}
         <form action={addSampleScheduleTemplate} className="inline">
-          <button type="submit" className="font-medium text-blue-700 hover:underline" title="About 50 tasks from plans to the client walkthrough, about 6 months. Edit it to fit how you build.">
+          <button type="submit" className="font-medium text-blue-700 hover:underline" title="About 50 tasks from plans to the client walkthrough, approximately 6 months. Edit it to match how you build.">
             Add the sample: New home, slab on grade
           </button>
         </form>

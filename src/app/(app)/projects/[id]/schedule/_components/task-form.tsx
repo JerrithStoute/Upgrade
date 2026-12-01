@@ -77,14 +77,14 @@ export function TaskFields({
           ))}
         </select>
       </Field>
-      <Field label="Sub / vendor" htmlFor={`${idPrefix}-vendor`} hint="They see it in their portal">
+      <Field label="Sub / vendor" htmlFor={`${idPrefix}-vendor`} hint="Visible in their portal">
         <VendorPick id={`${idPrefix}-vendor`} vendors={vendors} defaultValue={values.vendorId} />
       </Field>
       <Field
         label="Waits on"
         htmlFor={`${idPrefix}-pred`}
         className="md:col-span-1"
-        hint="It starts after the last of these finishes (plus any lag, in workdays) — and moves when they do"
+        hint="Starts after the last of these finishes (plus any lag, in workdays) and moves when they move."
       >
         <PredecessorsField name="links" idPrefix={idPrefix} options={otherTasks.filter((t) => t.id !== values.id)} initial={links} />
       </Field>

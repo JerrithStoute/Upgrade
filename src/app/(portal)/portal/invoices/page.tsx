@@ -40,10 +40,10 @@ export default async function PortalInvoicesPage({ searchParams }: { searchParam
 
   return (
     <>
-      <PortalPageHeader title="Invoices" description="What you've been billed and what's still due." projects={projects} project={project} />
+      <PortalPageHeader title="Invoices" description="Amounts billed and balance due." projects={projects} project={project} />
       <div className="space-y-4">
         {rows.length === 0 ? (
-          <EmptyState icon={Receipt} title="No invoices yet" description="You haven't been invoiced on this project." />
+          <EmptyState icon={Receipt} title="No invoices yet" description="No invoices have been issued for this project." />
         ) : (
           <>
             <section className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">

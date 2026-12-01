@@ -46,15 +46,15 @@ function pillText(l: PaperLineView) {
   if (!l.needed && l.status !== "ok" && l.status !== "soon") return "Not needed";
   switch (l.status) {
     case "ok":
-      return l.expires && l.expiresAt ? `Good till ${fmtDate(l.expiresAt, "MMM d, yyyy")}` : "On file";
+      return l.expires && l.expiresAt ? `Valid until ${fmtDate(l.expiresAt, "MMM d, yyyy")}` : "On file";
     case "soon":
-      return l.daysLeft === 0 ? "Runs out today" : `${days(l.daysLeft ?? 0)} left`;
+      return l.daysLeft === 0 ? "Expires today" : `${days(l.daysLeft ?? 0)} left`;
     case "expired":
       return `Expired ${fmtDate(l.expiresAt, "MMM d")}${l.daysOpen ? ` · ${days(l.daysOpen)}` : ""}`;
     case "missing":
       return l.daysOpen ? `Missing · ${days(l.daysOpen)}` : "Missing";
     case "noDate":
-      return "Add its expiry date";
+      return "Add the expiry date";
     default:
       return "Not needed";
   }
@@ -211,7 +211,7 @@ function PaperRow({
             {l.expires ? <Plus className="h-3.5 w-3.5" /> : <Upload className="h-3.5 w-3.5" />}
             {coverage ? (l.docs.length ? "Add a renewal" : "Add the policy") : l.docs.length ? "Add another" : l.expires ? "Add it" : "Add file"}
           </button>
-          <span className="hidden sm:inline">or drop the file on this line</span>
+          <span className="hidden sm:inline">or drag the file onto this line</span>
           <input
             ref={pick}
             type="file"
@@ -268,7 +268,7 @@ function DocLine({ doc: d, line: l, canEdit, busy, run }: { doc: PaperDocView; l
       {d.expired ? <span>(expired)</span> : null}
       {!d.confirmed ? (
         <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-sky-800 ring-1 ring-sky-200">
-          They sent it — look it over
+          Received: needs review
           {canEdit ? (
             <button type="button" disabled={busy} className="font-semibold text-sky-900 hover:underline" onClick={() => run(() => confirmVendorDoc({ id: d.id }))}>
               <Check className="inline h-3 w-3" /> It&apos;s good
@@ -289,7 +289,7 @@ function DocLine({ doc: d, line: l, canEdit, busy, run }: { doc: PaperDocView; l
             aria-label={`Take ${d.fileName ?? "this"} off ${l.name}`}
             className="rounded p-0.5 text-slate-400 hover:text-rose-600"
             onClick={() => {
-              if (window.confirm(`Take ${d.fileName ?? "this"} off ${l.name}?`)) run(() => deleteVendorDoc({ id: d.id }));
+              if (window.confirm(`Remove ${d.fileName ?? "this"} from ${l.name}?`)) run(() => deleteVendorDoc({ id: d.id }));
             }}
           >
             <X className="h-3.5 w-3.5" />
@@ -421,7 +421,7 @@ function AddKind({ vendorId, coverage, busy, run }: { vendorId: string; coverage
             if (e.key === "Escape") setOpen(false);
           }}
           placeholder={coverage ? "Builder's risk" : "Contractor agreement"}
-          aria-label={coverage ? "New coverage" : "New kind of paperwork"}
+          aria-label={coverage ? "New coverage" : "New paperwork type"}
           maxLength={60}
           className={cn(box, "!w-56")}
         />

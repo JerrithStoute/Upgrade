@@ -29,6 +29,9 @@ export default async function PortalLayout({ children }: { children: React.React
   const warranty =
     projects.some((p) => showsWarranty(p, 0)) || (projects.length > 0 && (await db.warrantyRequest.count({ where: { projectId: { in: projects.map((p) => p.id) } } })) > 0);
 
+  // The Schedule tab: when one of their jobs uses a schedule.
+  const schedule = projects.some((p) => p.scheduleOn);
+
   return (
     <div className="flex min-h-screen flex-col">
       {user.preview ? (
@@ -37,7 +40,7 @@ export default async function PortalLayout({ children }: { children: React.React
           <span className="flex items-center gap-1.5">
             <Eye className="h-4 w-4" />
             <span>
-              <b>Client view</b> — you&apos;re seeing {user.name}&apos;s portal exactly as they do. Nothing you do here is saved.
+              <b>Client view</b> . You are viewing {user.name}&apos;s portal exactly as they see it. Nothing you do here is saved.
             </span>
           </span>
           <form action={closeClientView}>
@@ -79,7 +82,7 @@ export default async function PortalLayout({ children }: { children: React.React
         </div>
         <div className="mx-auto w-full max-w-6xl px-4 md:px-6">
           <Suspense fallback={<div className="h-10" />}>
-            <PortalNav warranty={warranty} />
+            <PortalNav warranty={warranty} schedule={schedule} />
           </Suspense>
         </div>
       </header>

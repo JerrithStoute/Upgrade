@@ -267,7 +267,7 @@ export const markNotSame = friendly(async function markNotSame(fd: FormData) {
   await requireEdit("lists");
   const [a, b] = [str(fd, "a"), str(fd, "b")].sort();
   const item = await db.materialItem.findUnique({ where: { id: a }, select: { kind: true } });
-  if (!item || !b) throw new Error("That item isn't on the Item List any more — reload the page");
+  if (!item || !b) throw new Error("This item is no longer on the Item List. Reload the page.");
   // Kept with the doors' (or windows') saved picks; the page reads both lists for every pair, so
   // pairs of other items (trim, lumber…) are kept with the doors'.
   const kind = item.kind === "windows" ? "window" : "door";

@@ -13,7 +13,7 @@ export function CodeForm() {
           Code from your authenticator app
         </label>
         <input id="code" name="code" required autoFocus autoComplete="one-time-code" inputMode="numeric" className="input text-center text-lg tracking-[0.3em]" placeholder="123 456" />
-        <p className="mt-1 text-xs text-slate-500">No phone? Type one of your backup codes instead.</p>
+        <p className="mt-1 text-xs text-slate-500">No phone? Enter one of your backup codes instead.</p>
       </div>
       <label className="flex items-center gap-2 text-sm text-slate-700">
         <input type="checkbox" name="remember" className="h-4 w-4 rounded border-slate-300" /> Remember this computer for 30 days
@@ -34,7 +34,7 @@ export function SetupForm({ qr, secret }: { qr: string; secret: string }) {
       <div className="space-y-4 text-sm text-slate-700">
         <FormNote ok="Two-step sign-in is on." />
         <p>
-          <strong>Save these backup codes</strong> somewhere safe (print them, or keep them with your passwords). Each one works once, if you ever don&apos;t have your phone.
+          <strong>Save these backup codes</strong> in a safe place (print them or store them with your passwords). Each code can be used once if your phone is unavailable.
         </p>
         <ul className="grid grid-cols-2 gap-1 rounded-md bg-slate-50 p-3 font-mono text-sm text-slate-900">
           {state.codes.map((c) => (
@@ -57,7 +57,7 @@ export function SetupForm({ qr, secret }: { qr: string; secret: string }) {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={qr} alt="QR code for your authenticator app" width={180} height={180} className="mx-auto rounded-md border border-slate-200" />
       <p className="text-center text-xs text-slate-500">
-        Can&apos;t scan? Type this key instead: <span className="font-mono text-slate-700">{secret.match(/.{1,4}/g)?.join(" ")}</span>
+        Can&apos;t scan? Enter this key instead: <span className="font-mono text-slate-700">{secret.match(/.{1,4}/g)?.join(" ")}</span>
       </p>
       <div>
         <label className="label" htmlFor="code">

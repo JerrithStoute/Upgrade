@@ -26,7 +26,7 @@ export default async function ClientsPage() {
         }
       />
 
-      {clients.length ? <ListFind listId="client-list" placeholder="Type a name, company, email, phone or city" /> : null}
+      {clients.length ? <ListFind listId="client-list" placeholder="Search by name, company, email, phone, or city" /> : null}
 
       {clients.length === 0 ? (
         <EmptyState

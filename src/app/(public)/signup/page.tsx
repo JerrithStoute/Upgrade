@@ -20,15 +20,14 @@ export default async function SignUpPage({ searchParams }: { searchParams: Promi
   // Invite-only for now (src/lib/builder-invites.ts).
   if (!invite || !token)
     return (
-      <AuthCard title="By invitation for now" intro="The Builder Station is opening to builders a few at a time." footer={footer}>
+      <AuthCard title="By invitation only" intro="The Builder Station is opening to a limited number of builders at a time." footer={footer}>
         <p className="text-sm text-slate-700">
-          {token ? "This sign-up link isn't valid any more — invitations last 14 days. " : ""}Ask the person who told you about The Builder Station for an invitation; it comes as
-          an email with your own sign-up link.
+          {token ? "This sign-up link is no longer valid. Invitations expire after 14 days." : ""}Ask the person who referred you to The Builder Station for an invitation. It arrives as an email with your personal sign-up link.
         </p>
       </AuthCard>
     );
   return (
-    <AuthCard title="Start your company" intro="Estimates, takeoffs, schedules, budgets and your clients — in one place." footer={footer}>
+    <AuthCard title="Start your company" intro="Estimates, takeoffs, schedules, budgets and clients in one place." footer={footer}>
       <SignUpForm robotKey={robotCheckKey()} invite={{ token, ...invite }} />
     </AuthCard>
   );

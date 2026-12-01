@@ -8,10 +8,10 @@ import { fmtDateTime } from "@/lib/utils";
 export const metadata = { title: "Find area score" };
 
 const REASONS: Record<string, string> = {
-  open: "Ran out to the outside",
+  open: "Extended outside the building",
   "in-wall": "Clicked on a wall",
   "too-small": "Nothing there",
-  unreadable: "Plan can't be read",
+  unreadable: "Plan could not be read",
   "no-scale": "No scale",
 };
 
@@ -49,31 +49,30 @@ export default async function FindAreaScorePage() {
     <div className="space-y-6">
       <PageHeader
         title="Find area score"
-        description="How often Find area gets the room right, from what builders did with each room it found — nobody has to check a plan."
+        description="How often Find area outlines rooms correctly, based on what builders did with each room it found. No manual plan review required."
       />
       {latest ? (
         <>
           {worse ? (
             <div className="rounded-xl border border-rose-200 bg-rose-50 px-5 py-3 text-sm text-rose-800">
-              <strong className="font-semibold">The newest version scores worse than the one before</strong> ({pct(latest.rightShare)} right vs {pct(prev!.rightShare)}). Look at what
-              changed in it.
+              <strong className="font-semibold">The newest version scores worse than the one before</strong> ({pct(latest.rightShare)} right vs {pct(prev!.rightShare)}). Review the changes in this version.
             </div>
           ) : null}
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <Stat
               label="Right"
               value={added(latest) >= ENOUGH_TO_SCORE ? pct(latest.rightShare) : "Too early"}
-              hint={`Kept as found, or split — of ${added(latest)} rooms added${added(latest) < ENOUGH_TO_SCORE ? ` (scored from ${ENOUGH_TO_SCORE})` : ""}`}
+              hint={`Kept as found or split, of ${added(latest)} rooms added${added(latest) < ENOUGH_TO_SCORE ? ` (scored from ${ENOUGH_TO_SCORE})` : ""}`}
               tone={latest.rightShare == null || added(latest) < ENOUGH_TO_SCORE ? "default" : latest.rightShare >= 0.85 ? "good" : latest.rightShare >= 0.7 ? "warn" : "bad"}
             />
             <Stat label="Found a room" value={pct(latest.foundShare)} hint={`Of ${latest.clicks} clicks`} />
-            <Stat label="Slowest usual click" value={latest.p90Ms == null ? "—" : `${(latest.p90Ms / 1000).toFixed(1)} s`} hint="9 in 10 clicks took this long or less" />
+            <Stat label="Slowest usual click" value={latest.p90Ms == null ? "—" : `${(latest.p90Ms / 1000).toFixed(1)} s`} hint="90% of clicks took this long or less" />
             <Stat label="Builders using it" value={companies} hint="Last 6 months" />
           </div>
         </>
       ) : null}
       <Card>
-        <CardHeader title="By version" description={`Each change to Find area's rules is a new version (running now: ${ROOM_DETECT_VERSION}). Newest first.`} />
+        <CardHeader title="By version" description={`Each change to the Find area rules is a new version (current: ${ROOM_DETECT_VERSION}). Newest first.`} />
         {versions.length ? (
           <Table className="rounded-none border-0 shadow-none">
             <THead>
@@ -122,20 +121,19 @@ export default async function FindAreaScorePage() {
         <CardHeader title="How it's scored" />
         <ul className="space-y-1.5 px-5 py-4 text-sm text-slate-600">
           <li>
-            <strong className="font-medium text-slate-800">Kept</strong> — the room is still on the plan as found: it was right.
+            <strong className="font-medium text-slate-800">Kept</strong> — the room remains on the plan as found: correct.
           </li>
           <li>
-            <strong className="font-medium text-slate-800">Split</strong> — cut into rooms with ✂ Split: right, but two rooms came as one.
+            <strong className="font-medium text-slate-800">Split</strong> — divided with ✂ Split: correct, but two rooms were found as one.
           </li>
           <li>
-            <strong className="font-medium text-slate-800">Changed</strong> — its corners were moved: it was off.
+            <strong className="font-medium text-slate-800">Changed</strong> — corners were moved: inaccurate.
           </li>
           <li>
-            <strong className="font-medium text-slate-800">Taken back</strong> — undone or deleted: it was wrong.
+            <strong className="font-medium text-slate-800">Taken back</strong> — undone or deleted: incorrect.
           </li>
           <li>
-            <strong className="font-medium text-slate-800">Right</strong> = kept + split, of the rooms added. Grayed until a version has {ENOUGH_TO_SCORE} rooms; flagged red when a
-            new version scores more than 5 points under the one before.
+            <strong className="font-medium text-slate-800">Right</strong> = kept + split, as a share of rooms added. Grayed out until a version has {ENOUGH_TO_SCORE} rooms; shown in red when a new version scores more than 5 points below the previous one.
           </li>
         </ul>
       </Card>

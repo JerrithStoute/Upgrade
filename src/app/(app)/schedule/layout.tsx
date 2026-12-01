@@ -6,7 +6,7 @@ export default async function ScheduleLayout({ children }: { children: React.Rea
   await requireView("field");
   return (
     <div>
-      <PageHeader title="Schedule" description="Every active job's work, the company calendar — holidays, time off and reminders." />
+      <PageHeader title="Schedule" description="Work on all active jobs, plus the company calendar: holidays, time off and reminders." />
       <Tabs
         className="mb-6"
         items={[

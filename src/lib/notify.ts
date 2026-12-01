@@ -91,7 +91,7 @@ export async function emailPoToVendor(poId: string, sender: Person) {
     after: [
       portal
         ? "Sign in to accept or decline it, and to send your bill when the work is done."
-        : `Reply to this email to accept it or with any questions — it goes to ${sender.name}.`,
+        : `Reply to this email to accept it or to ask questions. Replies go to ${sender.name}.`,
     ],
     replyTo: sender.email,
     sendAs: sender.id,
@@ -128,7 +128,7 @@ export async function emailBillUploaded(poId: string, amount: number) {
     {
       subject: `Bill from ${po.vendorName} for ${po.project.name}`,
       heading: `${po.vendorName} sent a bill`,
-      lines: [`${money(amount)} on PO-${po.number} ("${po.title}") for ${po.project.name}.`, "It's waiting for approval."],
+      lines: [`${money(amount)} on PO-${po.number} ("${po.title}") for ${po.project.name}.`, "It is awaiting approval."],
       button: { label: "Review the bill", url: appUrl(`/projects/${po.project.id}/purchasing/po/${po.id}`) },
       push: "VENDOR_ANSWERS",
     },
@@ -144,7 +144,7 @@ export async function emailPaperworkUploaded(vendorId: string, what: string, exp
     {
       subject: `${vendor.name} sent their ${what}`,
       heading: "Paperwork to look over",
-      lines: [`${vendor.name} uploaded their ${what}${expiresAt ? `, good until ${fmtDate(expiresAt)}` : ""}.`, "It counts once you've looked it over."],
+      lines: [`${vendor.name} uploaded their ${what}${expiresAt ? `, good until ${fmtDate(expiresAt)}` : ""}.`, "It counts once you have reviewed it."],
       button: { label: "Open their page", url: appUrl(`/vendors/${vendorId}`) },
       push: "VENDOR_ANSWERS",
     },
@@ -179,9 +179,9 @@ export async function emailBidAnswered(bidId: string, o: { priced: number; items
           ? `Bid #${bid.number} for Job #${bid.project.number} ${bid.project.name}: ${money(o.total)}${o.items > 1 ? ` for ${o.priced} of ${o.items} trades` : ""}${o.file ? ", with their quote attached" : ""}.`
           : o.priced
             ? `Bid #${bid.number} for Job #${bid.project.number} ${bid.project.name}: ${o.priced} of ${o.items} items priced${o.total ? `, ${money(o.total)} for what's priced` : ""}${o.file ? ", with their quote attached" : ""}.`
-            : `Bid #${bid.number} for Job #${bid.project.number} ${bid.project.name}: they attached their quote (${o.file}) without typing prices — type them in on the bid's Prices page, with their quote beside.`,
+            : `Bid #${bid.number} for Job #${bid.project.number} ${bid.project.name}: they attached their quote (${o.file}) without entering prices. Enter the prices on the bid's Prices page, where their quote is shown alongside.`,
         ...(o.message ? [`Their note: "${o.message}"`] : []),
-        ...(o.priced ? ["The prices are on the bid already — compare and take it on the bids page."] : []),
+        ...(o.priced ? ["The prices are already on the bid. Compare and take bids on the Bids page."] : []),
       ],
       button: { label: "See what they sent", url: appUrl(`/projects/${bid.project.id}/bids/${bid.id}/reply`) },
       push: "VENDOR_ANSWERS",

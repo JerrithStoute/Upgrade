@@ -63,7 +63,7 @@ export function EmailPreview({
   const [linkCopied, setLinkCopied] = useState(false);
   const [showLink, setShowLink] = useState(false);
   // The text that goes with the link, and a text message started with it (their number when on file).
-  const textMessage = `${sub ? "Here are the plans for our bid" : "Here's our list for prices"} (Bid #${bidNumber}) — tap the link to ${sub ? "see the plans and send your bid" : "put your prices in"}: ${onlineUrl}`;
+  const textMessage = `${sub ? "Here are the plans for our bid" : "Here's our list for prices"} (Bid #${bidNumber}). Tap the link to ${sub ? "see the plans and send your bid" : "put your prices in"}: ${onlineUrl}`;
   const smsHref = `sms:${(phone ?? "").replace(/[^\d+]/g, "")}?&body=${encodeURIComponent(textMessage)}`;
   const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
 
@@ -89,11 +89,11 @@ export function EmailPreview({
     try {
       const r = await sendBidEmail({ projectId, bidId, to, subject, body, how });
       if ("ok" in r) {
-        setResult({ ok: `Sent to ${r.to}. Their reply comes to your email.` });
+        setResult({ ok: `Sent to ${r.to}. Replies will go to your email.` });
         router.refresh();
       } else setResult({ error: r.error });
     } catch (e) {
-      setResult({ error: actionMessage(e, "The email didn't go out") });
+      setResult({ error: actionMessage(e, "The email could not be sent.") });
     } finally {
       setSending(false);
     }
@@ -138,7 +138,7 @@ export function EmailPreview({
               <label className="block">
                 <span className="label">To</span>
                 <input className="input" type="email" value={to} onChange={(e) => setTo(e.target.value)} placeholder="vendor@example.com" />
-                {!to.trim() ? <span className="mt-1 block text-xs text-amber-700">No email on file for {vendorName} — type it here.</span> : null}
+                {!to.trim() ? <span className="mt-1 block text-xs text-amber-700">No email on file for {vendorName} . Enter it here.</span> : null}
               </label>
               <label className="block">
                 <span className="label">Subject</span>
@@ -176,7 +176,7 @@ export function EmailPreview({
                           }
                         } catch (e) {
                           setStandard(null);
-                          setResult({ error: actionMessage(e, "Your standard message wasn't saved") });
+                          setResult({ error: actionMessage(e, "Your standard message could not be saved.") });
                         }
                       }}
                     />
@@ -186,10 +186,9 @@ export function EmailPreview({
               </div>
               {sub ? (
                 <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
-                  <p className="font-medium text-slate-900">Sent with it: a button to see the plans and send their bid</p>
+                  <p className="font-medium text-slate-900">Includes a button to view the plans and submit a bid</p>
                   <p className="text-xs text-slate-600">
-                    Nothing is attached — the plans open from that page. What they send comes in by itself (and goes in Files → Bids), and you get an email.
-                    Replies come to your own email. It goes from bids@thebuilderstation.com, with your company&apos;s name.
+                    Nothing is attached; the plans open from that page. Submitted bids are added automatically (in Files → Bids), and you receive an email. Replies go to your own email. The email is sent from bids@thebuilderstation.com with your company&apos;s name.
                   </p>
                   <label className="mt-2 flex items-center gap-1.5 text-xs text-slate-700">
                     <input
@@ -204,11 +203,10 @@ export function EmailPreview({
               ) : (
                 <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
                   <p className="font-medium text-slate-900">
-                    Sent with it: a button to type prices online — the Excel file and a PDF are on that page to download
+                    Includes a button to enter prices online. The Excel file and a PDF are available to download on that page.
                   </p>
                   <p className="text-xs text-slate-600">
-                    Prices typed online come in by themselves, and you get an email. Replies come to your own email. It goes from bids@thebuilderstation.com,
-                    with your company&apos;s name.
+                    Prices entered online are added automatically, and you receive an email. Replies go to your own email. The email is sent from bids@thebuilderstation.com with your company&apos;s name.
                   </p>
                   {/* Remembered on this computer — Email all goes the same way. */}
                   <div className="mt-2 space-y-1 text-xs text-slate-700">
@@ -222,7 +220,7 @@ export function EmailPreview({
                       <span>
                         Also attach the Excel file and PDF{" "}
                         <span className="text-slate-500">
-                          — a new sender&apos;s email with files lands in fewer inboxes; leave it off unless they need them attached
+                          (emails with attachments from a new sender are more likely to be filtered; leave this off unless they need the files attached)
                         </span>
                       </span>
                     </label>
@@ -237,7 +235,7 @@ export function EmailPreview({
                     </label>
                   </div>
                   <p className="mt-2 text-xs text-slate-600">
-                    Sending it yourself with &ldquo;Open in my email&rdquo;? The online link goes in the message; download the files here to attach them.
+                    When sending with “Open in my email”, the online link is included in the message. Download the files here to attach them.
                   </p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {excelHref ? (
@@ -306,7 +304,7 @@ export function EmailPreview({
             {onlineUrl && showLink ? (
               <div className="space-y-2 border-t border-slate-100 bg-slate-50 px-5 py-3 text-sm">
                 <p className="text-xs text-slate-600">
-                  {vendorName}&apos;s link — {sub ? "it opens the plans and their bid" : "it opens their prices page"}, no sign-in. Works 30 days.
+                  {vendorName}&apos;s link: {sub ? "it opens the plans and their bid" : "it opens their prices page"}, no sign-in required. Valid for 30 days.
                 </p>
                 <input
                   readOnly
@@ -326,7 +324,7 @@ export function EmailPreview({
                       variant="secondary"
                       size="sm"
                       onClick={() => navigator.share({ text: textMessage }).catch(() => null)}
-                      title="Your phone's share menu — Messages, WhatsApp…"
+                      title="Open your phone's share menu (Messages, WhatsApp, etc.)"
                     >
                       <Share2 className="h-3.5 w-3.5" /> Share…
                     </Button>
@@ -349,7 +347,7 @@ export function EmailPreview({
                   </Button>
                 </div>
                 <p className="text-xs text-slate-500">
-                  On a computer: copy it and paste it into a text (or Phone Link), or open this job on your phone and tap <b>Text it</b>.
+                  On a computer, copy the link and paste it into a text message (or Phone Link), or open this job on your phone and tap <b>Text it</b>.
                 </p>
               </div>
             ) : null}

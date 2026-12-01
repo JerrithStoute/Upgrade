@@ -75,11 +75,11 @@ const TYPE_HINTS: Record<ConditionType, string> = {
   COUNT: "Click once per item. Outlets, fixtures, doors, windows.",
   FRAMING: "Outline the framed area; joists or rafters are laid out at your spacing.",
   HIP_VALLEY: "Trace each hip, valley or ridge on the roof plan, wall corner to ridge. Every line is one piece of lumber.",
-  BEAM: "Trace each beam from bearing to bearing — one line per beam. The bearing is added at both ends, and plies order that many pieces per beam.",
-  WALL: 'Trace walls corner to corner; double-click to finish a run, or end on the first corner to close it. Name the takeoff for the wall ("Ext 2x6 Wall").',
-  DOOR: "Click each door on the plan, then pick which door it is. Doors are counted by name, and casing is added for each one.",
-  WINDOW: "Click each window on the plan, then pick which window it is. Windows are counted by name, with casing, stool and apron for each one.",
-  OPENING: "Draw a line across each door or window opening — one line per opening, its length is the width. Headers and king & jack studs come from here.",
+  BEAM: "Trace each beam from bearing to bearing, one line per beam. Bearing is added at both ends, and plies order that many pieces per beam.",
+  WALL: 'Trace walls corner to corner. Double-click to finish a run, or end on the first corner to close it. Name the takeoff for the wall (e.g. "Ext 2x6 Wall").',
+  DOOR: "Click each door on the plan, then select which door it is. Doors are counted by name, and casing is added for each one.",
+  WINDOW: "Click each window on the plan, then select which window it is. Windows are counted by name, with casing, stool and apron added for each one.",
+  OPENING: "Draw a line across each door or window opening, one line per opening. The line's length is the opening width. Headers and king & jack studs are calculated from these lines.",
 };
 
 export function ConditionForm({
@@ -188,7 +188,7 @@ export function ConditionForm({
       id={p("memberSizeId")}
       name="memberSizeId"
       aria-label={type === "FRAMING" && spanTableId ? "This takeoff's size" : "Size"}
-      title={type === "FRAMING" && spanTableId ? "Leave blank: you draw with this takeoff, and each area goes to a takeoff of its size (made for you)" : "Sizes are managed in Catalog → Member sizes"}
+      title={type === "FRAMING" && spanTableId ? "Leave blank to draw with this takeoff; each area goes to a takeoff of its size (created automatically)" : "Sizes are managed in Catalog → Member sizes"}
       className="input !w-auto"
       value={sizeId}
       onChange={(e) => {
@@ -268,13 +268,13 @@ export function ConditionForm({
           name="color"
           type="color"
           aria-label="Color"
-          title="Its color on the plan"
+          title="Color on the plan"
           defaultValue={values?.color ?? nextColor ?? CONDITION_COLORS[0]}
           className="h-7 w-7 shrink-0 cursor-pointer rounded border border-slate-300 bg-white p-0.5 pointer-coarse:h-9 pointer-coarse:w-9"
         />
         <input type="hidden" name="type" value={type} />
         {hasMeasurements ? (
-          <span className="shrink-0 text-xs text-slate-500" title="Locked — this takeoff has measurements">
+          <span className="shrink-0 text-xs text-slate-500" title="Locked: this takeoff has measurements">
             {CONDITION_TYPE_LABELS[type]}
           </span>
         ) : (
@@ -386,7 +386,7 @@ export function ConditionForm({
               id={p("spanTableId")}
               name="spanTableId"
               aria-label="Sized by"
-              title={spanTables.length ? "One size for all, or let a span table pick the size for each area" : "Make a span table in Catalog → Span tables to have sizes picked for you"}
+              title={spanTables.length ? "One size for all, or let a span table select the size for each area" : "Create a span table in Catalog → Span tables to have sizes selected automatically"}
               className="input !w-auto"
               value={spanTableId}
               onChange={(e) => setSpanTableId(e.target.value)}
@@ -403,7 +403,7 @@ export function ConditionForm({
             in o.c.
           </Line>
           {newSizeBox}
-          {spanTableId ? <Line>Each area gets the size its span calls for, in that size&apos;s takeoff (made for you).</Line> : null}
+          {spanTableId ? <Line>Each area uses the size its span requires, in that size&apos;s takeoff (created automatically).</Line> : null}
           <Line>
             Pitch {pitchBox} /12 ·
             <input id={p("overhang")} name="overhang" inputMode="decimal" aria-label="Overhang (in)" title="Horizontal, added to each member" className="input !w-11" defaultValue={values?.overhang || ""} placeholder="0" />
@@ -413,7 +413,7 @@ export function ConditionForm({
               name="opt_lapIn"
               inputMode="decimal"
               aria-label="Lap over walls (in)"
-              title="Where a wall or beam you've traced holds a joist up partway, it's two pieces lapped over it by this much (IRC: at least 3)"
+              title="Where a traced wall or beam supports a joist partway, the joist is two pieces lapped over the support by this amount (IRC: at least 3)"
               className="input !w-11"
               defaultValue={framing.lapIn}
             />
@@ -467,7 +467,7 @@ export function ConditionForm({
                   id={p("stockLengths")}
                   name="stockLengths"
                   aria-label="Stock lengths (ft)"
-                  title="What you buy. Each member rounds up to the next length; longer members use several pieces. Blank = even lengths from 8'."
+                  title="Stock lengths to purchase. Each member rounds up to the next length; longer members use several pieces. Blank = even lengths from 8'."
                   className="input !w-20"
                   value={stockText}
                   onChange={(e) => setStockText(e.target.value)}
@@ -521,12 +521,12 @@ export function ConditionForm({
           costCodes={costCodes}
           items={assemblyItems}
           title={isMember || isAuto ? "Add-ons" : "Orders"}
-          empty={isMember || isAuto ? "None — hangers, ties, blocking…" : "Nothing yet — what this takeoff orders"}
+          empty={isMember || isAuto ? "None (e.g. hangers, ties, blocking)" : "No items yet. Add what this takeoff orders."}
         />
       ) : null}
 
       <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2.5">
-        <label className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-slate-700" title="Measured for your information — not on the estimate or Material list">
+        <label className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-slate-700" title="Measured for reference only. Not included on the estimate or Material list.">
           <input type="checkbox" name="referenceOnly" defaultChecked={values?.referenceOnly ?? false} className="h-4 w-4 shrink-0 rounded border-slate-300" />
           Reference only
         </label>
@@ -550,7 +550,7 @@ function LibraryButton({ templates, label }: { templates: { id: string; name: st
   const saveNew = useRef<HTMLButtonElement>(null);
   if (templates.length === 1)
     return (
-      <SubmitButton name="toTemplate" value={templates[0].id} variant="secondary" size="xs" pendingText="Saving…" title={`Also into your "${templates[0].name}" template, items and all`}>
+      <SubmitButton name="toTemplate" value={templates[0].id} variant="secondary" size="xs" pendingText="Saving…" title={`Also added to your "${templates[0].name}" template, including items`}>
         <BookMarked className="h-3.5 w-3.5" /> {label}
       </SubmitButton>
     );
@@ -561,7 +561,7 @@ function LibraryButton({ templates, label }: { templates: { id: string; name: st
       </button>
       {open ? (
         <div className="absolute right-0 top-full z-20 mt-1 w-64 rounded-lg border border-slate-200 bg-white p-1 text-xs shadow-xl">
-          <p className="px-2 py-1 text-slate-500">Into which template?</p>
+          <p className="px-2 py-1 text-slate-500">Add to which template?</p>
           {templates.map((t) => (
             <button key={t.id} type="submit" name="toTemplate" value={t.id} className="block w-full truncate rounded px-2 py-1.5 text-left text-slate-800 hover:bg-blue-50">
               {t.name}
@@ -626,7 +626,7 @@ function PackingFields({
     ? PACK_MODES.map((m): PackRow => {
         if (m === "LENGTH" && !length) return { mode: m, empty: "Enter a board length" };
         const r = packBoards(packing.cuts, stock, { mode: m, length, prices: packing.prices });
-        if (m === "CHEAPEST" && r.noPrices) return { mode: m, empty: "No prices yet for this size — price a length in the Item List" };
+        if (m === "CHEAPEST" && r.noPrices) return { mode: m, empty: "No prices for this size yet. Price a length in the Item List." };
         const waste = wasteBoards(r.cutList, wastePct);
         const order = withWasteBoards(r.cutList, waste);
         const cost = listCost(order, packing.prices);
@@ -671,11 +671,11 @@ function PackingFields({
             ft boards
           </>
         ) : null}
-        <span className="min-w-0 flex-1 basis-full" title={mode === "CHEAPEST" ? "Unpriced lengths are estimated from the nearest priced one's price per foot. A joist that crosses a wall is one long board over it when that costs less than two pieces broken on the wall — only when every board involved has its own price." : undefined}>
+        <span className="min-w-0 flex-1 basis-full" title={mode === "CHEAPEST" ? "Unpriced lengths are estimated from the price per foot of the nearest priced length. A joist that crosses a wall is ordered as one long board when that costs less than two pieces broken at the wall. This applies only when every board involved has its own price." : undefined}>
           {mode === "WASTE"
             ? "Orders the fewest feet of lumber."
             : mode === "CHEAPEST"
-              ? "Orders what costs least, from your prices for each length."
+              ? "Orders the lowest-cost option, based on your prices for each length."
               : "Every board is the length you enter."}
         </span>
       </Line>
@@ -715,7 +715,7 @@ function PackingFields({
                         {/* Estimated prices only pick the boards — the estimate uses real ones, so unpriced lengths show there at $0. */}
                         {r.mode === "CHEAPEST" && r.estimated.length ? (
                           <span className="mt-0.5 block text-amber-700">
-                            Uses {r.estimated.map((l) => `${num(l)}'`).join(", ")} boards you haven&apos;t priced — the estimate shows them at $0 until you do.
+                            Uses {r.estimated.map((l) => `${num(l)}'`).join(", ")} boards you haven&apos;t priced. The estimate shows them at $0 until they are priced.
                           </span>
                         ) : null}
                       </td>
@@ -733,7 +733,7 @@ function PackingFields({
             </tbody>
           </table>
           <p className="border-t border-slate-100 px-3 py-1.5 text-[11px] text-slate-500">
-            Click a row to use it. Stock length and board length changes show here right away; waste uses the saved Waste %. Save to apply.
+            Click a row to use it. Stock length and board length changes appear here immediately; waste uses the saved Waste %. Save to apply.
           </p>
         </div>
       ) : null}

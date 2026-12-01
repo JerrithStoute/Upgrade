@@ -46,7 +46,7 @@ export async function morningSections(user: Member, now: Date): Promise<MailSect
       where: {
         startDate: { gte: dayStart, lt: dayEnd },
         percentComplete: { lt: 100 },
-        project: ACTIVE_JOB,
+        project: { ...ACTIVE_JOB, scheduleOn: true },
         OR: [{ assigneeId: user.id }, { project: { managerId: user.id } }],
       },
       orderBy: [{ projectId: "asc" }, { sortOrder: "asc" }],
@@ -111,7 +111,7 @@ export async function sendMorningEmails(now = new Date()) {
     const reached = await sendCompanyMail([u.email], {
       subject: `Today: ${count} thing${count === 1 ? "" : "s"} on your list`,
       heading: `Good morning, ${u.name.split(" ")[0]}`,
-      lines: [`Here's what's yours for ${fmtDate(now)}.`],
+      lines: [`Here are your items for ${fmtDate(now)}.`],
       sections,
       button: { label: "Open The Builder Station", url: appUrl("/dashboard") },
       after: ["You can turn this email off on your Account page."],
@@ -139,7 +139,7 @@ export async function sendPaperworkEmail(now = new Date()) {
   const reached = await sendCompanyMail(to, {
     subject: `Paperwork: ${open.length} sub${open.length === 1 ? "" : "s"} to follow up`,
     heading: "Subs' paperwork this week",
-    lines: ["Missing, expired or running out within 30 days — follow up with each, or untick what you don't need from them."],
+    lines: ["Missing, expired, or expiring within 30 days. Follow up with each sub, or clear the items you don't require."],
     sections: [
       {
         title: "To follow up",
@@ -150,14 +150,14 @@ export async function sendPaperworkEmail(now = new Date()) {
               const days = l.status !== "soon" ? daysOpen(l.since, now) : 0;
               return `${problemText(l, (d) => fmtDate(d, "MMM d"))}${days ? ` (${days} day${days === 1 ? "" : "s"})` : ""}`;
             }),
-            ...(v.toConfirm ? [`${v.toConfirm} they sent to look over`] : []),
+            ...(v.toConfirm ? [`${v.toConfirm} submitted for review`] : []),
           ].join(" · "),
           url: appUrl(`/vendors/${v.vendor.id}`),
         })),
       },
     ],
     button: { label: "Open Subs & vendors", url: appUrl("/vendors") },
-    after: ["You chose to get this in Settings → Email notifications."],
+    after: ["You are receiving this email based on your choices in Settings → Email notifications."],
   });
   return reached.length;
 }

@@ -50,9 +50,9 @@ export async function nextInvoiceJob(tried: string[]): Promise<InvoiceJob | null
     if (inv.status === "VOID") return { id: inv.id, stage: "void" };
     if (inv.qbTxnId) return { id: inv.id, stage: "find" };
     const problem = !inv.project.qbListId
-      ? `${inv.project.name} isn't linked to a QuickBooks customer yet — link it in Settings → QuickBooks, then send it again.`
+      ? `${inv.project.name} is not linked to a QuickBooks customer. Link it in Settings → QuickBooks, then send it again.`
       : !conn.invoiceItemId && out(inv).items.some((i) => !i.isTax && !i.itemId)
-        ? "A line has no cost code linked to a QuickBooks item. Pick its cost code on the invoice, or pick the QuickBooks item lines without one go on (Settings → QuickBooks), then send it again."
+        ? "A line has no cost code linked to a QuickBooks item. Select a cost code for the line on the invoice, or select a default QuickBooks item for these lines in Settings → QuickBooks, then send it again."
         : taxProblem(out(inv));
     if (problem) {
       await settle(inv.id, { qbError: problem });
@@ -93,10 +93,10 @@ export async function takeInvoiceReply(job: InvoiceJob, xml: string): Promise<In
   try {
     reply = readInvoiceReply(xml);
   } catch {
-    reply = { ok: false, error: "its answer couldn't be read" };
+    reply = { ok: false, error: "its response could not be read" };
   }
   if (!reply.ok) {
-    await settle(job.id, { qbError: `QuickBooks said: ${reply.error}` });
+    await settle(job.id, { qbError: `QuickBooks returned: ${reply.error}` });
     return null;
   }
   if (job.stage === "find") return { id: job.id, stage: "mod", editSequence: reply.editSequence };
@@ -107,5 +107,5 @@ export async function takeInvoiceReply(job: InvoiceJob, xml: string): Promise<In
 
 /** QuickBooks couldn't take the request at all (not even to refuse it): kept on the invoice. */
 export async function invoiceRefused(job: InvoiceJob, why: string) {
-  await settle(job.id, { qbError: `QuickBooks said: ${why}` });
+  await settle(job.id, { qbError: `QuickBooks returned: ${why}` });
 }

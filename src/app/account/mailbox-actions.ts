@@ -31,7 +31,7 @@ export async function sendMailboxTest() {
         to: box.email,
         subject: "Test from The Builder Station",
         heading: "Your email is connected",
-        lines: ["Emails you send from the program — bids, POs, emails to clients — now go from this address and show in your Sent folder."],
+        lines: ["Emails you send from the program (bids, POs and client emails) are now sent from this address and appear in your Sent folder."],
         brand: company?.name ?? undefined,
       }),
       fromName: company?.name ?? undefined,

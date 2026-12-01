@@ -89,14 +89,14 @@ async function copyCompanyFiles(keys: string[], from: string, to: string): Promi
 
 /** Can the program write backups to this folder? (Makes it if needed.) Throws a plain-English reason. */
 export async function checkFolder(dir: string) {
-  if (!path.isAbsolute(dir)) throw new Error("Put in the whole folder path, e.g. D:\\Backups or C:\\Users\\you\\OneDrive\\The Builder Station backups");
+  if (!path.isAbsolute(dir)) throw new Error("Enter the full folder path (e.g. D:\\Backups or C:\\Users\\you\\OneDrive\\The Builder Station backups).");
   try {
     await fs.mkdir(dir, { recursive: true });
     const probe = path.join(dir, ".upgrade-write-test");
     await fs.writeFile(probe, "ok");
     await fs.rm(probe, { force: true });
   } catch {
-    throw new Error(`The program can't save to ${dir} — check the drive is plugged in and the folder can be written to`);
+    throw new Error(`Cannot save to ${dir}. Check that the drive is connected and the folder is writable.`);
   }
 }
 
@@ -288,9 +288,9 @@ export async function listBackups(): Promise<BackupFile[]> {
 export async function restoreBackup(file: string) {
   const companyId = await currentCompanyId();
   const s = await shelf();
-  if (path.basename(file) !== file || !isBackupFile(file)) throw new Error("That isn't one of the backups");
+  if (path.basename(file) !== file || !isBackupFile(file)) throw new Error("This is not a valid backup.");
   const data = await s.read(file).catch(() => {
-    throw new Error("That backup isn't there any more");
+    throw new Error("This backup no longer exists.");
   });
   const safety = await runBackup("before-restore");
 
@@ -310,7 +310,7 @@ export async function restoreBackup(file: string) {
     } else {
       const parsed = JSON.parse(gunzipSync(data).toString("utf8"));
       // A backup carries its company; one from before companies were separated is this company's.
-      if (parsed.companyId && parsed.companyId !== companyId) throw new Error("That backup belongs to a different company");
+      if (parsed.companyId && parsed.companyId !== companyId) throw new Error("This backup belongs to a different company.");
       await replaceCompany(client, companyId, jsonSource(file, parsed));
     }
   } finally {

@@ -144,7 +144,7 @@ export async function qbNextRequest(ticket: string, companyFile: string): Promis
     // (The ticket stays until closeConnection: the Web Connector asks getLastError for the why.)
     await systemDb.qbConnection.update({
       where: { id: c.id },
-      data: { lastError: `QuickBooks has a different company file open (${companyFile}). This connection belongs to ${c.companyFile} — open that file, then update again.` },
+      data: { lastError: `QuickBooks has a different company file open (${companyFile}). This connection belongs to ${c.companyFile}. Open that file, then update again.` },
     });
     return "";
   }
@@ -168,7 +168,7 @@ export async function qbTakeResponse(ticket: string, response: string, hresult: 
   if (!step) return 100;
   // QuickBooks couldn't take the request at all: on an invoice, that invoice says why and the update
   // goes on; anywhere else the update stops, saying where.
-  if (hresult && !(step === "invoices" && s.invoice)) return fail(`QuickBooks couldn't answer (${STEP_NAMES[step]}): ${message || hresult}`);
+  if (hresult && !(step === "invoices" && s.invoice)) return fail(`QuickBooks did not respond (${STEP_NAMES[step]}): ${message || hresult}`);
   const seenAt = new Date();
   let iteratorId: string | undefined;
   let following: InvoiceJob | null = null;
@@ -179,7 +179,7 @@ export async function qbTakeResponse(ticket: string, response: string, hresult: 
       else if (s.invoice) following = await runAsCompany(c.companyId, () => takeInvoiceReply(s.invoice!, response));
     } else if (step === "bills" || step === "payments") {
       const reply = step === "bills" ? readBillReply(response) : readPaymentReply(response);
-      if (!reply.ok) return fail(`QuickBooks said: ${reply.error}`);
+      if (!reply.ok) return fail(`QuickBooks returned: ${reply.error}`);
       const kind = step === "bills" ? "BILL" : "PAYMENT";
       const txns = "bills" in reply ? reply.bills : reply.payments;
       await runAsCompany(c.companyId, async () => {
@@ -191,14 +191,14 @@ export async function qbTakeResponse(ticket: string, response: string, hresult: 
       iteratorId = reply.iteratorId;
     } else if (step === "deleted") {
       const reply = readDeletedReply(response);
-      if (!reply.ok) return fail(`QuickBooks said: ${reply.error}`);
+      if (!reply.ok) return fail(`QuickBooks returned: ${reply.error}`);
       for (const kind of ["BILL", "PAYMENT"] as const) {
         const ids = reply.deleted.filter((d) => d.kind === kind).map((d) => d.txnId);
         if (ids.length) await runAsCompany(c.companyId, () => db.qbTxn.deleteMany({ where: { kind, txnId: { in: ids } } }));
       }
     } else {
       const reply = readListReply(step as ListStep, response);
-      if (!reply.ok) return fail(`QuickBooks said: ${reply.error}`);
+      if (!reply.ok) return fail(`QuickBooks returned: ${reply.error}`);
       await runAsCompany(c.companyId, async () => {
         for (const r of reply.rows) {
           const data = { name: r.name, fullName: r.fullName, parentListId: r.parentListId, sublevel: r.sublevel, active: r.active, detail: JSON.stringify(r.detail), seenAt };
@@ -209,7 +209,7 @@ export async function qbTakeResponse(ticket: string, response: string, hresult: 
       iteratorId = reply.iteratorId;
     }
   } catch {
-    return fail("QuickBooks' answer couldn't be read.");
+    return fail("The response from QuickBooks could not be read.");
   }
 
   const started = new Date(s.startedAt);
@@ -265,13 +265,13 @@ export async function qbTakeResponse(ticket: string, response: string, hresult: 
 /** connectionError: the Web Connector couldn't reach QuickBooks (not open, wrong file, not allowed). */
 export async function qbConnectionError(ticket: string, hresult: string, message: string) {
   const c = await byTicket(ticket);
-  if (c) await systemDb.qbConnection.update({ where: { id: c.id }, data: { lastError: `The Web Connector couldn't open QuickBooks: ${message || hresult}` } });
+  if (c) await systemDb.qbConnection.update({ where: { id: c.id }, data: { lastError: `The Web Connector could not open QuickBooks: ${message || hresult}` } });
   return "done";
 }
 
 export async function qbLastError(ticket: string) {
   const c = ticket ? await systemDb.qbConnection.findUnique({ where: { ticket }, select: { lastError: true } }) : null;
-  return c?.lastError || "Nothing to do.";
+  return c?.lastError || "No changes to process.";
 }
 
 export async function qbClose(ticket: string) {

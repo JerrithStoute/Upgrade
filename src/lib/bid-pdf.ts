@@ -166,7 +166,7 @@ export async function bidRecordPdf(o: {
   }
   if (o.quoteFile) {
     room(14);
-    text(`They attached their own quote too: ${o.quoteFile} (in Files → Bids).`, M, y, 9.5, font, GRAY);
+    text(`A separate quote was also attached: ${o.quoteFile} (in Files → Bids).`, M, y, 9.5, font, GRAY);
   }
   return doc.save();
 }
@@ -334,7 +334,7 @@ export async function bidPdf(o: BidPdfInput): Promise<Uint8Array> {
     }
     y -= 2;
   }
-  text(`Write your prices in and email this back${o.replyTo ? ` to ${o.replyTo}` : ""}, or use the link in our email.`, M, y, 8.5, font, GRAY);
+  text(`Enter your prices and email this form back${o.replyTo ? ` to ${o.replyTo}` : ""}, or use the link in our email.`, M, y, 8.5, font, GRAY);
   y -= 8;
 
   const items = o.bid.lines.filter((l) => !isLadderLine(l));
@@ -383,13 +383,13 @@ export async function bidPdf(o: BidPdfInput): Promise<Uint8Array> {
     }
   }
   if (!sub) {
-    text(`${items.length} item${items.length === 1 ? "" : "s"} · quantities include waste · if you'd quote a different product, note it next to the item.`, M, y, 8.5, font, GRAY);
+    text(`${items.length} item${items.length === 1 ? "" : "s"} · quantities include waste · if quoting a different product, note it next to the item.`, M, y, 8.5, font, GRAY);
     y -= 6;
   }
 
   if (ladder.length) {
     section("Price list — other lengths");
-    text("No quantity — just your price per board, so we can order the lengths that cost least.", M, y, 8.5, font, GRAY);
+    text("No quantity needed. Enter your price per board so we can order the lowest-cost lengths.", M, y, 8.5, font, GRAY);
     y -= 18;
     const per = 3;
     const w = (W - 2 * 24) / per;
@@ -412,7 +412,7 @@ export async function bidPdf(o: BidPdfInput): Promise<Uint8Array> {
   page.drawRectangle({ x: M, y: boxTop - boxH, width: W, height: boxH, borderColor: RULE, borderWidth: 0.8 });
   text("Your quote", M + 16, boxTop - 18, 10.5, bold);
   const half = (W - 32 - 24) / 2;
-  const fields = ["Prices good through", sub ? "Start date you can make" : "Delivery charge (if any)", "Quoted by", "Date"];
+  const fields = ["Prices good through", sub ? "Earliest available start date" : "Delivery charge (if any)", "Quoted by", "Date"];
   fields.forEach((label, i) => {
     const x = M + 16 + (i % 2) * (half + 24);
     const at = boxTop - 50 - Math.floor(i / 2) * 34;

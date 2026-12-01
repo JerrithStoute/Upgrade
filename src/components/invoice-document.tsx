@@ -79,7 +79,7 @@ export function InvoiceDocument({ d, howToPay }: { d: InvoiceDoc; howToPay?: Rea
 
       {s ? (
         <section className="break-inside-avoid">
-          <SectionTitle>Where your contract stands</SectionTitle>
+          <SectionTitle>Contract summary</SectionTitle>
           <div className="overflow-hidden rounded-md border border-slate-200 text-[13.5px]">
             <Line label="Contract (with approved change orders)" value={money(s.contract)} />
             <Line label="Invoiced before this one" value={money(s.before)} />
@@ -88,7 +88,7 @@ export function InvoiceDocument({ d, howToPay }: { d: InvoiceDoc; howToPay?: Rea
               <span className="tabular-nums">{money(s.thisOne)}</span>
             </div>
             <div className="flex justify-between gap-3 border-t-[1.5px] border-slate-900 px-4 py-2 font-bold">
-              <span>{s.left < -0.005 ? "Invoiced past the contract" : "Left to invoice after this"}</span>
+              <span>{s.left < -0.005 ? "Invoiced over contract" : "Remaining after this invoice"}</span>
               <span className="tabular-nums">{money(Math.abs(s.left))}</span>
             </div>
             <div className="mx-4 mb-1 mt-3 flex h-2 overflow-hidden rounded-full bg-slate-100">
@@ -106,9 +106,9 @@ export function InvoiceDocument({ d, howToPay }: { d: InvoiceDoc; howToPay?: Rea
               </span>
               <span>
                 <b className="mr-1.5 inline-block h-2.5 w-2.5 rounded-sm bg-slate-100 align-[-1px]" />
-                Left to invoice
+                Remaining to invoice
               </span>
-              <span className="ml-auto">Paid so far {money(s.paid)}</span>
+              <span className="ml-auto">Paid to date {money(s.paid)}</span>
             </p>
           </div>
         </section>
@@ -134,7 +134,7 @@ export function HowToPay({ text, number, children }: { text: string | null; numb
     <section className="break-inside-avoid">
       {text?.trim() || children ? <SectionTitle>How to pay</SectionTitle> : null}
       {children ?? (text?.trim() ? <TermsText text={text} /> : null)}
-      <p className={cn("text-xs text-slate-500", text?.trim() || children ? "mt-2" : "mt-8")}>Please put invoice No. {number} on your payment.</p>
+      <p className={cn("text-xs text-slate-500", text?.trim() || children ? "mt-2" : "mt-8")}>Please include invoice No. {number} with your payment.</p>
     </section>
   );
 }

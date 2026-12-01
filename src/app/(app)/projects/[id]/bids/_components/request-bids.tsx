@@ -151,7 +151,7 @@ export function RequestBids({
               );
             })}
           </ul>
-          <p className="mt-1 text-xs text-slate-500">Click a cost code to untick single items. Quantities include waste.</p>
+          <p className="mt-1 text-xs text-slate-500">Click a cost code to untick individual items. Quantities include waste.</p>
         </div>
 
         {/* Who to send it to */}
@@ -186,10 +186,10 @@ export function RequestBids({
                 className="mt-0.5 h-4 w-4 rounded border-slate-300"
               />
               <span>
-                Also ask a price on every length:{" "}
+                Also request a price for every length:{" "}
                 <b>{ladderNow.map((l) => `${l.size} ${feet(l.lengths[0])}–${feet(l.lengths[l.lengths.length - 1])}`).join(", ")}</b>
                 <span className="block text-xs text-slate-500">
-                  A short price list at the end — no quantities. With real prices for every length, Cheapest packing can pick the lengths that cost least.
+                  Adds a short price list at the end, without quantities. With prices for every length, Cheapest packing can select the lowest-cost lengths.
                 </span>
               </span>
             </label>
@@ -218,9 +218,9 @@ export function RequestBids({
                   .flatMap((g) => g.items)
                   .filter((i) => picked.has(i.key))
                   .reduce((s, i) => s + i.extended, 0),
-              )} now). Each vendor gets an Excel file and a Print / PDF sheet below — send whichever they like.`
-            : "Pick what to send and who to send it to."}
-          {rebid ? " A proposal has gone out, so these are re-bids: they're for comparing and won't change the job unless you take one." : ""}
+              )} now). Each vendor has an Excel file and a Print / PDF sheet below. Send whichever they prefer.`
+            : "Select what to send and the recipients."}
+          {rebid ? "A proposal has been sent, so these are re-bids. They are for comparison and won't change the job unless you take one." : ""}
         </span>
       </div>
     </form>

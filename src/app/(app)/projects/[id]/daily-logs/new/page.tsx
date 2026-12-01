@@ -39,7 +39,7 @@ export default async function NewDailyLogPage({ params }: { params: Promise<{ id
             {crew
               ? `Crew and hours are from today's time clock on this job (${crew} ${crew === 1 ? "person" : "people"}, ${fmtHours(hours, rules.hoursFormat)} hrs so far). `
               : null}
-            Leave weather, high or low blank and it&apos;s filled in for the job&apos;s ZIP code when you save. Photos are filed under Photos too.
+            If weather, high or low is left blank, it is filled in from the job&apos;s ZIP code when you save. Photos are also filed under Photos.
           </>
         }
       />

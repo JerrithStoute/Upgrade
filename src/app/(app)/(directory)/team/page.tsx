@@ -41,7 +41,7 @@ export default async function TeamDirectoryPage({ searchParams }: { searchParams
   return (
     <div className="max-w-5xl space-y-4">
       <PageHeader title="Team" description={`${active} ${active === 1 ? "person" : "people"} on your team.`} />
-      {invited ? <p className="rounded-md bg-emerald-50 px-4 py-2 text-sm text-emerald-800">Invitation sent to {invited}. They&apos;ll choose their own password from the email.</p> : null}
+      {invited ? <p className="rounded-md bg-emerald-50 px-4 py-2 text-sm text-emerald-800">Invitation sent to {invited}. They will create a password from the email.</p> : null}
 
       <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
         <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-2.5">
@@ -122,7 +122,7 @@ export default async function TeamDirectoryPage({ searchParams }: { searchParams
                           Resend
                         </SubmitButton>
                       </form>
-                      <ConfirmForm action={cancelTeamInvite} hidden={{ id: i.id }} variant="ghost" message={`Cancel the invitation to ${i.email}? The link in their email stops working.`}>
+                      <ConfirmForm action={cancelTeamInvite} hidden={{ id: i.id }} variant="ghost" message={`Cancel the invitation to ${i.email}? The link in their email will no longer work.`}>
                         <span className="text-xs text-rose-600">Cancel</span>
                       </ConfirmForm>
                     </span>
@@ -152,7 +152,7 @@ export default async function TeamDirectoryPage({ searchParams }: { searchParams
               <SubmitButton size="sm" className={small} pendingText="Sending…">
                 Send invite
               </SubmitButton>
-              <span className="w-full text-xs text-slate-400">They get an email with a link to choose their own password (good for 7 days).</span>
+              <span className="w-full text-xs text-slate-400">They will receive an email with a link to create a password. The link expires in 7 days.</span>
             </form>
             <details className="border-t border-slate-100 px-4 py-2.5">
               <summary className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-blue-700 [&::-webkit-details-marker]:hidden">

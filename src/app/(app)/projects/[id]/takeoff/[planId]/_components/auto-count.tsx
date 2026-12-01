@@ -161,7 +161,7 @@ export function AutoCountPanel({
 
       {auto.status === "pick" ? (
         <p className="text-slate-700">
-          <strong>Drag a box around one symbol</strong> on the plan — an outlet, a light, a door tag. A loose box is fine.
+          <strong>Drag a box around one symbol</strong> on the plan, such as an outlet, a light or a door tag. The box does not need to be exact.
         </p>
       ) : null}
 
@@ -177,7 +177,7 @@ export function AutoCountPanel({
         </div>
       ) : null}
 
-      {auto.status === "error" ? <p className="text-rose-700">{auto.message ?? "The search didn't work."}</p> : null}
+      {auto.status === "error" ? <p className="text-rose-700">{auto.message ?? "The search failed. Please try again."}</p> : null}
 
       {auto.status === "done" ? (
         <div className="space-y-2.5">
@@ -192,12 +192,12 @@ export function AutoCountPanel({
               </p>
               {auto.allSheets && sheetCount > 1 ? (
                 <p className="text-xs text-slate-600">
-                  {total} on all {sheetCount} sheets — flip sheets to review them
+                  {total} on all {sheetCount} sheets. Flip through the sheets to review them.
                 </p>
               ) : null}
             </div>
           </div>
-          {plan.counted ? <p className="text-xs text-slate-500">{plan.counted} already counted on this takeoff — skipped.</p> : null}
+          {plan.counted ? <p className="text-xs text-slate-500">{plan.counted} already counted on this takeoff and skipped.</p> : null}
           <label className="block">
             <span className="flex justify-between text-[11px] font-semibold uppercase tracking-wide text-slate-500">
               <span>Match</span>
@@ -218,7 +218,7 @@ export function AutoCountPanel({
               <span>Stricter (fewer)</span>
             </span>
           </label>
-          <p className="text-xs text-slate-500">Click a dashed ring to leave it out{plan.off ? ` (${plan.off} left out)` : ""}. Check the plan — similar symbols can sneak in.</p>
+          <p className="text-xs text-slate-500">Click a dashed ring to exclude it{plan.off ? `(${plan.off} excluded)` : ""}. Check the plan, as similar symbols may be included.</p>
           {assigns ? (
             <p className={cn("text-xs", assigns.name ? "text-slate-600" : "text-amber-700")}>
               {assigns.name ? (
@@ -227,7 +227,7 @@ export function AutoCountPanel({
                 </>
               ) : (
                 <>
-                  No {assigns.noun} picked — they&apos;re added as &ldquo;?&rdquo; and you pick the {assigns.noun} on each later.
+                  No {assigns.noun} selected. They are added as “?”, and you select the {assigns.noun} on each later.
                 </>
               )}
             </p>

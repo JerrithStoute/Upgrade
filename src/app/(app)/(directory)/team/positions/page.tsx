@@ -31,7 +31,7 @@ export default async function PositionsPage({ searchParams }: { searchParams: Pr
         </Link>
         <PageHeader
           title="Positions"
-          description="What each position sees and changes. Change a position and everyone in it changes; change one person on their own page. Admins always have everything, and only admins see pay or change Settings."
+          description="Set what each position can view and change. Changes to a position apply to everyone in it; to change one person, use their own page. Admins always have full access, and only admins can see pay or change Settings."
         />
       </div>
       {saved ? (
@@ -77,7 +77,7 @@ export default async function PositionsPage({ searchParams }: { searchParams: Pr
                       Cancel
                     </Link>
                     <span className="text-xs text-slate-500">
-                      {p._count.users === 1 ? "1 person is" : `${p._count.users} people are`} in this position — they all change.
+                      {p._count.users === 1 ? "1 person is" : `${p._count.users} people are`} in this position. Changes apply to all of them.
                     </span>
                   </div>
                 </form>

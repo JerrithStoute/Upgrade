@@ -86,7 +86,7 @@ function SizeForm({ action, values }: { action: (fd: FormData) => Promise<void>;
               <input type="checkbox" name="boardFeet" defaultChecked={values?.boardFeet ?? false} className="h-4 w-4 rounded border-slate-300" />
               Board feet
             </label>
-            <span className="flex h-7 items-center gap-1.5 whitespace-nowrap text-xs text-slate-700" title="Joist and rafter takeoffs of this size use it, on every job">
+            <span className="flex h-7 items-center gap-1.5 whitespace-nowrap text-xs text-slate-700" title="Used by joist and rafter takeoffs of this size on every job">
               <label className="flex items-center gap-1.5">
                 <input type="checkbox" name="useColor" defaultChecked={!!values?.color} className="h-4 w-4 rounded border-slate-300" />
                 Color
@@ -149,8 +149,7 @@ export default async function MemberSizesPage({ searchParams }: { searchParams: 
         </div>
       ) : null}
       <p className="border-b border-slate-100 px-4 py-2 text-xs text-slate-500">
-        <strong className="font-medium text-slate-700">Sold as</strong> decides how they reach the Material List and estimate: stock pieces priced each (2x6 × 20&apos;),
-        made to order per length rounded up to even feet and priced per lf (open-web trusses), or one lineal-foot total. Prices are on the Item List under Framing Lumber.
+        <strong className="font-medium text-slate-700">Sold as</strong> determines how they reach the Material List and estimate: stock pieces priced each (2x6 × 20&apos;), made to order per length rounded up to even feet and priced per lf (open-web trusses), or one lineal-foot total. Prices are on the Item List under Framing Lumber.
       </p>
 
       {sizes.length === 0 ? (
@@ -192,7 +191,7 @@ export default async function MemberSizesPage({ searchParams }: { searchParams: 
                       <tr key={s.id} data-find={`${s.name} ${kind}`.toLowerCase()} className="border-t border-slate-100 hover:bg-slate-50">
                         <td className={cn(cell, "pl-4")}>
                           <span id={`size-${s.id}`} className="flex scroll-mt-24 items-center gap-2 font-medium text-slate-900">
-                            {s.color ? <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: s.color }} title="Its color on the plan" /> : null}
+                            {s.color ? <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: s.color }} title="Color on the plan" /> : null}
                             {s.name}
                           </span>
                         </td>

@@ -67,7 +67,7 @@ export function CarryingForm({
           </datalist>
         </label>
         <div className="space-y-1">
-          <span className="label">Worked out as</span>
+          <span className="label">Calculated as</span>
           <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-sm">
             {[
               ["INTEREST", "Loan interest"],
@@ -113,7 +113,7 @@ export function CarryingForm({
           <input name="endDate" type="date" className="input !w-40" defaultValue={values.endDate} />
         </label>
       </div>
-      {kind === "INTEREST" ? <p className="text-xs text-slate-500">Starting balance: what was owed before the draws you log — $0 if every dollar came from a draw.</p> : null}
+      {kind === "INTEREST" ? <p className="text-xs text-slate-500">Starting balance: the amount owed before the draws you log. Enter $0 if all funds came from draws.</p> : null}
       <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
         <label className="w-80 max-w-full space-y-1">
           <span className="label">Cost code (its estimate line)</span>

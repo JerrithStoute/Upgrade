@@ -38,7 +38,7 @@ export function isStale(item: { unitCost: number; priceCheckedAt: Date }, r: Rec
 /** "Price checked Mar 3, 2025 — 06-100 Framing prices are rechecked every 3 weeks." */
 export function staleNote(checkedAt: Date, r: Recheck, codeLabel: string) {
   const on = checkedAt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-  return `Price checked ${on} — ${codeLabel} prices are rechecked every ${recheckText(r)}.`;
+  return `Price checked ${on}. ${codeLabel} prices are rechecked every ${recheckText(r)}.`;
 }
 
 /** Fields that stamp an item's price as checked now, when the price is set. */

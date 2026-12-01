@@ -4,7 +4,7 @@ import { clientIp } from "./security-log";
 /** The robot check's public key for forms, or null when it isn't set up (this PC). */
 export const robotCheckKey = () => process.env.TURNSTILE_SITE_KEY || null;
 
-export const ROBOT_CHECK_FAILED = "Please finish the “I'm not a robot” check, then try again.";
+export const ROBOT_CHECK_FAILED = "Complete the “I'm not a robot” check, then try again.";
 
 /**
  * Did this form pass the Cloudflare Turnstile check (see components/robot-check.tsx)?

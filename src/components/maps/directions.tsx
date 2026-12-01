@@ -35,7 +35,7 @@ export function Directions({ to, small, className }: { to: { lat: number | null;
       target="_blank"
       rel="noopener noreferrer"
       className={cn(small ? "inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:underline" : buttonClasses("secondary", "sm"), className)}
-      title="Directions from where you are — opens your maps app"
+      title="Get directions from your location in your maps app"
     >
       <Navigation className={small ? "h-3 w-3" : "h-3.5 w-3.5"} /> Directions
     </a>

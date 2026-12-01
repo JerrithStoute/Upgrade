@@ -19,17 +19,17 @@ export default async function VendorPaperworkPage({ searchParams }: { searchPara
   return (
     <div className="space-y-6">
       <h1 className="text-xl font-semibold text-slate-900">Paperwork</h1>
-      {sent ? <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-900">Thanks — we&apos;ll look it over and mark it on file.</p> : null}
+      {sent ? <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-900">Thank you. We will review it and mark it on file.</p> : null}
       {warning ? (
         <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" /> We need: {warning}.
         </p>
       ) : asked.length ? (
         <p className="flex items-center gap-2 text-sm text-emerald-800">
-          <ShieldCheck className="h-4 w-4" /> You&apos;re up to date with us.
+          <ShieldCheck className="h-4 w-4" /> Your paperwork is up to date.
         </p>
       ) : (
-        <p className="text-sm text-slate-600">We don&apos;t need any paperwork from you right now.</p>
+        <p className="text-sm text-slate-600">No paperwork is needed from you at this time.</p>
       )}
 
       {lines.map((l) => (
@@ -48,7 +48,7 @@ export default async function VendorPaperworkPage({ searchParams }: { searchPara
                       <span className="flex-1 text-slate-500">(no file)</span>
                     )}
                     {d.expiresAt ? <span className={cn("whitespace-nowrap text-xs", d.expired ? "font-semibold text-rose-700" : "text-slate-600")}>Expires {fmtDate(d.expiresAt)}</span> : null}
-                    {d.confirmed ? null : <span className="rounded-full bg-sky-50 px-2 py-0.5 text-xs text-sky-800 ring-1 ring-sky-200">We&apos;re looking it over</span>}
+                    {d.confirmed ? null : <span className="rounded-full bg-sky-50 px-2 py-0.5 text-xs text-sky-800 ring-1 ring-sky-200">Under review</span>}
                   </li>
                 ))}
               </ul>

@@ -55,7 +55,7 @@ export function PartsEditor({ kind, initial }: { kind: UnitKind; initial: UnitPa
     if (!v) return;
     const had = p.choices.find((c) => c.toLowerCase() === v.toLowerCase());
     if (had) return setError(`${p.name} already has ${had}`);
-    if (p.choices.length >= MAX_CHOICES) return setError(`${p.name} has ${MAX_CHOICES} choices — take one off first`);
+    if (p.choices.length >= MAX_CHOICES) return setError(`${p.name} has ${MAX_CHOICES} choices. Remove one first.`);
     setError(null);
     change(p.key, { choices: [...p.choices, v], usual: p.usual || v });
     setNewChoice((x) => ({ ...x, [p.key]: "" }));
@@ -88,7 +88,7 @@ export function PartsEditor({ kind, initial }: { kind: UnitKind; initial: UnitPa
         setSaved(r.parts);
         setNote("Saved");
       } catch (e) {
-        setError(actionMessage(e, "The changes weren't saved"));
+        setError(actionMessage(e, "The changes were not saved"));
       }
     });
 
@@ -118,7 +118,7 @@ export function PartsEditor({ kind, initial }: { kind: UnitKind; initial: UnitPa
         </span>
       </header>
       <p className="border-b border-slate-100 px-4 py-2 text-xs text-slate-500">
-        Picks, never typing, so the same {noun} gets the same name and is the same Item List item on every job. Changes are for {noun}s added from now on; {noun}s already on jobs
+        Choices are selected, not typed, so the same {noun} always has the same name and is the same Item List item on every job. Changes apply to {noun}s added from now on; {noun}s already on jobs
         keep their names. Choices can also be added from a job&apos;s {noun} list on the takeoff.
       </p>
 
@@ -140,7 +140,7 @@ export function PartsEditor({ kind, initial }: { kind: UnitKind; initial: UnitPa
                 <input type="checkbox" checked disabled aria-label="Ask for Size" className="h-4 w-4 rounded border-slate-300" />
               </td>
               <td colSpan={3} className={cn(cell, "pr-4 text-xs text-slate-500")}>
-                Always asked, typed the usual way ({sizeCode})
+                Always asked, typed in ({sizeCode})
               </td>
             </tr>
             {parts.map((p) => {
@@ -174,7 +174,7 @@ export function PartsEditor({ kind, initial }: { kind: UnitKind; initial: UnitPa
                         />
                         Ticked to start
                       </label>
-                      <span className="block text-slate-500">A tick box: &ldquo;{p.name}&rdquo; is in the name when it&apos;s ticked</span>
+                      <span className="block text-slate-500">A checkbox: “{p.name}” is added to the name when checked</span>
                     </td>
                   ) : (
                     <>
@@ -203,7 +203,7 @@ export function PartsEditor({ kind, initial }: { kind: UnitKind; initial: UnitPa
                   )}
                   <td className={cn(cell, "pr-4")}>
                     {lockedAsk(p) ? (
-                      <span className="text-xs text-slate-500">{p.choices.join(", ")} · always asked, it files the door for its cost code and the bid list</span>
+                      <span className="text-xs text-slate-500">{p.choices.join(", ")} · always asked; sorts the door by cost code and bid list</span>
                     ) : p.ask && !lockedChoices(p) ? (
                       <div className="flex flex-wrap items-center gap-1">
                         {listed.map((c) => (
@@ -259,7 +259,7 @@ export function PartsEditor({ kind, initial }: { kind: UnitKind; initial: UnitPa
                         type="button"
                         className="mt-1 block text-xs text-slate-500 hover:text-rose-600"
                         onClick={() => {
-                          if (window.confirm(`Take ${p.name} off? ${Noun}s already on the Item List keep it in their name.`)) setParts((list) => list.filter((x) => x.key !== p.key));
+                          if (window.confirm(`Remove ${p.name}? ${Noun}s already on the Item List keep it in their name.`)) setParts((list) => list.filter((x) => x.key !== p.key));
                         }}
                       >
                         Remove…
@@ -312,7 +312,7 @@ export function PartsEditor({ kind, initial }: { kind: UnitKind; initial: UnitPa
               <span className="text-xs text-slate-500">
                 {kind === "window"
                   ? "for something only some windows have, like Glass: Clear, Low-E, Obscure"
-                  : "for the door that isn't normal, like Material: Wood, Metal, Fiberglass"}
+                  : "for doors that differ from the standard, like Material: Wood, Metal, Fiberglass"}
               </span>
             </>
           )}

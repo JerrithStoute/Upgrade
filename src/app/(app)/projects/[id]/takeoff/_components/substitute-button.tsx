@@ -54,7 +54,7 @@ export function SubstituteButton({ projectId, line }: { projectId: string; line:
   const submit = () => {
     setError(null);
     const p = price.trim() ? Number(price.replace(/[$,\s]/g, "")) : null;
-    if (p != null && !(Number.isFinite(p) && p >= 0)) return setError("Enter a price, or leave it blank");
+    if (p != null && !(Number.isFinite(p) && p >= 0)) return setError("Enter a price, or leave it blank.");
     const choice =
       mode === "length"
         ? { kind: "length" as const, length }
@@ -65,7 +65,7 @@ export function SubstituteButton({ projectId, line }: { projectId: string; line:
           : newName.trim()
             ? { kind: "new" as const, name: newName.trim(), unit: newUnit.trim() || line.unit }
             : null;
-    if (!choice) return setError(mode === "item" ? "Pick an item from the list" : "Name what you'll order instead");
+    if (!choice) return setError(mode === "item" ? "Select an item from the list." : "Enter the name of the substitute item.");
     start(async () => {
       const r = await substituteItem({ projectId, fromItemId: line.materialItemId, with: choice, unitCost: p });
       if (!r.ok) return setError(r.error);
@@ -87,7 +87,7 @@ export function SubstituteButton({ projectId, line }: { projectId: string; line:
         type="button"
         onClick={() => setOpen(true)}
         className="no-print ml-2 inline-flex items-center gap-1 rounded px-1 text-[11px] font-normal text-slate-400 hover:bg-blue-50 hover:text-blue-700"
-        title="Order something else instead, on this job only"
+        title="Order a substitute item for this job only"
       >
         <Replace className="h-3 w-3" /> Substitute…
       </button>
@@ -122,7 +122,7 @@ export function SubstituteButton({ projectId, line }: { projectId: string; line:
                           </option>
                         ))}
                       </select>
-                      <span className="text-xs text-slate-500">Pieces cut from {lumber.length}&apos; come from these instead — the plan, cut sheet and order all follow.</span>
+                      <span className="text-xs text-slate-500">Pieces cut from {lumber.length}&apos; come from these instead. The plan, cut sheet and order are all updated.</span>
                     </div>
                   ) : null}
                 </div>
@@ -142,7 +142,7 @@ export function SubstituteButton({ projectId, line }: { projectId: string; line:
                     />
                     <ul className="max-h-48 overflow-y-auto rounded-md border border-slate-200 text-sm">
                       {items === null ? <li className="px-2.5 py-1.5 text-slate-400">Loading…</li> : null}
-                      {items && matches.length === 0 ? <li className="px-2.5 py-1.5 text-slate-500">Nothing by that name — use “Something new”.</li> : null}
+                      {items && matches.length === 0 ? <li className="px-2.5 py-1.5 text-slate-500">No items match that name. Use “Something new”.</li> : null}
                       {matches.map((i) => (
                         <li key={i.id}>
                           <button
@@ -158,7 +158,7 @@ export function SubstituteButton({ projectId, line }: { projectId: string; line:
                     </ul>
                     {picked && itemNameKey(picked.unit) !== itemNameKey(line.unit) ? (
                       <p className="text-xs text-amber-700">
-                        It&apos;s sold by the {picked.unit}, this by the {line.unit} — the job orders the same number ({num(line.quantity)}).
+                        It&apos;s sold by the {picked.unit}, this by the {line.unit} ; the job orders the same quantity ({num(line.quantity)}).
                       </p>
                     ) : null}
                   </div>
@@ -172,7 +172,7 @@ export function SubstituteButton({ projectId, line }: { projectId: string; line:
                     <input
                       value={newName}
                       onChange={(e) => setNewName(e.target.value)}
-                      placeholder="What you'll order"
+                      placeholder="Item to order"
                       className="input !h-8 !py-0 text-sm"
                       aria-label="New item name"
                     />
@@ -191,11 +191,11 @@ export function SubstituteButton({ projectId, line }: { projectId: string; line:
                   className="input !h-8 !w-24 !py-0 text-sm"
                   aria-label="Price on this job"
                 />
-                <span className="text-xs text-slate-500">blank = its Item List price</span>
+                <span className="text-xs text-slate-500">blank = Item List price</span>
               </label>
               {error ? <p className="text-sm font-medium text-rose-700">{error}</p> : null}
               <div className="flex items-center gap-2">
-                <p className="flex-1 text-xs text-slate-500">This job only. Swap back any time.</p>
+                <p className="flex-1 text-xs text-slate-500">This job only. You can switch back at any time.</p>
                 <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
                   Cancel
                 </Button>

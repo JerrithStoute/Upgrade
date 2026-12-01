@@ -14,7 +14,7 @@ export function CopyJobForm({ builders }: { builders: Builder[] }) {
   return (
     <form action={action} className="space-y-4">
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        <Field label="The job to copy" htmlFor="job" hint="Only read — the original is never changed">
+        <Field label="The job to copy" htmlFor="job" hint="Read only. The original is never changed.">
           <select id="job" name="job" required className="input" defaultValue="">
             <option value="" disabled>
               Pick a job…
@@ -50,13 +50,13 @@ export function CopyJobForm({ builders }: { builders: Builder[] }) {
           <input type="checkbox" name="contract" defaultChecked className="mt-0.5 h-4 w-4 rounded border-slate-300" />
           <span>
             Put the copy under contract
-            <span className="block text-xs text-slate-500">Its estimate approved — the budget follows it — and the job Contracted.</span>
+            <span className="block text-xs text-slate-500">Approves its estimate (the budget follows it) and sets the job to Contracted.</span>
           </span>
         </label>
         <label className="flex items-start gap-2">
           <input type="checkbox" name="changeOrders" defaultChecked className="mt-0.5 h-4 w-4 rounded border-slate-300" />
           <span>
-            Add a few made-up change orders to the copy
+            Add sample change orders to the copy
             <span className="block text-xs text-slate-500">Two approved, one waiting on the client, one draft.</span>
           </span>
         </label>

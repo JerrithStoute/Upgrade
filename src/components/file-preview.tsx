@@ -43,7 +43,7 @@ export function FilePreview({ fileId, mimeType, name }: { fileId: string; mimeTy
       <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-6 text-sm text-slate-600">
         <FileSpreadsheet className="h-8 w-8 shrink-0 text-emerald-700" />
         <span>
-          {mimeType.includes("spreadsheet") ? "Their Excel file — its prices are already on this bid. Download it to open it in Excel." : "This kind of file can't be shown here — download it to open it."}
+          {mimeType.includes("spreadsheet") ? "The vendor's Excel file. Its prices are already on this bid. Download it to open it in Excel." : "This file type cannot be previewed. Download it to open it."}
         </span>
       </div>
     </div>
@@ -87,7 +87,7 @@ function PdfPages({ url }: { url: string }) {
           await page.render({ canvas, viewport: vp }).promise;
         }
       } catch (e) {
-        if (!cancelled) setError(pdfErrorMessage(e, "Couldn't show the PDF."));
+        if (!cancelled) setError(pdfErrorMessage(e, "The PDF could not be displayed."));
       }
     })();
     return () => {
@@ -97,9 +97,9 @@ function PdfPages({ url }: { url: string }) {
   }, [url]);
   return (
     <div>
-      {error ? <p className="rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-700">{error} You can still try Open.</p> : null}
+      {error ? <p className="rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-700">{error} Try Open instead.</p> : null}
       <div ref={box} className="min-h-40" />
-      {pages > MAX_PAGES ? <p className="text-xs text-slate-500">First {MAX_PAGES} of {pages} pages — use Open for the rest.</p> : null}
+      {pages > MAX_PAGES ? <p className="text-xs text-slate-500">First {MAX_PAGES} of {pages} pages. Use Open to view the rest.</p> : null}
     </div>
   );
 }

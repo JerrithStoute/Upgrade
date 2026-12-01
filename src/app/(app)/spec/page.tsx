@@ -41,7 +41,7 @@ export default async function SpecHomesPage() {
     <div className="space-y-6">
       <PageHeader
         title="Spec homes"
-        description="Houses you built to sell: what each one costs to hold, its break-even, and what it makes at list — today. An offer comes in? Hit Offer."
+        description="Houses built for sale: the holding cost, break-even and profit at list price for each one, as of today. When an offer comes in, click Offer."
       />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="On the market" value={onMarket.length} />
@@ -65,7 +65,7 @@ export default async function SpecHomesPage() {
       </div>
 
       {rows.length === 0 ? (
-        <EmptyState icon={Home} title="No spec houses yet" description="Mark a job as a spec house below — or tick “Spec house” when you edit a job." />
+        <EmptyState icon={Home} title="No spec houses yet" description="Mark a job as a spec house below, or select “Spec house” when editing a job." />
       ) : (
         <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
           <table className="w-full min-w-[860px] text-left text-sm">

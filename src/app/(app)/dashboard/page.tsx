@@ -92,7 +92,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       : null,
     want("schedule")
       ? db.scheduleTask.findMany({
-          where: { startDate: { gte: now, lte: addDays(now, 7) } },
+          where: { startDate: { gte: now, lte: addDays(now, 7) }, project: { scheduleOn: true } },
           include: { project: { select: { id: true, name: true } } },
           orderBy: { startDate: "asc" },
           take: 30,
@@ -160,9 +160,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     projects: () => {
       const { activeProjects, contractValues, progressMap } = cardProjects!;
       return (
-        <Panel title="Active projects" note={`${activeProjects.length} in flight`} href="/projects" link="All projects">
+        <Panel title="Active projects" note={`${activeProjects.length} in progress`} href="/projects" link="All projects">
           {activeProjects.length === 0 ? (
-            <Quiet>No active projects — they show here once contracted.</Quiet>
+            <Quiet>No active projects. Projects appear here once contracted.</Quiet>
           ) : (
             <MoreList
               items={activeProjects.map((p, i) => {
@@ -226,7 +226,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             <MoreList items={items} />
           ) : (
             <Quiet good>
-              <ShieldCheck className="h-4 w-4" /> All clear — no bills waiting, paperwork all in.
+              <ShieldCheck className="h-4 w-4" /> No bills awaiting approval, and all paperwork is complete.
             </Quiet>
           )}
         </Panel>
@@ -235,7 +235,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     attention: () => (
       <Panel title="Needs attention" note={cardAttention!.length ? `${cardAttention!.length}` : undefined}>
         {cardAttention!.length === 0 ? (
-          <Quiet good>All clear — nothing overdue or waiting on a decision.</Quiet>
+          <Quiet good>Nothing overdue or awaiting a decision.</Quiet>
         ) : (
           <MoreList
             items={cardAttention!.map((a) => (
@@ -261,7 +261,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       return (
         <Panel title="My to-dos" note={`${todos.length} open`} href="/todos" link="All to-dos">
           {todos.length === 0 ? (
-            <Quiet good>You&apos;re all caught up.</Quiet>
+            <Quiet good>No open to-dos.</Quiet>
           ) : (
             <MoreList
               items={todos.map((t) => {
@@ -364,7 +364,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       const rows = cardProfit!;
       const t = sumRows(rows);
       return (
-        <Panel title="Job profit" note={`Heading for ${money(t.projectedProfit, true)} (${pctText(t.projectedMargin)})`} href="/reports" link="Report">
+        <Panel title="Job profit" note={`Projected: ${money(t.projectedProfit, true)} (${pctText(t.projectedMargin)})`} href="/reports" link="Report">
           {rows.length === 0 ? (
             <Quiet>No active jobs.</Quiet>
           ) : (
@@ -488,7 +488,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       />
       <GettingStarted isAdmin={user.role === "ADMIN"} />
       {cards.length === 0 ? (
-        <EmptyState icon={LayoutGrid} title="Your dashboard is empty" description="Use Customize to pick the cards you want." />
+        <EmptyState icon={LayoutGrid} title="Your dashboard is empty" description="Use Customize to select the cards to show." />
       ) : (
         // Keyed by the saved layout: after Customize (or Reset) it redraws from what's saved.
         <DashboardBoard key={JSON.stringify(layout)} layout={layout} cards={nodes} titles={titles} />
@@ -551,7 +551,7 @@ async function vendorsData(now: Date) {
             const days = l.status !== "soon" ? daysOpen(l.since, now) : 0;
             return `${problemText(l, (d) => fmtDate(d, "MMM d"))}${days ? ` (${days} day${days === 1 ? "" : "s"})` : ""}`;
           }),
-          ...(p.toConfirm ? [`${p.toConfirm} they sent to look over`] : []),
+          ...(p.toConfirm ? [`${p.toConfirm} submitted for review`] : []),
         ].join(" · "),
       };
     })

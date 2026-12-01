@@ -22,9 +22,9 @@ export async function refreshTiedDeadlines(projectId: string) {
   }
 }
 
-/** The job's schedule items, for "Requested by" pickers. */
+/** The job's schedule items, for "Requested by" pickers (none when its schedule is off: plain dates only). */
 export function scheduleOptions(projectId: string) {
-  return db.scheduleTask.findMany({ where: { projectId }, orderBy: [{ startDate: "asc" }, { sortOrder: "asc" }], select: { id: true, name: true, startDate: true } });
+  return db.scheduleTask.findMany({ where: { projectId, project: { scheduleOn: true } }, orderBy: [{ startDate: "asc" }, { sortOrder: "asc" }], select: { id: true, name: true, startDate: true } });
 }
 
 /**

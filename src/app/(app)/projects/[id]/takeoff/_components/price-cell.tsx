@@ -49,7 +49,7 @@ export function PriceCell({
       <input
         inputMode="decimal"
         aria-label={`Price for ${name}`}
-        title={err ?? `Per ${unit} — saving changes it for ${where}`}
+        title={err ?? `Per ${unit}. Saving changes it for ${where}`}
         disabled={busy}
         className={cn(
           "h-7 w-24 rounded border border-transparent bg-transparent px-1.5 text-right tabular-nums hover:border-slate-300 focus:border-blue-500 focus:bg-white focus:outline-none print:hidden",

@@ -70,7 +70,7 @@ export default async function EstimatePage({ params, searchParams }: { params: P
       <EmptyState
         icon={FileText}
         title="No estimate yet"
-        description="Create an estimate to price this project — start blank or from one of your estimate templates. Line items roll up to a client-facing proposal."
+        description="Create an estimate to price this project. Start blank or from one of your estimate templates. Line items roll up to a client-facing proposal."
         action={
           <form action={createEstimate} className="flex flex-wrap items-center justify-center gap-2">
             <input type="hidden" name="projectId" value={project.id} />
@@ -198,13 +198,11 @@ export default async function EstimatePage({ params, searchParams }: { params: P
               hidden={{ projectId: project.id, id: estimate.id }}
               variant="success"
               size="xs"
-              message={`Use "${estimate.name}" as this spec house's budget? The Budget follows it.${
-                blanks
+              message={`Use "${estimate.name}" as this spec house's budget? The Budget will be based on it.${blanks
                   ? `
 
 Heads up: ${[check?.unpriced.length ? `${check.unpriced.length} takeoff item(s) have no price` : "", zeroLines.length ? `${zeroLines.length} estimate item(s) are $0` : ""].filter(Boolean).join(" and ")}.`
-                  : ""
-              }`}
+                  : ""}`}
             >
               Use as the budget
             </ConfirmForm>
@@ -221,7 +219,7 @@ Heads up: ${[check?.unpriced.length ? `${check.unpriced.length} takeoff item(s) 
                   zeroLines.length ? `${zeroLines.length} estimate item${zeroLines.length === 1 ? " is" : "s are"} $0` : "",
                 ]
                   .filter(Boolean)
-                  .join(" and ")} — they'd show at $0 on the proposal.\n\nMark sent anyway?`}
+                  .join(" and ")}. These will show as $0 on the proposal. Mark as sent anyway?`}
               >
                 Mark sent
               </ConfirmForm>
@@ -288,8 +286,7 @@ Heads up: ${[check?.unpriced.length ? `${check.unpriced.length} takeoff item(s) 
                   </SubmitButton>
                 </form>
                 <p className="text-xs text-slate-500">
-                  Same plans, a revision: every line and parameter value of v{estimate.version}. Today&apos;s prices: Item List and takeoff prices as they are now (typed
-                  prices and &ldquo;This job only&rdquo; items stay). Exactly: every price as v{estimate.version} had it.
+                  Same plans, a revision: every line and parameter value of v{estimate.version}. Today&apos;s prices: current Item List and takeoff prices (typed prices and “This job only” items are kept). Exactly: every price as in v{estimate.version} had it.
                 </p>
               </div>
               <form action={createEstimate} className="space-y-1.5 border-t border-slate-100 pt-3">
@@ -347,7 +344,7 @@ Heads up: ${[check?.unpriced.length ? `${check.unpriced.length} takeoff item(s) 
         </span>
         {locked ? (
           <span className="inline-flex items-center gap-1 font-medium text-slate-700">
-            · <Lock className="h-3 w-3" /> This estimate is locked: no automatic updates or edits until you unlock it
+            · <Lock className="h-3 w-3" /> This estimate is locked. It will not update or accept edits until you unlock it.
           </span>
         ) : null}
         {!project.isSpec && estimate.status === "DRAFT" ? (
@@ -388,7 +385,7 @@ Heads up: ${[check?.unpriced.length ? `${check.unpriced.length} takeoff item(s) 
           <input type="hidden" name="projectId" value={project.id} />
           <input type="hidden" name="id" value={estimate.id} />
           <span>
-            <b className="font-semibold">Takeoff prices kept from v{estimate.heldFrom ?? "?"}</b> — quantities still follow the takeoff; anything new takes today&apos;s price.
+            <b className="font-semibold">Takeoff prices kept from v{estimate.heldFrom ?? "?"}</b> . Quantities still follow the takeoff; new items use today&apos;s price.
           </span>
           <SubmitButton size="xs" variant="secondary">
             Use today&apos;s prices

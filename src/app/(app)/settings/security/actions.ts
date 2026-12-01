@@ -13,7 +13,7 @@ export const setRequireTwoStep = friendly(async function setRequireTwoStep(formD
   const on = boolField(formData, "on");
   if (on) {
     const me = await systemDb.user.findUniqueOrThrow({ where: { id: admin.id }, select: { totpEnabledAt: true } });
-    if (!me.totpEnabledAt) throw new Error("Turn on two-step sign-in for yourself first (Your account), then require it for the team");
+    if (!me.totpEnabledAt) throw new Error("Turn on two-step sign-in for your own account first (Your account), then require it for the team.");
   }
   const company = await db.company.findFirstOrThrow({ select: { id: true } });
   await db.company.update({ where: { id: company.id }, data: { requireTwoStep: on } });

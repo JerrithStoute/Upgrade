@@ -89,7 +89,7 @@ export default async function BidsPage({
     const v = cmp.bids.find((b) => b.id === bidId)?.vendorId;
     const text = v ? paperOf.get(v) : "";
     return text ? (
-      <Link href={`/vendors/${v}`} className="mt-0.5 block text-[11px] font-normal normal-case text-amber-700 hover:underline" title="Their paperwork — a reminder, not a stop">
+      <Link href={`/vendors/${v}`} className="mt-0.5 block text-[11px] font-normal normal-case text-amber-700 hover:underline" title="Vendor paperwork status (a reminder only; does not block sending)">
         {text}
       </Link>
     ) : null;
@@ -141,7 +141,7 @@ export default async function BidsPage({
   return (
     <div className="space-y-4">
       <p className="text-xs text-slate-500">
-        Send your Material list to vendors and your plans to subs, bring their prices back, compare, and take one per cost code.
+        Send your Material list to vendors and your plans to subs, collect their prices, compare them, and take one per cost code.
       </p>
 
       {q.error ? <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs text-rose-800">{q.error}</p> : null}
@@ -158,8 +158,7 @@ export default async function BidsPage({
             {subLines.length === 1 ? "A vendor quoted a different product" : `Vendors quoted a different product on ${subLines.length} lines`}
           </p>
           <p className="text-sm text-amber-900">
-            Their price is for what they quoted, not what you asked for. Use theirs and this job orders their product, at their price (swap back any time on the
-            Material list) — or keep yours and leave that line&apos;s price out.
+            Their price is for the product they quoted, not the one requested. Use theirs, and this job orders their product at their price (you can switch back any time on the Material list), or keep yours and exclude that line&apos;s price.
           </p>
           <ul className="mt-2 divide-y divide-amber-200/70">
             {subLines.map((l) => {
@@ -168,14 +167,14 @@ export default async function BidsPage({
                 <li key={l.id} className="flex flex-wrap items-center gap-x-4 gap-y-1.5 py-2 text-sm">
                   <span className="min-w-0 flex-1">
                     <span className="block text-slate-900">
-                      You asked for <span className="font-medium">{l.name}</span> — they quoted <span className="font-medium">{l.substitute}</span> at{" "}
+                      You asked for <span className="font-medium">{l.name}</span> . They quoted <span className="font-medium">{l.substitute}</span> at{" "}
                       <span className="font-medium">
                         {money(l.unitPrice!)}/{l.unit}
                       </span>
                     </span>
                     <span className="block text-xs text-slate-500">
                       Bid #{l.bid.number} {l.bid.vendorName} · {l.codeLabel}
-                      {length ? ` · same board at ${length}' — pieces cut from ${l.name.replace(/^.* × /, "")} come from ${length}' boards` : ""}
+                      {length ? `· same board at ${length}'; pieces cut from ${l.name.replace(/^.* × /, "")} come from ${length}' boards` : ""}
                       {l.note ? ` · “${l.note}”` : ""}
                     </span>
                   </span>
@@ -201,15 +200,13 @@ export default async function BidsPage({
       ) : null}
       {q.made && q.subs ? (
         <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs text-emerald-900">
-          Made {q.made} sub bid{q.made === "1" ? "" : "s"} — {q.made === "1" ? "its email is open" : "their emails open one after another"}: read it over and
-          click Send. Closed one by mistake? Click Email on its row below. Whatever they send back goes in Files → Bids.
+          Made {q.made} sub bid{q.made === "1" ? "" : "s"} — {q.made === "1" ? "its email is open" : "their emails open one after another"}: review it and click Send. If an email was closed by mistake, click Email on its row below. Files they send back are saved to Files → Bids.
         </p>
       ) : null}
       {q.subTaken ? <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs text-emerald-900">{q.subTaken}</p> : null}
       {q.made && !q.subs ? (
         <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs text-emerald-900">
-          Sent to {q.made} vendor{q.made === "1" ? "" : "s"} — below, download the Excel file (or Print / PDF) and email it. When the vendor sends it back,
-          their file is saved to Files → Bids.
+          Sent to {q.made} vendor{q.made === "1" ? "" : "s"} . Download the Excel file (or Print / PDF) below and email it. When the vendor sends it back, their file is saved to Files → Bids.
         </p>
       ) : null}
       {importedBid ? (
@@ -223,10 +220,10 @@ export default async function BidsPage({
         <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs text-emerald-900">
           Took {q.taken} bid{q.taken === "1" ? "" : "s"} — {q.items} price{q.items === "1" ? "" : "s"}{" "}
           {q.scope === "COMPANY" ? "into the Item List for every job" : "on this job only"}
-          .{Number(q.subbed) > 0 ? ` ${q.subbed} substitute${q.subbed === "1" ? "" : "s"} used — see Substitutions on the Material list.` : ""}
-          {Number(q.kept) > 0 ? ` ${q.kept} substitute${q.kept === "1" ? "" : "s"} turned down (kept your item's price).` : ""}
+          .{Number(q.subbed) > 0 ? `${q.subbed} substitute${q.subbed === "1" ? "" : "s"} used. See Substitutions on the Material list.` : ""}
+          {Number(q.kept) > 0 ? `${q.kept} substitute${q.kept === "1" ? "" : "s"} declined (your item's price was kept).` : ""}
           {Number(q.skipped) > 0
-            ? ` ${q.skipped} line${q.skipped === "1" ? " isn't" : "s aren't"} an Item List item — price ${q.skipped === "1" ? "it" : "them"} on the takeoff.`
+            ? `${q.skipped} line${q.skipped === "1" ? " isn't" : "s aren't"} an Item List item; price ${q.skipped === "1" ? "it" : "them"} on the takeoff.`
             : ""}
         </p>
       ) : null}
@@ -247,15 +244,15 @@ export default async function BidsPage({
 
       {rebid ? (
         <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs text-amber-900">
-          A proposal has gone out, so new bids are re-bids, for seeing if you&apos;re over or under — you get a warning when one comes back{" "}
-          {Math.round(OVER_WARNING * 100)}%+ over the bid you took. What you bid is kept in Files → Bid snapshots.
+          A proposal has been sent, so new bids are re-bids used to check whether you&apos;re over or under. You&apos;ll get a warning when one comes back{" "}
+          {Math.round(OVER_WARNING * 100)}%+ over the bid you took. Your original bid is kept in Files → Bid snapshots.
         </p>
       ) : null}
 
       <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
         <CardTop
-          title="What to send, and who to"
-          note="Each vendor gets the items you pick with quantities, as an Excel file (prices come back in by themselves) and a sheet you can print or save as PDF."
+          title="What to send and to whom"
+          note="Each vendor receives the selected items with quantities as an Excel file (returned prices are imported automatically) and as a sheet you can print or save as PDF."
         />
         <div className="px-4 py-3">
           {groups.length ? (
@@ -274,7 +271,7 @@ export default async function BidsPage({
             <EmptyState
               icon={FileSpreadsheet}
               title="Nothing to send yet"
-              description="The Material list is empty — measure takeoffs with items on them first."
+              description="The Material list is empty. Measure takeoffs with items first."
             />
           )}
         </div>
@@ -284,7 +281,7 @@ export default async function BidsPage({
         <div id="subs" className="scroll-mt-40" />
         <CardTop
           title="Send to subs"
-          note="Ask subs to bid a whole trade from the plans: they get a link to the plans and send their price (and their own quote) back on it. Or they email you their quote — add it on their row."
+          note="Request bids from subs for a whole trade from the plans. Subs receive a link to the plans and submit their price (and their own quote) through it. If a sub emails a quote instead, add it on their row."
         />
         <div className="px-4 py-3">
           <SendToSubs
@@ -304,7 +301,7 @@ export default async function BidsPage({
         <div id="bids" className="scroll-mt-40" />
         <CardTop
           title="Sent"
-          note="Email each bid to its vendor from here (the Excel file goes with it), or all of them at once. When they send it back, upload it on its row (or anywhere — the file knows which bid it is)."
+          note="Email each bid to its vendor from here (the Excel file is included), or email all of them at once. When a vendor sends it back, upload it on its row or anywhere on this page; the file identifies its bid."
           actions={
             cmp.bids.length ? (
               <>
@@ -434,7 +431,7 @@ export default async function BidsPage({
                           <ConfirmForm
                             action={deleteBid}
                             hidden={{ projectId: project.id, bidId: b.id }}
-                            message={`Delete bid #${b.number} (${b.vendorName})? A file they sent back stays in Files → Bids; prices you already took from it stay.`}
+                            message={`Delete bid #${b.number} (${b.vendorName})? Any returned file stays in Files → Bids, and prices already taken from it are kept.`}
                             variant="ghost"
                             size="xs"
                           >
@@ -455,11 +452,11 @@ export default async function BidsPage({
         <div id="compare" className="scroll-mt-40" />
         <CardTop
           title="Compare and take"
-          note="Each bid's total for a cost code at today's quantities. Pick the one to use for each cost code, choose where its prices go, and take them."
+          note="Each bid's total for a cost code at current quantities. Select a bid for each cost code, choose where its prices go, and take them."
         />
         {cmp.columns.length === 0 ? (
           <div className="px-4 py-3">
-            <p className="text-sm text-slate-500">Bids show up here once they&apos;re back.</p>
+            <p className="text-sm text-slate-500">Bids appear here once returned.</p>
           </div>
         ) : (
           <form action={takeBids}>
@@ -570,7 +567,7 @@ export default async function BidsPage({
                 Take the picked bids
               </SubmitButton>
               <span className="text-xs text-slate-500">
-                “This job only” keeps them on this job (pinned). “Item List” updates the company prices and the item&apos;s vendor — every job follows.{" "}
+                “This job only” keeps them on this job (pinned). “Item List” updates the company prices and the item&apos;s vendor for every job.{" "}
                 Green = lowest complete bid. The estimate updates the next time it&apos;s opened.
               </span>
             </div>
@@ -583,11 +580,11 @@ export default async function BidsPage({
           <div id="subcompare" className="scroll-mt-40" />
           <CardTop
             title="Compare subs"
-            note="Each sub's price for each trade. Pick one per trade and take it — and put its price in the budget if you want."
+            note="Each sub's price for each trade. Select one per trade and take it. Optionally, add its price to the budget."
           />
           {subCmp.columns.length === 0 ? (
             <div className="px-4 py-3">
-              <p className="text-sm text-slate-500">Subs&apos; bids show up here once they&apos;re back.</p>
+              <p className="text-sm text-slate-500">Subs&apos; bids appear here once returned.</p>
             </div>
           ) : (
             <form action={takeSubBids}>
@@ -672,8 +669,7 @@ export default async function BidsPage({
                 Take the picked bids
               </SubmitButton>
                 <span className="text-xs text-slate-500">
-                  The budget: the price goes on that cost code&apos;s line in the draft estimate (one line — the takeoff stops changing it). A sent or approved
-                  estimate isn&apos;t changed. Green = lowest. Taking a bid closes its online page; Purchasing can make the PO from it.
+                  The budget: the price goes on that cost code&apos;s line in the draft estimate (as one line; the takeoff no longer changes it). A sent or approved estimate is not changed. Green = lowest. Taking a bid closes its online page; Purchasing can create the PO from it.
                 </span>
               </div>
             </form>

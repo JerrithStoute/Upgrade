@@ -54,7 +54,7 @@ export async function POST(req: Request) {
   try {
     fd = await req.formData();
   } catch {
-    return NextResponse.json({ error: "Upload was interrupted or is too large" }, { status: 400 });
+    return NextResponse.json({ error: "The upload was interrupted or the file is too large." }, { status: 400 });
   }
   const projectId = fd.get("projectId");
   const file = fd.get("file");

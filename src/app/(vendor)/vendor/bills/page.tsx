@@ -7,7 +7,7 @@ import { Badge, Card, CardBody, CardHeader, SubmitButton, Table, THead, TBody, T
 import { uploadVendorBill } from "../actions";
 
 /** What a sub / vendor sees of their bills: sent, approved, paid — and a form to send one. */
-const SHOWN: Record<string, string> = { PENDING: "Received", APPROVED: "Approved — payment coming", PAID: "Paid", REJECTED: "Returned — call us" };
+const SHOWN: Record<string, string> = { PENDING: "Received", APPROVED: "Approved, payment pending", PAID: "Paid", REJECTED: "Returned. Please call us." };
 
 export default async function VendorBillsPage({ searchParams }: { searchParams: Promise<{ po?: string; sent?: string }> }) {
   const user = await requireVendor();
@@ -31,15 +31,15 @@ export default async function VendorBillsPage({ searchParams }: { searchParams: 
       <h1 className="text-xl font-semibold text-slate-900">Bills</h1>
       {sent ? (
         <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-900">
-          Got it — your bill is in. You&apos;ll see it change here when it&apos;s approved and paid.
+          Your bill has been received. Its status will update here when it is approved and paid.
         </p>
       ) : null}
 
       <Card>
-        <CardHeader title="Send a bill" description="Bill against a PO we sent you. Attach your invoice (PDF or a photo)." />
+        <CardHeader title="Send a bill" description="Bill against a PO you received from us. Attach your invoice (PDF or photo)." />
         <CardBody>
           {pos.length === 0 ? (
-            <p className="text-sm text-slate-500">You don&apos;t have an open PO with us right now. Call us if you need to bill for something.</p>
+            <p className="text-sm text-slate-500">You have no open POs with us. Call us if you need to bill for other work.</p>
           ) : (
             <form action={uploadVendorBill} className="grid grid-cols-1 gap-3 md:grid-cols-4">
               <label className="space-y-1 md:col-span-2">

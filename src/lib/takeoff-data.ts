@@ -527,9 +527,9 @@ const madeByTakeoff = (description: string) => description.startsWith("From take
  */
 export async function syncTakeoffToEstimate(projectId: string, estimateId: string, opts: { quiet?: boolean } = {}) {
   const est = await db.estimate.findFirst({ where: { id: estimateId, projectId }, include: { items: true, specs: true } });
-  if (!est) throw new Error("Pick an estimate");
+  if (!est) throw new Error("Select an estimate");
   if (est.status !== "DRAFT") throw new Error("Only draft estimates can be updated");
-  if (est.lockedAt) throw new Error("This estimate is locked — unlock it to update it from the takeoff");
+  if (est.lockedAt) throw new Error("This estimate is locked. Unlock it to update it from the takeoff.");
 
   const [conditions, codes, filing] = await Promise.all([
     // A draft copied "exactly" keeps the takeoff prices of the version it came from.
@@ -750,9 +750,9 @@ function parseBase(json: string | null | undefined): EstimateRows | null {
 export async function lockAfterAutoChanges(projectId: string, estimateId: string, keep: boolean) {
   const est = await db.estimate.findFirst({ where: { id: estimateId, projectId }, include: { items: { select: { id: true } }, specs: { select: { id: true } } } });
   if (!est) throw new Error("Estimate not found");
-  if (est.status !== "DRAFT") throw new Error("Only a draft estimate changes by itself");
+  if (est.status !== "DRAFT") throw new Error("Only draft estimates update automatically");
   const base = keep ? null : parseBase(est.autoBase);
-  if (!keep && !base) throw new Error("There's no saved copy to put back — these changes came in before this option existed.");
+  if (!keep && !base) throw new Error("No saved copy is available to restore. These changes were made before this option existed.");
 
   await db.$transaction(
     async (tx) => {

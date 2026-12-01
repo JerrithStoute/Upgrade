@@ -13,10 +13,10 @@ import { parseCoDefaults } from "@/lib/change-orders";
 export const saveBilling = friendly(async function saveBilling(fd: FormData) {
   const admin = await requireAdmin();
   const company = await db.company.findFirst({ select: { id: true, changeOrderDefaults: true } });
-  if (!company) throw new Error("Set up your company first");
+  if (!company) throw new Error("Set up your company first.");
   const next = str(fd, "invoiceNextNumber");
   const n = next ? Math.round(Number(next)) : null;
-  if (n !== null && !(Number.isInteger(n) && n > 0)) throw new Error("The next invoice number is a whole number above 0");
+  if (n !== null && !(Number.isInteger(n) && n > 0)) throw new Error("The next invoice number must be a whole number greater than 0.");
   const invoiceDrawCodeId = await pickedCode(fd, "invoiceDrawCodeId", admin.id);
   const invoiceCoCodeId = await pickedCode(fd, "invoiceCoCodeId", admin.id);
   await db.company.update({
@@ -45,7 +45,7 @@ async function pickedCode(fd: FormData, name: string, userId: string) {
   const v = str(fd, name);
   if (v === "__new") {
     const codeName = str(fd, `${name}NewName`);
-    if (!codeName) throw new Error("Name the new cost code");
+    if (!codeName) throw new Error("Enter a name for the new cost code.");
     const code = str(fd, `${name}NewCode`) || null;
     // Typed one you already have: that one.
     const have = await db.costCode.findFirst({ where: code ? { code } : { name: { equals: codeName, mode: "insensitive" } }, select: { id: true } });

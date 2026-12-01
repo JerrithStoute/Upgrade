@@ -37,7 +37,7 @@ export function ResetForm({ token }: { token: string }) {
           New password
         </label>
         <input id="password" name="password" type="password" required minLength={10} className="input" autoComplete="new-password" />
-        <p className="mt-1 text-xs text-slate-500">At least 10 characters — a short sentence works well.</p>
+        <p className="mt-1 text-xs text-slate-500">At least 10 characters. A short sentence works well.</p>
       </div>
       <div>
         <label className="label" htmlFor="confirm">
@@ -86,7 +86,7 @@ export function InviteForm({ token, email, name, builder }: { token: string; ema
           Choose a password
         </label>
         <PasswordInput id="password" name="password" minLength={10} />
-        <p className="mt-1 text-xs text-slate-500">At least 10 characters — a short sentence works well.</p>
+        <p className="mt-1 text-xs text-slate-500">At least 10 characters. A short sentence works well.</p>
       </div>
       <div>
         <label className="label" htmlFor="confirm">

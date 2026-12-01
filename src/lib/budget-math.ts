@@ -13,12 +13,12 @@ export function projectedCost(l: { budget: number; committed: number | null; spe
 
 /** Why projected is what it is, in a sentence (the Projected panel). */
 export function projectedWhy(l: { budget: number; committed: number | null; spent: number; done: boolean; unsorted?: boolean }, money: (n: number) => string) {
-  if (l.unsorted && !l.budget && l.committed == null) return "These costs have no cost code yet, so they count as over budget until you sort them.";
-  if (l.done) return `This line is checked Done, so projected is exactly what's been spent: ${money(l.spent)}. A bill that comes in later still lands here, and projected goes up with it. Nothing to uncheck.`;
+  if (l.unsorted && !l.budget && l.committed == null) return "These costs have no cost code yet. They count as over budget until a cost code is assigned.";
+  if (l.done) return `This line is marked Done, so projected equals the amount spent: ${money(l.spent)}. Bills received later are still added here and increase the projected amount.`;
   const plan = l.committed ?? l.budget;
-  if (l.spent > plan) return `Spending (${money(l.spent)}) has passed the ${l.committed != null ? "bid" : "budget"}, so projected is what's been spent.`;
-  if (l.committed != null) return `You've committed ${money(l.committed)} (a bid you took or a PO), so projected uses that. Spent so far: ${money(l.spent)}.`;
-  return `No bid or PO yet, so projected is the budget, ${money(l.budget)}, until spending passes it or you check Done.`;
+  if (l.spent > plan) return `Spending (${money(l.spent)}) has exceeded the ${l.committed != null ? "bid" : "budget"}, so projected equals the amount spent.`;
+  if (l.committed != null) return `Committed: ${money(l.committed)} (an accepted bid or a PO). Projected uses this amount. Spent to date: ${money(l.spent)}.`;
+  return `No bid or PO yet. Projected equals the budget (${money(l.budget)}) until spending exceeds it or the line is marked Done.`;
 }
 
 export type BudgetTotals = { budget: number; committed: number; spent: number; projected: number; price: number; invoiced: number; done: number; lines: number };

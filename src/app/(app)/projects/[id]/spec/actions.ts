@@ -23,7 +23,7 @@ const num = (fd: FormData, k: string, fallback = 0) => {
   const v = str(fd, k).replace(/[$,%\s]/g, "");
   if (v === "") return fallback;
   const n = Number(v);
-  if (!Number.isFinite(n)) throw new Error(`"${str(fd, k)}" isn't a number`);
+  if (!Number.isFinite(n)) throw new Error(`"${str(fd, k)}" is not a valid number.`);
   return n;
 };
 const numOrNull = (fd: FormData, k: string) => (str(fd, k).trim() === "" ? null : num(fd, k));
@@ -44,8 +44,8 @@ export const saveListing = friendly(async function saveListing(fd: FormData) {
   await requireEdit("budget");
   const project = await getProject(str(fd, "projectId"));
   const lines = parseLines(str(fd, "closingLines"));
-  if (!lines) throw new Error("Check the closing cost lines");
-  for (const l of lines) if (l.kind === "PCT" && (l.value < 0 || l.value > 10)) throw new Error(`${l.name}: a percentage between 0 and 10`);
+  if (!lines) throw new Error("Check the closing cost lines.");
+  for (const l of lines) if (l.kind === "PCT" && (l.value < 0 || l.value > 10)) throw new Error(`${l.name}: enter a percentage between 0 and 10.`);
   const data = {
     listPrice: numOrNull(fd, "listPrice"),
     listedAt: parseDateInput(fd.get("listedAt")),
@@ -58,7 +58,7 @@ export const saveListing = friendly(async function saveListing(fd: FormData) {
     hoaPaidThrough: parseDateInput(fd.get("hoaPaidThrough")),
     notes: strOrNull(fd, "notes"),
   };
-  for (const k of ["listPct", "buyerPct"] as const) if (data[k] < 0 || data[k] > 10) throw new Error("Commissions should be between 0 and 10 percent");
+  for (const k of ["listPct", "buyerPct"] as const) if (data[k] < 0 || data[k] > 10) throw new Error("Commissions must be between 0 and 10 percent.");
   await db.specSale.upsert({ where: { projectId: project.id }, update: data, create: { projectId: project.id, ...data } });
   if (str(fd, "makeDefault") === "on") {
     const c = await db.company.findFirst({ select: { id: true } });
@@ -74,18 +74,18 @@ export const saveListing = friendly(async function saveListing(fd: FormData) {
 
 function carryingFields(fd: FormData) {
   const name = str(fd, "name");
-  if (!name) throw new Error("Name the carrying cost (e.g. Construction loan interest)");
+  if (!name) throw new Error("Enter a name for the carrying cost (e.g. Construction loan interest).");
   const kind = str(fd, "kind") === "INTEREST" ? "INTEREST" : "AMOUNT";
   const startDate = parseDateInput(fd.get("startDate"));
-  if (!startDate) throw new Error("When does it start?");
+  if (!startDate) throw new Error("Enter a start date.");
   const endDate = parseDateInput(fd.get("endDate"));
-  if (endDate && endDate < startDate) throw new Error("It can't end before it starts");
+  if (endDate && endDate < startDate) throw new Error("The end date can't be before the start date.");
   const frequency = ["MONTHLY", "YEARLY", "ONCE"].includes(str(fd, "frequency")) ? str(fd, "frequency") : "MONTHLY";
   const loanBalance = kind === "INTEREST" ? num(fd, "loanBalance") : null;
   const ratePct = kind === "INTEREST" ? num(fd, "ratePct") : null;
   // A starting balance of $0 is fine — the money comes from the draws you log.
-  if (kind === "INTEREST" && !(ratePct && ratePct > 0)) throw new Error("Interest needs the loan's rate (e.g. 8.5)");
-  if (kind === "INTEREST" && (loanBalance ?? 0) < 0) throw new Error("The starting balance can't be below zero");
+  if (kind === "INTEREST" && !(ratePct && ratePct > 0)) throw new Error("Interest requires the loan's rate (e.g. 8.5).");
+  if (kind === "INTEREST" && (loanBalance ?? 0) < 0) throw new Error("The starting balance can't be less than zero.");
   return {
     name: name.slice(0, 120),
     kind,
@@ -115,7 +115,7 @@ export const updateCarrying = friendly(async function updateCarrying(fd: FormDat
   await requireEdit("budget");
   const project = await getProject(str(fd, "projectId"));
   const c = await db.carryingCost.findFirst({ where: { id: str(fd, "id"), projectId: project.id } });
-  if (!c) throw new Error("Carrying cost not found");
+  if (!c) throw new Error("Carrying cost not found.");
   const data = carryingFields(fd);
   await db.carryingCost.update({ where: { id: c.id }, data });
   // Its charges move to the new cost code, if that changed.
@@ -142,9 +142,9 @@ export async function saveOffer(
   o: { buyer: string; price: number; closingDate: string; concessions: number; buyerPct: number; repairs: number; profit: number; note: string },
 ): Promise<Result> {
   const user = await requireEdit("budget");
-  if (!(o.price > 0)) return { ok: false, error: "Type the offer price" };
+  if (!(o.price > 0)) return { ok: false, error: "Enter the offer price." };
   const closing = parseDateInput(o.closingDate);
-  if (!closing) return { ok: false, error: "When would it close?" };
+  if (!closing) return { ok: false, error: "Enter a closing date." };
   await db.specOffer.create({
     data: {
       projectId,
@@ -185,9 +185,9 @@ export const markSold = friendly(async function markSold(fd: FormData) {
   const user = await requireEdit("budget");
   const project = await getProject(str(fd, "projectId"));
   const spec = await db.specSale.findUnique({ where: { projectId: project.id } });
-  if (!spec) throw new Error("Fill in the listing first");
+  if (!spec) throw new Error("Complete the listing first.");
   const price = num(fd, "soldPrice");
-  if (!(price > 0)) throw new Error("What did it sell for?");
+  if (!(price > 0)) throw new Error("Enter the sale price.");
   const soldAt = parseDateInput(fd.get("soldAt")) ?? new Date();
   const defaults = await specDefaults();
   const sheet: Sheet = {
@@ -246,28 +246,28 @@ export const addLoanEntry = friendly(async function addLoanEntry(fd: FormData) {
   await requireEdit("budget");
   const project = await getProject(str(fd, "projectId"));
   const cost = await db.carryingCost.findFirst({ where: { id: str(fd, "carryingCostId"), projectId: project.id, kind: "INTEREST" } });
-  if (!cost) throw new Error("Loan not found");
+  if (!cost) throw new Error("Loan not found.");
   const kind = str(fd, "kind");
-  if (!["DRAW", "PAYDOWN", "RATE", "ACTUAL"].includes(kind)) throw new Error("Pick what it is");
+  if (!["DRAW", "PAYDOWN", "RATE", "ACTUAL"].includes(kind)) throw new Error("Select a type.");
   const note = strOrNull(fd, "note")?.slice(0, 200) ?? null;
   if (kind === "ACTUAL") {
     const month = str(fd, "month");
-    if (!/^\d{4}-\d{2}$/.test(month)) throw new Error("Which month is the bank's interest for?");
+    if (!/^\d{4}-\d{2}$/.test(month)) throw new Error("Select the month for the bank's interest.");
     const amount = num(fd, "amount");
-    if (!(amount >= 0)) throw new Error("Type the bank's interest for the month");
+    if (!(amount >= 0)) throw new Error("Enter the bank's interest for the month.");
     await db.loanEntry.deleteMany({ where: { carryingCostId: cost.id, kind: "ACTUAL", month } });
     await db.loanEntry.create({ data: { carryingCostId: cost.id, kind, month, amount, date: new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1, 1), note } });
   } else {
     const date = parseDateInput(fd.get("date"));
     if (!date) throw new Error("When?");
-    if (dayNo(date) < dayNo(cost.startDate)) throw new Error("That's before the loan's interest starts — change its From date first");
+    if (dayNo(date) < dayNo(cost.startDate)) throw new Error("This date is before the loan's interest starts. Change the loan's From date first.");
     if (kind === "RATE") {
       const ratePct = num(fd, "ratePct");
-      if (!(ratePct > 0 && ratePct < 40)) throw new Error("Type the new rate, e.g. 8.75");
+      if (!(ratePct > 0 && ratePct < 40)) throw new Error("Enter the new rate (e.g. 8.75).");
       await db.loanEntry.create({ data: { carryingCostId: cost.id, kind, date, ratePct, note } });
     } else {
       const amount = num(fd, "amount");
-      if (!(amount > 0)) throw new Error(kind === "DRAW" ? "How much was drawn?" : "How much was paid down?");
+      if (!(amount > 0)) throw new Error(kind === "DRAW" ? "Enter the amount drawn." : "Enter the amount paid down.");
       await db.loanEntry.create({ data: { carryingCostId: cost.id, kind, date, amount, note } });
     }
   }
@@ -281,7 +281,7 @@ export const deleteLoanEntry = friendly(async function deleteLoanEntry(fd: FormD
   await requireEdit("budget");
   const project = await getProject(str(fd, "projectId"));
   const e = await db.loanEntry.findFirst({ where: { id: str(fd, "id"), carryingCost: { projectId: project.id } } });
-  if (!e) throw new Error("Already gone");
+  if (!e) throw new Error("This entry has already been removed.");
   await db.loanEntry.delete({ where: { id: e.id } });
   revalidate(project.id);
   redirect(`${page(project.id)}#loan-${e.carryingCostId}`);

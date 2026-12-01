@@ -13,7 +13,7 @@ import { str } from "@/lib/utils";
 export async function saveDefaultMarkupTable(raw: unknown): Promise<{ ok: true } | { ok: false; error: string }> {
   const admin = await requireAdmin();
   const parsed = markupTableSchema.safeParse(raw);
-  if (!parsed.success) return { ok: false, error: "Check the table's rows" };
+  if (!parsed.success) return { ok: false, error: "Check the rows in the table." };
   await db.company.updateMany({ data: { markupTable: JSON.stringify(parsed.data) } });
   await logActivity({ userId: admin.id, type: "company.updated", description: "Changed the default Markup, margin & tax table" });
   revalidatePath("/settings/markup");

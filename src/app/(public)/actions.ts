@@ -19,7 +19,7 @@ import { addSampleJob } from "@/lib/sample-job";
 import { logActivity } from "@/lib/activity";
 import { termsAcceptance } from "@/lib/terms";
 
-const TERMS_NEEDED = "Check the box to agree to the Terms of Service and Privacy Policy";
+const TERMS_NEEDED = "Select the check box to agree to the Terms of Service and Privacy Policy.";
 
 export type FormState = { error?: string; ok?: string; email?: string } | undefined;
 
@@ -59,7 +59,7 @@ export async function signUp(_prev: FormState, fd: FormData): Promise<FormState>
   if (!(await passedRobotCheck(fd))) return { error: ROBOT_CHECK_FAILED };
   // Invite-only for now: the link's invitation, for this very email.
   const invite = await readBuilderInvite(field(fd, "invite"));
-  if (!invite) return { error: "Sign-up is by invitation for now — this link isn't valid or has expired. Ask for a new one." };
+  if (!invite) return { error: "Sign-up is currently by invitation only. This link is invalid or has expired. Request a new one." };
   const companyName = field(fd, "companyName").slice(0, 120);
   const name = field(fd, "name").slice(0, 120);
   const email = field(fd, "email").toLowerCase();
@@ -67,15 +67,15 @@ export async function signUp(_prev: FormState, fd: FormData): Promise<FormState>
   const starter = fd.get("starter") === "standard";
   const starterLumber = fd.get("starterLumber") === "on";
   const sampleJob = fd.get("sampleJob") === "on";
-  if (!companyName || !name) return { error: "Fill in your company name and your name" };
+  if (!companyName || !name) return { error: "Enter your company name and your name." };
   if (fd.get("terms") !== "on") return { error: TERMS_NEEDED };
-  if (!emailOk(email)) return { error: "That email doesn't look right" };
-  if (email !== invite.email) return { error: `This invitation is for ${invite.email} — sign up with that email` };
+  if (!emailOk(email)) return { error: "Enter a valid email address." };
+  if (email !== invite.email) return { error: `This invitation is for ${invite.email}. Sign up with that email address.` };
   const problem = passwordProblem(password, email);
   if (problem) return { error: problem };
-  if (await tooMany(`signup:ip:${await clientIp()}`, 5, HOUR)) return { error: "Too many sign-ups from here — try again in an hour" };
+  if (await tooMany(`signup:ip:${await clientIp()}`, 5, HOUR)) return { error: "Too many sign-ups from this location. Try again in an hour." };
   if (await systemDb.user.findUnique({ where: { email }, select: { id: true } }))
-    return { error: "There's already an account with that email — sign in, or use “Forgot password?”" };
+    return { error: "An account with this email already exists. Sign in, or use “Forgot password?”" };
 
   // A new company starts with no automatic emails: each is its choice (notify-rules.ts).
   const company = await systemDb.company.create({ data: { name: companyName, notifyRules: "{}" } });
@@ -97,13 +97,13 @@ export async function signUp(_prev: FormState, fd: FormData): Promise<FormState>
 /** "Send the confirmation email again" (from sign-in or the sign-up page). */
 export async function resendConfirmation(_prev: FormState, fd: FormData): Promise<FormState> {
   const email = field(fd, "email").toLowerCase();
-  if ((await tooMany(`verify:${email}`, 3, HOUR)) || (await tooMany(`verify:ip:${await clientIp()}`, 10, HOUR))) return { error: "We've sent it a few times already — check your spam folder, or try again in an hour" };
+  if ((await tooMany(`verify:${email}`, 3, HOUR)) || (await tooMany(`verify:ip:${await clientIp()}`, 10, HOUR))) return { error: "The link has already been sent several times. Check your spam folder, or try again in an hour." };
   const user = emailOk(email) ? await systemDb.user.findUnique({ where: { email } }) : null;
   if (user && user.active && !user.emailVerifiedAt) {
     const company = await systemDb.company.findUnique({ where: { id: user.companyId }, select: { name: true } });
     await sendVerifyEmail(user, company?.name ?? "your company");
   }
-  return { ok: `If ${email} is waiting to be confirmed, a new link is on its way.`, email };
+  return { ok: `If ${email} is awaiting confirmation, a new link has been sent.`, email };
 }
 
 /** The confirm button on the link from the email (a button, so email scanners can't use the link up). */
@@ -119,9 +119,9 @@ export async function confirmEmail(_prev: FormState, fd: FormData): Promise<Form
 export async function forgotPassword(_prev: FormState, fd: FormData): Promise<FormState> {
   if (!(await passedRobotCheck(fd))) return { error: ROBOT_CHECK_FAILED };
   const email = field(fd, "email").toLowerCase();
-  if (!emailOk(email)) return { error: "That email doesn't look right" };
+  if (!emailOk(email)) return { error: "Enter a valid email address." };
   // The same answer whether or not there's an account, so this can't be used to find out who has one.
-  const answer: FormState = { ok: `If ${email} has an account, a link to reset the password is on its way. It works for 1 hour.` };
+  const answer: FormState = { ok: `If ${email} has an account, a password reset link has been sent. The link expires in 1 hour.` };
   if ((await tooMany(`reset:${email}`, 3, HOUR)) || (await tooMany(`reset:ip:${await clientIp()}`, 10, HOUR))) return answer;
   const user = await systemDb.user.findUnique({ where: { email } });
   if (user && user.active && ["ADMIN", "STAFF", "CLIENT", "VENDOR"].includes(user.role)) await sendResetEmail(user);
@@ -130,7 +130,7 @@ export async function forgotPassword(_prev: FormState, fd: FormData): Promise<Fo
 
 export async function resetPassword(_prev: FormState, fd: FormData): Promise<FormState> {
   const password = String(fd.get("password") ?? "");
-  if (password !== String(fd.get("confirm") ?? "")) return { error: "The two passwords don't match" };
+  if (password !== String(fd.get("confirm") ?? "")) return { error: "The passwords do not match." };
   const token = field(fd, "token");
   const row = await systemDb.authToken.findUnique({ where: { tokenHash: hashToken(token) }, include: { user: { select: { email: true } } } });
   const problem = passwordProblem(password, row?.user.email);
@@ -155,25 +155,25 @@ export async function acceptInvite(_prev: FormState, fd: FormData): Promise<Form
   const name = field(fd, "name").slice(0, 120);
   const password = String(fd.get("password") ?? "");
   const invite = token ? await systemDb.invite.findUnique({ where: { tokenHash: hashToken(token) } }) : null;
-  if (!invite || invite.acceptedAt || invite.expiresAt < new Date()) return { error: "That invitation isn't valid any more — ask for a new one" };
-  if (!name) return { error: "Put in your name" };
+  if (!invite || invite.acceptedAt || invite.expiresAt < new Date()) return { error: "This invitation is no longer valid. Request a new one." };
+  if (!name) return { error: "Enter your name." };
   if (fd.get("terms") !== "on") return { error: TERMS_NEEDED };
-  if (password !== String(fd.get("confirm") ?? "")) return { error: "The two passwords don't match — type them again" };
+  if (password !== String(fd.get("confirm") ?? "")) return { error: "The passwords do not match. Enter them again." };
   const problem = passwordProblem(password, invite.email);
   if (problem) return { error: problem };
   if (await systemDb.user.findUnique({ where: { email: invite.email }, select: { id: true } }))
-    return { error: `There's already an account for ${invite.email} — sign in with it, or ask for an invitation to a different email` };
+    return { error: `An account for ${invite.email} already exists. Sign in with it, or request an invitation to a different email address.` };
 
   const userId = await runAsCompany(invite.companyId, async () => {
     // Used once, even if the button's pressed twice.
     const { count } = await db.invite.updateMany({ where: { id: invite.id, acceptedAt: null }, data: { acceptedAt: new Date() } });
-    if (!count) throw new Error("That invitation has already been used");
+    if (!count) throw new Error("This invitation has already been used.");
     const perms = invite.permissions ? (JSON.parse(invite.permissions) as Record<string, unknown>) : {};
     const role = invite.kind === "CLIENT" ? "CLIENT" : invite.kind === "VENDOR" ? "VENDOR" : invite.role === "ADMIN" ? "ADMIN" : "STAFF";
     if (invite.kind === "CLIENT" && (!invite.clientId || !(await db.client.findFirst({ where: { id: invite.clientId, userId: null }, select: { id: true } }))))
-      throw new Error("That client already has a portal login");
+      throw new Error("This client already has a portal login.");
     if (invite.kind === "VENDOR" && (!invite.vendorId || !(await db.vendor.findFirst({ where: { id: invite.vendorId }, select: { id: true } }))))
-      throw new Error("That vendor isn't there any more");
+      throw new Error("This vendor no longer exists.");
     const user = await db.user.create({
       data: {
         email: invite.email,

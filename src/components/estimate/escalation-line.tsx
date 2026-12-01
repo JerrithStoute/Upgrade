@@ -39,9 +39,9 @@ export function EscalationLine({
         </b>
         {up || down ? ` (${up ? "+" : "−"}${money(Math.abs(e.change))}: ${money(e.then)} → ${money(e.now)})` : ""}
         {e.past
-          ? ` — past your ${trigger} escalation trigger: the whole increase, ${money(e.change)}, can be charged.`
+          ? `, past your ${trigger} escalation trigger. The full increase, ${money(e.change)}, can be charged.`
           : up
-            ? ` — under your ${trigger} escalation trigger.`
+            ? `, under your ${trigger} escalation trigger.`
             : ""}
       </span>
       <span className="text-[11px] opacity-80">Bid quantities, today&apos;s prices, materials only.</span>

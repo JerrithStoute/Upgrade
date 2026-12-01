@@ -31,10 +31,10 @@ function load(): Promise<Turnstile> {
     const s = document.createElement("script");
     s.src = SRC;
     s.async = true;
-    s.onload = () => (window.turnstile ? resolve(window.turnstile) : reject(new Error("Turnstile didn't load")));
+    s.onload = () => (window.turnstile ? resolve(window.turnstile) : reject(new Error("The security check (Turnstile) could not load.")));
     s.onerror = () => {
       loading = null;
-      reject(new Error("Turnstile didn't load"));
+      reject(new Error("The security check (Turnstile) could not load."));
     };
     document.head.appendChild(s);
   });

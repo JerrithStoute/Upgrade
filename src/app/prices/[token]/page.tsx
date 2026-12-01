@@ -21,7 +21,7 @@ export default async function BidPricesPage({ params }: { params: Promise<{ toke
       <Shell>
         <h1 className="text-lg font-semibold text-slate-900">This link doesn&apos;t work any more</h1>
         <p className="mt-2 text-sm text-slate-600">
-          Price links work for {BID_LINK_DAYS} days. Reply to the email you got instead — or fill in the attached Excel file or PDF and send it back.
+          Price links work for {BID_LINK_DAYS} days. You can also reply to the original email, or fill in the attached Excel file or PDF and send it back.
         </p>
       </Shell>
     );
@@ -54,7 +54,7 @@ export default async function BidPricesPage({ params }: { params: Promise<{ toke
       </p>
       {bid.notes ? <p className="mt-1 text-xs text-slate-800">Note: {bid.notes}</p> : null}
       <p className="mt-1.5 flex flex-wrap gap-x-3 text-xs">
-        <span className="text-slate-500">Rather use your own sheet?</span>
+        <span className="text-slate-500">Prefer to use your own sheet</span>
         <a href={`/prices/${token}/file?kind=xlsx`} className="font-medium text-blue-700 hover:underline">
           Download the Excel file
         </a>
@@ -64,12 +64,12 @@ export default async function BidPricesPage({ params }: { params: Promise<{ toke
       </p>
       {closed ? (
         <p className="mt-5 rounded-md bg-slate-100 px-4 py-3 text-sm text-slate-700">
-          This bid has been decided — thank you. Questions? Reply to the email you got.
+          This bid has been decided. Thank you. For questions, please reply to the original email.
         </p>
       ) : (
         <PricesForm token={token} lines={lines} company={company?.name ?? "the builder"} attached={!!bid.returnFileId} />
       )}
-      <p className="mt-3 text-xs text-slate-400">Questions? Reply to the email you got{company?.phone ? `, or call ${company.phone}` : ""}.</p>
+      <p className="mt-3 text-xs text-slate-400">For questions, please reply to the original email.{company?.phone ? `, or call ${company.phone}` : ""}.</p>
     </Shell>
   );
 }
@@ -143,12 +143,12 @@ function SubBidPage({ token, found, brand }: { token: string; found: NonNullable
       ) : null}
       {closed ? (
         <p className="mt-5 rounded-md bg-slate-100 px-4 py-3 text-sm text-slate-700">
-          This bid has been decided — thank you. Questions? Reply to the email you got.
+          This bid has been decided. Thank you. For questions, please reply to the original email.
         </p>
       ) : (
         <SubBidForm token={token} trades={trades} company={company?.name ?? "the builder"} attached={!!bid.returnFileId} />
       )}
-      <p className="mt-3 text-xs text-slate-400">Questions? Reply to the email you got{company?.phone ? `, or call ${company.phone}` : ""}.</p>
+      <p className="mt-3 text-xs text-slate-400">For questions, please reply to the original email.{company?.phone ? `, or call ${company.phone}` : ""}.</p>
     </Shell>
   );
 }

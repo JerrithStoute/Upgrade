@@ -85,7 +85,7 @@ export default async function TakeoffTemplatePage({
             aria-label="Description"
             className="input !h-7 !w-auto min-w-0 flex-1 !py-0 text-xs"
             defaultValue={template.description ?? ""}
-            placeholder="What it's for"
+            placeholder="Purpose"
           />
           <SubmitButton size="sm" className="!h-7 !px-2.5 !text-xs">
             Save

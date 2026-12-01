@@ -10,7 +10,7 @@ export default async function ReportsLayout({ children }: { children: React.Reac
     <div>
       <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h1 className="text-xl font-semibold text-slate-900">Reports</h1>
-        <p className="text-xs text-slate-500">How your jobs are doing — from your estimates, change orders, costs, bills, invoices and payments.</p>
+        <p className="text-xs text-slate-500">Job performance based on your estimates, change orders, costs, bills, invoices and payments.</p>
       </div>
       <div className="no-print">
         <Tabs

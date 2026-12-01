@@ -122,7 +122,7 @@ export function PhotoPicker({
   const pick = async (list: FileList | null) => {
     setProblem(null);
     if (typeof DataTransfer === "undefined") {
-      setProblem("This browser is too old to add files here — update it, or use another browser.");
+      setProblem("This browser does not support file uploads. Update it or use a different browser.");
       return;
     }
     const ready = await add(list);
@@ -208,10 +208,10 @@ export function usePhotoCheck() {
         <div className="fixed inset-0 z-[60] grid place-items-center bg-slate-900/40 p-4" role="dialog" aria-modal="true" aria-label="Photos to add">
           <div className="w-full max-w-md space-y-3 rounded-xl bg-white p-4 shadow-xl">
             <p className="font-semibold text-slate-900">Add {files.length === 1 ? "this" : `these ${files.length}`}?</p>
-            <p className="text-xs text-slate-500">Tap a photo to mark it up first — draw, arrows, circles, notes, crop.</p>
+            <p className="text-xs text-slate-500">Tap a photo to mark it up first (draw, arrows, circles, notes, crop).</p>
             {readying ? (
               <p className="inline-flex items-center gap-1 text-sm text-slate-500">
-                <Loader2 className="h-4 w-4 animate-spin" /> Getting them ready…
+                <Loader2 className="h-4 w-4 animate-spin" /> Preparing photos…
               </p>
             ) : (
               <ul className="flex flex-wrap gap-2 pt-1.5">

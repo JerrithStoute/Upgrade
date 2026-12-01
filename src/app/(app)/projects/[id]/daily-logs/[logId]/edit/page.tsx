@@ -27,14 +27,14 @@ export default async function EditDailyLogPage({ params }: { params: Promise<{ i
         hidden={{ projectId: project.id, id: log.id }}
         values={log}
         cancelHref={base}
-        note="Photos added here go with the ones below. Leave weather, high or low blank and it's filled in for the job's ZIP code when you save."
+        note="Photos added here are added to the ones below. If weather, high or low is left blank, it is filled in from the job's ZIP code when you save."
       />
 
       <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
         <header className="flex flex-wrap items-baseline gap-2 border-b border-slate-100 px-4 py-2.5">
           <h2 className="text-sm font-semibold text-slate-900">Saved photos</h2>
           <span className="text-xs text-slate-500">
-            {log.files.length ? `${log.files.length} on this log · the pencil marks one up` : "None yet — add some above."}
+            {log.files.length ? `${log.files.length} on this log. Click the pencil to mark one up.` : "None yet. Add them above."}
           </span>
         </header>
         {log.files.length ? (

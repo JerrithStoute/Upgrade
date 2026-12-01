@@ -215,7 +215,7 @@ export default async function InvoiceDetailPage({ params, searchParams }: { para
               <thead>
                 <tr className="border-b border-slate-100 text-left text-xs text-slate-500">
                   <th className="px-4 py-2 font-normal">Description</th>
-                  <th className="px-3 py-2 font-normal" title="For you and QuickBooks — not on the client's invoice">
+                  <th className="px-3 py-2 font-normal" title="For your records and QuickBooks; not shown on the client's invoice">
                     Cost code
                   </th>
                   <th className="px-3 py-2 text-right font-normal">Qty</th>
@@ -314,8 +314,8 @@ export default async function InvoiceDetailPage({ params, searchParams }: { para
                         </form>
                         <p className="mt-1.5 text-xs text-slate-500">
                           {taxLine
-                            ? "Tax is a line on this invoice and follows the other lines when they change. Untick it to take it off."
-                            : "The sales tax you pay is already in your estimate's prices — only add tax here for something billed without it."}
+                            ? "Tax is a line on this invoice and updates when the other lines change. Untick it to remove it."
+                            : "The sales tax you pay is already included in your estimate's prices. Add tax here only for items billed without it."}
                         </p>
                       </div>
                     </td>
@@ -390,19 +390,19 @@ export default async function InvoiceDetailPage({ params, searchParams }: { para
                 <Row label="Title">{inv.title}</Row>
                 <Row label="Issued">{fmtDate(inv.issueDate, "MMM d, yyyy")}</Row>
                 <Row label="Due">{inv.dueDate ? fmtDate(inv.dueDate, "MMM d, yyyy") : null}</Row>
-                <Row label="Notes">{inv.notes ? <span className="whitespace-pre-line">{inv.notes}</span> : <span className="text-slate-400">Shown on the invoice — none</span>}</Row>
+                <Row label="Notes">{inv.notes ? <span className="whitespace-pre-line">{inv.notes}</span> : <span className="text-slate-400">Shown on the invoice: none</span>}</Row>
               </div>
             )}
             {qbo && inv.qbPending && !inv.qbError ? (
               <p className="flex items-center gap-1.5 border-t border-slate-100 px-4 py-2 text-xs text-slate-600">
-                <Clock className="h-3.5 w-3.5 shrink-0" /> Goes to QuickBooks on the next update — the Web Connector runs every 15 minutes.
+                <Clock className="h-3.5 w-3.5 shrink-0" /> Sent to QuickBooks on the next update. The Web Connector runs every 15 minutes.
               </p>
             ) : qbo && inv.qbTxnId && !inv.qbError ? (
               <p className="flex items-center gap-1.5 border-t border-slate-100 px-4 py-2 text-xs text-emerald-700">
-                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" /> In QuickBooks{inv.qbSentAt ? ` since ${fmtDate(inv.qbSentAt)}` : ""} — payments received there show up here.
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" /> In QuickBooks{inv.qbSentAt ? ` since ${fmtDate(inv.qbSentAt)}` : ""} . Payments received there appear here.
               </p>
             ) : qbo && isDraft ? (
-              <p className="border-t border-slate-100 px-4 py-2 text-xs text-slate-500">Goes to QuickBooks when you mark it sent{desktop ? " (on the next update)" : ""}.</p>
+              <p className="border-t border-slate-100 px-4 py-2 text-xs text-slate-500">Sent to QuickBooks when marked as sent{desktop ? " (on the next update)" : ""}.</p>
             ) : null}
           </section>
 
@@ -475,7 +475,7 @@ export default async function InvoiceDetailPage({ params, searchParams }: { para
               </table>
             )}
             {qbPayments && !isVoid && balance > 0 ? (
-              <p className="border-t border-slate-100 px-4 py-2 text-xs text-slate-500">Record payments for this invoice in QuickBooks — they show up here on the next update (every 15 minutes).</p>
+              <p className="border-t border-slate-100 px-4 py-2 text-xs text-slate-500">Record payments for this invoice in QuickBooks. They appear here on the next update (every 15 minutes).</p>
             ) : null}
           </section>
         </div>

@@ -29,7 +29,7 @@ export async function requestInvite(_prev: RequestState, fd: FormData): Promise<
     notes: field(fd, "notes", 1000),
   };
   if (!r.name || !r.company) return { error: "Fill in your name and your company" };
-  if (!/^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(r.email)) return { error: "That email doesn't look right" };
+  if (!/^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(r.email)) return { error: "Enter a valid email address." };
 
   const h = await headers();
   const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";

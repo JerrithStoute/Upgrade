@@ -32,15 +32,15 @@ const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /** What came back from Intuit's sign-in (/api/qbo/connect and /callback). */
 const BACK: Record<string, { good?: boolean; text: string }> = {
-  connected: { good: true, text: "QuickBooks Online is connected. The first update is running — it can take a minute; refresh to see what it found." },
-  denied: { text: "QuickBooks wasn't connected — Intuit's page was closed or the connection wasn't allowed." },
-  expired: { text: "That took too long or came back from somewhere else. Click Connect QuickBooks Online and try again." },
-  failed: { text: "Intuit didn't finish the connection. Try again in a minute." },
+  connected: { good: true, text: "QuickBooks Online is connected. The first update is running and may take a minute. Refresh to see the results." },
+  denied: { text: "QuickBooks was not connected. The Intuit page was closed or access was not allowed." },
+  expired: { text: "The request timed out or returned from an unexpected source. Click Connect QuickBooks Online and try again." },
+  failed: { text: "Intuit did not complete the connection. Try again in a minute." },
   desktop: { text: "This company is connected to QuickBooks Desktop. Disconnect it first to use QuickBooks Online instead." },
-  "other-builder": { text: "That QuickBooks company is already connected to another builder on The Builder Station." },
-  switch: { text: "This is connected to a different QuickBooks company. Disconnect first, then connect the other one." },
-  "not-set-up": { text: "QuickBooks Online isn't turned on for The Builder Station yet." },
-  "not-allowed": { text: "Your position can't change the QuickBooks connection — an admin can allow it in Directory → Team." },
+  "other-builder": { text: "This QuickBooks company is already connected to another builder on The Builder Station." },
+  switch: { text: "This company is connected to a different QuickBooks company. Disconnect first, then connect the other one." },
+  "not-set-up": { text: "QuickBooks Online is not yet enabled for The Builder Station." },
+  "not-allowed": { text: "Your position cannot change the QuickBooks connection. An admin can allow it in Directory → Team." },
 };
 
 export default async function QuickBooksPage({ searchParams }: { searchParams: Promise<{ qbo?: string }> }) {
@@ -73,19 +73,18 @@ export default async function QuickBooksPage({ searchParams }: { searchParams: P
       <div className="space-y-6">
         {noticeBox}
         <Card>
-          <CardHeader title="QuickBooks Online" description="For books kept in QuickBooks Online (in your web browser)." />
+          <CardHeader title="QuickBooks Online" description="For books kept in QuickBooks Online (in a web browser)." />
           <CardBody className="space-y-4 text-sm text-slate-700">
             <p>Sign in to Intuit and allow The Builder Station. Then, every 15 minutes:</p>
             <ul className="list-disc space-y-1 pl-5">
               <li>
-                <b>Vendors, jobs and cost codes</b> link up by name — vendors in QuickBooks show up in your vendor list; each job links to the QuickBooks customer or job of
-                the same name; each cost code to the item named with its code.
+                <b>Vendors, jobs and cost codes</b> are linked by name: QuickBooks vendors appear in your vendor list, each job links to the QuickBooks customer or job with the same name, and each cost code links to the item named with its code.
               </li>
               <li>
-                <b>Bills</b> entered in QuickBooks come in on their jobs — approved, their lines the job&apos;s actual cost. Paid there, paid here.
+                <b>Bills</b> entered in QuickBooks are imported to their jobs as approved, with their lines recorded as the job&apos;s actual cost. Bills paid in QuickBooks are marked paid here.
               </li>
               <li>
-                <b>Invoices</b> go to QuickBooks when you send them, and <b>payments</b> received in QuickBooks show up on them.
+                <b>Invoices</b> are sent to QuickBooks when you send them, and <b>payments</b> received in QuickBooks appear on them.
               </li>
             </ul>
             {qboConfigured() ? (
@@ -98,11 +97,10 @@ export default async function QuickBooksPage({ searchParams }: { searchParams: P
           </CardBody>
         </Card>
         <Card>
-          <CardHeader title="QuickBooks Desktop" description="For books kept in QuickBooks Desktop, on a computer or server of your own." />
+          <CardHeader title="QuickBooks Desktop" description="For books kept in QuickBooks Desktop, on your own computer or server." />
           <CardBody className="space-y-4 text-sm text-slate-700">
             <p>
-              It connects through Intuit&apos;s free <b>QuickBooks Web Connector</b>, on the computer QuickBooks runs on. Every few minutes it reads your QuickBooks lists and
-              links your vendors, jobs and cost codes the same way. For now it only reads QuickBooks — nothing in your books is changed.
+              It connects through the free Intuit <b>QuickBooks Web Connector</b>, installed on the computer that runs QuickBooks. Every few minutes it reads your QuickBooks lists and links your vendors, jobs and cost codes the same way. Currently it only reads from QuickBooks; nothing in your books is changed.
             </p>
             <form action={setUpQuickBooks}>
               <SubmitButton variant="secondary" pendingText="Setting up…">
@@ -137,14 +135,14 @@ export default async function QuickBooksPage({ searchParams }: { searchParams: P
             }
           />
           <CardBody className="space-y-4 text-sm text-slate-700">
-            {qboSandbox() ? <p className="text-xs font-medium text-amber-700">Intuit test company (sandbox) — not real books.</p> : null}
+            {qboSandbox() ? <p className="text-xs font-medium text-amber-700">Intuit test company (sandbox), not real books.</p> : null}
             {online.lastError ? (
               <p className="flex gap-2 rounded-md bg-rose-50 px-3 py-2 text-rose-800">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {online.lastError}
               </p>
             ) : null}
             <p className="text-slate-600">
-              It updates on its own every 15 minutes.{online.lastSummary ? ` Last update: ${lowerFirst(online.lastSummary)}.` : ""}
+              Updates automatically every 15 minutes.{online.lastSummary ? ` Last update: ${lowerFirst(online.lastSummary)}.` : ""}
             </p>
             <div className="flex flex-wrap items-start gap-3">
               <UpdateButton action={updateFromQuickBooksOnline} />
@@ -162,7 +160,7 @@ export default async function QuickBooksPage({ searchParams }: { searchParams: P
               ) : null}
               <ConfirmForm
                 action={disconnectQuickBooksOnline}
-                message="Disconnect QuickBooks Online? Nothing here stays linked to QuickBooks, and updates stop. Bills and payments already brought in stay. Your QuickBooks books aren't touched."
+                message="Disconnect QuickBooks Online? Nothing here will remain linked to QuickBooks, and updates will stop. Bills and payments already imported remain. Your QuickBooks books are not affected."
                 className="ml-auto"
               >
                 Disconnect
@@ -214,35 +212,32 @@ export default async function QuickBooksPage({ searchParams }: { searchParams: P
           ) : null}
           {synced ? (
             <p className="text-slate-600">
-              The Web Connector updates every 15 minutes while it&apos;s running — or click <b>Update Selected</b> in it any time.
+              The Web Connector updates every 15 minutes while it is running. To update sooner, click <b>Update Selected</b> in the Web Connector.
               {desktop.lastSummary ? ` Last update: ${lowerFirst(desktop.lastSummary)}.` : ""}
               {desktop.companyFile ? <span className="mt-1 block text-xs text-slate-500">Company file: {desktop.companyFile}</span> : null}
             </p>
           ) : (
             <ol className="list-decimal space-y-2 pl-5">
               <li>
-                Download the <b>connection file</b> (button above) and put it where you can get to it from the computer QuickBooks runs on.
+                Download the <b>connection file</b> (button above) and save it where it can be opened from the computer that runs QuickBooks.
               </li>
               <li>
-                On that computer, open QuickBooks with the company you want to connect, signed in as <b>Admin</b>, with no one else in it. Check the name at the top of QuickBooks
-                — it&apos;s the company this gets tied to.
+                On that computer, open QuickBooks with the company you want to connect, signed in as <b>Admin</b>, with no other users in the file. Confirm the company name at the top of QuickBooks; this is the company that will be connected.
               </li>
               <li>
-                In QuickBooks choose <b>File → Update Web Services</b> (that opens the Web Connector). Click <b>Add an application</b> and pick the file. When QuickBooks asks,
-                choose <b>“Yes, always; allow access even if QuickBooks is not running”</b>, then <b>Continue</b> and <b>Done</b>.
+                In QuickBooks choose <b>File → Update Web Services</b> to open the Web Connector. Click <b>Add an application</b> and select the file. When QuickBooks prompts you, select <b>“Yes, always; allow access even if QuickBooks is not running”</b>, then <b>Continue</b> and <b>Done</b>.
               </li>
               <li>
-                In the Web Connector, find <b>The Builder Station</b> and paste the password into its <b>Password</b> box (make it with the button below). Say <b>Yes</b> to
-                saving it.
+                In the Web Connector, find <b>The Builder Station</b> and paste the password into its <b>Password</b> box (create it with the button below). Click <b>Yes</b> to save it.
               </li>
               <li>
-                Tick its box and click <b>Update Selected</b>. Then come back here — this page shows what it found.
+                Select its check box and click <b>Update Selected</b>. Then return to this page to see the results.
               </li>
             </ol>
           )}
           <div className="flex flex-wrap items-start gap-3">
             <PasswordButton action={newQuickBooksPassword} variant={synced ? "secondary" : "primary"}>
-              {synced ? "New password" : "Make the password"}
+              {synced ? "New password" : "Create password"}
             </PasswordButton>
             {synced ? (
               <form action={matchAgain}>
@@ -253,7 +248,7 @@ export default async function QuickBooksPage({ searchParams }: { searchParams: P
             ) : null}
             <ConfirmForm
               action={disconnectQuickBooks}
-              message="Disconnect QuickBooks? The Web Connector won't be able to sign in, and nothing here stays linked to QuickBooks. Bills and payments already brought in stay. Your QuickBooks file isn't touched."
+              message="Disconnect QuickBooks? The Web Connector will no longer be able to sign in, and all links to QuickBooks will be removed. Bills and payments already imported are kept. Your QuickBooks file is not changed."
               className="ml-auto"
             >
               Disconnect
@@ -289,7 +284,7 @@ function InvoicesCard({ itemId, items, desktop, classFromBills }: { itemId: stri
             hidden={{}}
             value={itemId ?? ""}
             label="QuickBooks item for lines without a cost code"
-            empty="— Pick an item —"
+            empty="— Select an item —"
             options={items.map((i) => ({ value: i.listId, label: [qbName(i.fullName), i.detail.description].filter(Boolean).join(" — ") }))}
           />
         </div>
@@ -304,7 +299,7 @@ function InvoicesCard({ itemId, items, desktop, classFromBills }: { itemId: stri
               empty="None"
               options={[{ value: "bills", label: "The job's class, from its bills" }]}
             />
-            <p className="mt-1 text-xs text-slate-500">For classes named for each job.</p>
+            <p className="mt-1 text-xs text-slate-500">Use when each job has its own class.</p>
           </div>
         ) : null}
       </CardBody>
@@ -327,7 +322,7 @@ function BillsWaiting({
     <Card>
       <CardHeader
         title="Bills waiting for a job"
-        description="Bills in QuickBooks on customers that aren't linked to a job here. Pick the job and they come in on it."
+        description="QuickBooks bills for customers that are not linked to a job. Select a job to import them to it."
       />
       <ul className="divide-y divide-slate-100 text-sm">
         {waiting.map((w) => (
@@ -340,14 +335,14 @@ function BillsWaiting({
             </span>
             <div className="w-full sm:w-96">
               {openJobs.length === 0 ? (
-                <p className="text-xs text-slate-500">Every job here is linked already — add the job first, or change a link under Jobs.</p>
+                <p className="text-xs text-slate-500">All jobs are already linked. Add the job first, or change a link under Jobs.</p>
               ) : (
               <LinkPicker
                 action={linkCustomerToJob}
                 hidden={{ customerId: w.customerId }}
                 value=""
                 label={`Job for ${w.customerName}`}
-                empty="— Pick the job —"
+                empty="— Select a job —"
                 options={openJobs.map((p) => ({ value: p.id, label: `#${p.number} ${p.name}` }))}
               />
               )}
@@ -397,7 +392,7 @@ function LinkCards({
                 <Link href={`/projects/${p.id}`} className="min-w-0 flex-1 truncate font-medium text-slate-800 hover:underline">
                   #{p.number} {p.name}
                 </Link>
-                {linked ? null : <span className="text-xs font-medium text-amber-700">{p.qbListId ? "Not in QuickBooks any more" : "Not linked yet"}</span>}
+                {linked ? null : <span className="text-xs font-medium text-amber-700">{p.qbListId ? "No longer in QuickBooks" : "Not linked yet"}</span>}
                 <div className="w-full sm:w-96">
                   <LinkPicker
                     action={linkJob}
@@ -418,7 +413,7 @@ function LinkCards({
       </Card>
 
       <Card>
-        <CardHeader title="Cost codes" description={`${codes.length - unlinkedCodes.length} of ${codes.length} linked to the QuickBooks item named with their code.`} />
+        <CardHeader title="Cost codes" description={`${codes.length - unlinkedCodes.length} of ${codes.length} linked to the QuickBooks item with the matching code.`} />
         {unlinkedCodes.length ? (
           <CardBody>
             <Collapsible summary={`${unlinkedCodes.length} not linked — pick their items`} defaultOpen={unlinkedCodes.length <= 10}>
@@ -455,7 +450,7 @@ function LinkCards({
           }
         />
         <CardBody className="text-sm text-slate-600">
-          Vendors come from QuickBooks: add one there and it shows up in your vendor list after the next update; rename one there and it&apos;s renamed here.
+          Vendors are managed in QuickBooks. A vendor added there appears in your vendor list after the next update, and a vendor renamed there is renamed here.
         </CardBody>
       </Card>
     </>

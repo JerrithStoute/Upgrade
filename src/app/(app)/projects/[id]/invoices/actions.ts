@@ -185,7 +185,7 @@ export const resendToQuickBooks = friendly(async function resendToQuickBooks(for
   const projectId = str(formData, "projectId");
   const id = str(formData, "id");
   const inv = await loadInvoice(projectId, id);
-  if (inv.status === "DRAFT") throw new Error("Send the invoice first — it goes to QuickBooks then");
+  if (inv.status === "DRAFT") throw new Error("Send the invoice first. It is sent to QuickBooks at that time.");
   const problem = await pushInvoice(id);
   if (!problem) await logActivity({ projectId, userId: user.id, type: "invoice.quickbooks", description: `Invoice #${inv.number} sent to QuickBooks` });
   revalidate(projectId, id);
@@ -259,7 +259,7 @@ export const recordPayment = friendly(async function recordPayment(formData: For
   const invoiceId = str(formData, "invoiceId");
   const inv = await loadInvoice(projectId, invoiceId);
   if (inv.status === "VOID") throw new Error("Cannot record a payment on a void invoice");
-  if (await paymentsFromQuickBooks(inv)) throw new Error("This invoice is in QuickBooks — record the payment there, and it shows up here on the next update");
+  if (await paymentsFromQuickBooks(inv)) throw new Error("This invoice is in QuickBooks. Record the payment there; it will appear here on the next update.");
   const amount = numField(formData, "amount", 0);
   if (amount <= 0) throw new Error("Payment amount must be greater than zero");
   const method = str(formData, "method");
@@ -286,7 +286,7 @@ export const deletePayment = friendly(async function deletePayment(formData: For
   const inv = await loadInvoice(projectId, invoiceId);
   const payment = inv.payments.find((p) => p.id === id);
   if (!payment) throw new Error("Payment not found");
-  if (payment.qbTxnId && (await paymentsFromQuickBooks(inv))) throw new Error("This payment came from QuickBooks — remove it there, and it goes from here on the next update");
+  if (payment.qbTxnId && (await paymentsFromQuickBooks(inv))) throw new Error("This payment came from QuickBooks. Remove it there; it will be removed here on the next update.");
   await db.payment.delete({ where: { id } });
   // Re-derive: if nothing is paid any more, fall back to SENT (it must have been sent to be paid).
   const remaining = paymentsTotal(inv.payments.filter((p) => p.id !== id));
@@ -302,9 +302,9 @@ export const deletePayment = friendly(async function deletePayment(formData: For
 
 /** No two invoices share a number. */
 async function assertNumberFree(number: number) {
-  if (!(Number.isInteger(number) && number > 0)) throw new Error("Invoice numbers are whole numbers above 0");
+  if (!(Number.isInteger(number) && number > 0)) throw new Error("Enter a whole number greater than 0 for the invoice number.");
   const used = await db.invoice.findFirst({ where: { number }, select: { id: true } });
-  if (used) throw new Error(`Invoice #${number} is already used — pick another number`);
+  if (used) throw new Error(`Invoice #${number} is already in use. Enter a different number.`);
 }
 
 /** The new invoice's number: the one you typed (when you number them yourself), else the next automatic one. */
@@ -331,7 +331,7 @@ export async function setInvoiceSummary(projectId: string, invoiceId: string, on
 /** How to pay — your wording, on every invoice (admins). */
 export async function savePaymentInstructions(projectId: string, invoiceId: string, text: string): Promise<{ ok: true } | { ok: false; error: string }> {
   const user = await requireEdit("invoices");
-  if (user.role !== "ADMIN") return { ok: false, error: "Only an admin can change how to pay." };
+  if (user.role !== "ADMIN") return { ok: false, error: "Only an admin can change the payment instructions." };
   const value = String(text ?? "").replace(/\r\n?/g, "\n").trim().slice(0, 5000) || null;
   await db.company.updateMany({ data: { paymentInstructions: value } });
   revalidate(projectId, invoiceId);

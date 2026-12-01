@@ -21,8 +21,8 @@ export const createCostCode = friendly(async function createCostCode(formData: F
   const code = strOrNull(formData, "code");
   const name = str(formData, "name");
   const division = str(formData, "division") || "General";
-  if (!name) throw new Error("Name is required");
-  if (code && (await db.costCode.findFirst({ where: { code } }))) throw new Error(`Cost code ${code} already exists`);
+  if (!name) throw new Error("Name is required.");
+  if (code && (await db.costCode.findFirst({ where: { code } }))) throw new Error(`Cost code ${code} already exists.`);
 
   await db.costCode.create({ data: { code, name, division, sortOrder: intField(formData, "sortOrder", 0), active: true, ...recheckFields(formData) } });
   await logActivity({ userId: admin.id, type: "cost_code.created", description: `Added cost code ${costCodeLabel({ code, name }, " ")}` });
@@ -34,7 +34,7 @@ export const toggleCostCodeActive = friendly(async function toggleCostCodeActive
   await requireEdit("lists");
   const id = str(formData, "id");
   const current = await db.costCode.findUnique({ where: { id } });
-  if (!current) throw new Error("Cost code not found");
+  if (!current) throw new Error("Cost code not found.");
   await db.costCode.update({ where: { id }, data: { active: !current.active } });
   done();
 });
@@ -46,7 +46,7 @@ export const deleteCostCode = friendly(async function deleteCostCode(formData: F
     where: { id },
     include: { _count: { select: { estimateItems: true, changeOrderItems: true, expenses: true, selections: true, invoiceItems: true } } },
   });
-  if (!current) throw new Error("Cost code not found");
+  if (!current) throw new Error("Cost code not found.");
   const refs = current._count.estimateItems + current._count.changeOrderItems + current._count.expenses + current._count.selections + current._count.invoiceItems;
 
   if (refs > 0) {
@@ -71,7 +71,7 @@ export const replaceCostCodesFromCsv = friendly(async function replaceCostCodesF
   const admin = await requireEdit("lists");
   const csv = String(formData.get("csv") ?? "");
   const parsed = parseCostCodeCsv(csv);
-  if (parsed.errors.length) throw new Error(`The CSV has problems: ${parsed.errors.slice(0, 5).join(" ")}`);
+  if (parsed.errors.length) throw new Error(`The CSV file has problems: ${parsed.errors.slice(0, 5).join(" ")}`);
 
   const existing = await db.costCode.findMany({
     include: { _count: { select: { estimateItems: true, templateItems: true, changeOrderItems: true, expenses: true, selections: true } } },
@@ -143,18 +143,18 @@ export async function saveCostCodeCell(ids: string[], field: CostCodeCell, value
   try {
     const v = value.trim();
     const codes = await db.costCode.findMany({ where: { id: { in: ids.slice(0, 2000) } }, select: { id: true, code: true } });
-    if (!codes.length) return { error: "Cost code not found" };
+    if (!codes.length) return { error: "Cost code not found." };
     if (field === "code" || field === "name" || field === "sortOrder") {
       const id = codes[0].id;
       if (field === "name") {
-        if (!v) return { error: "Name is required" };
+        if (!v) return { error: "Name is required." };
         await db.costCode.update({ where: { id }, data: { name: v } });
       } else if (field === "code") {
-        if (v && v !== codes[0].code && (await db.costCode.findFirst({ where: { code: v } }))) return { error: `Cost code ${v} already exists` };
+        if (v && v !== codes[0].code && (await db.costCode.findFirst({ where: { code: v } }))) return { error: `Cost code ${v} already exists.` };
         await db.costCode.update({ where: { id }, data: { code: v || null } });
       } else {
         const n = Math.round(Number(v));
-        if (!Number.isFinite(n)) return { error: "Sort order is a number" };
+        if (!Number.isFinite(n)) return { error: "Sort order must be a number." };
         await db.costCode.update({ where: { id }, data: { sortOrder: n } });
       }
     } else {

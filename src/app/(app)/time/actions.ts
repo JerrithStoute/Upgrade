@@ -16,14 +16,14 @@ function refresh() {
 }
 
 async function checkJob(projectId: string) {
-  if (!projectId) throw new Error("Pick the job you're working on first");
+  if (!projectId) throw new Error("Select the job you are working on first.");
   const project = await db.project.findUnique({ where: { id: projectId }, select: { status: true } });
-  if (!project) throw new Error("That job isn't there any more — pick another");
-  if (project.status === "CANCELLED") throw new Error("That job is cancelled — pick another");
+  if (!project) throw new Error("This job no longer exists. Select another job.");
+  if (project.status === "CANCELLED") throw new Error("This job has been cancelled. Select another job.");
 }
 
 async function checkCode(costCodeId: string | null) {
-  if (costCodeId && !(await db.costCode.findUnique({ where: { id: costCodeId }, select: { id: true } }))) throw new Error("That cost code isn't there any more — pick another");
+  if (costCodeId && !(await db.costCode.findUnique({ where: { id: costCodeId }, select: { id: true } }))) throw new Error("This cost code no longer exists. Select another cost code.");
 }
 
 /** Where the phone was, when it said (the clock page fills these in; blank = not shared or no signal). */
@@ -56,7 +56,7 @@ export const clockOutAction = friendly(async function clockOutAction(fd: FormDat
 
 async function requireTimeManager() {
   const user = await requireStaff();
-  if (!canFixTime(user)) throw new Error("Your position can't change other people's time — an admin can allow it in Directory → Team");
+  if (!canFixTime(user)) throw new Error("Your position does not allow changing other people's time. An admin can allow it in Directory → Team.");
   return user;
 }
 
@@ -82,31 +82,31 @@ export const saveTimeEntry = friendly(async function saveTimeEntry(fd: FormData)
   const date = str(fd, "date");
   const clock = await companyClock();
   const inWall = at(date, str(fd, "in"));
-  if (!inWall) throw new Error("Put in the day and the time they started");
+  if (!inWall) throw new Error("Enter the date and start time.");
   const outText = str(fd, "out");
   let outWall = outText ? at(date, outText) : null;
-  if (outText && !outWall) throw new Error("That end time doesn't look right");
+  if (outText && !outWall) throw new Error("Enter a valid end time.");
   if (outWall && outWall <= inWall) outWall = nextDay(outWall); // worked past midnight
   const inAt = clock.real(inWall);
   const outAt = outWall ? clock.real(outWall) : null;
-  if (outAt && outAt.getTime() - inAt.getTime() > 24 * 3_600_000) throw new Error("A stretch can't be longer than a day — split it into two");
+  if (outAt && outAt.getTime() - inAt.getTime() > 24 * 3_600_000) throw new Error("A time entry cannot be longer than one day. Split it into two entries.");
   const breakMinutes = Math.max(0, intField(fd, "breakMinutes", 0));
-  if (outAt && breakMinutes >= (outAt.getTime() - inAt.getTime()) / 60_000) throw new Error("The break is as long as the whole stretch");
+  if (outAt && breakMinutes >= (outAt.getTime() - inAt.getTime()) / 60_000) throw new Error("The break cannot be as long as the entire time entry.");
   const notes = strOrNull(fd, "notes");
   let who = userId;
 
   if (id) {
     const had = await db.timeEntry.findUnique({ where: { id } });
-    if (!had) throw new Error("That time isn't there any more");
+    if (!had) throw new Error("This time entry no longer exists.");
     who = had.userId;
-    if (!outAt && had.clockOut) throw new Error("Put in the time they stopped");
+    if (!outAt && had.clockOut) throw new Error("Enter the stop time.");
     await db.timeEntry.update({ where: { id }, data: { projectId, costCodeId, clockIn: inAt, clockOut: outAt, breakMinutes, notes, editedById: manager.id } });
     await postLabor([had.clockIn, inAt]);
   } else {
-    if (!userId) throw new Error("Pick who the time is for");
-    if (!outAt) throw new Error("Put in the time they stopped");
+    if (!userId) throw new Error("Select who the time is for.");
+    if (!outAt) throw new Error("Enter the stop time.");
     const person = await db.user.findUnique({ where: { id: userId }, select: { id: true } });
-    if (!person) throw new Error("That person isn't there any more");
+    if (!person) throw new Error("This person no longer exists.");
     await db.timeEntry.create({
       data: { userId, projectId, costCodeId, clockIn: inAt, clockOut: outAt, breakMinutes, notes, rate: await currentRate(userId), editedById: manager.id },
     });
@@ -136,7 +136,7 @@ export const clockOutFor = friendly(async function clockOutFor(fd: FormData) {
   const started = clock.wall(had.clockIn);
   const day = `${started.getFullYear()}-${String(started.getMonth() + 1).padStart(2, "0")}-${String(started.getDate()).padStart(2, "0")}`;
   let outWall = at(day, str(fd, "out"));
-  if (!outWall) throw new Error("Put in the time they stopped");
+  if (!outWall) throw new Error("Enter the stop time.");
   if (outWall <= started) outWall = nextDay(outWall);
   const outAt = clock.real(outWall);
   await db.timeEntry.update({ where: { id: had.id }, data: { clockOut: outAt } });

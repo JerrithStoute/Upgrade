@@ -17,7 +17,7 @@ export function PurposeField() {
           </option>
         ))}
       </select>
-      <p className="mt-1 text-xs text-slate-500">Goes in the Log with your name — the Terms allow only these reasons.</p>
+      <p className="mt-1 text-xs text-slate-500">Recorded in the Log with your name. The Terms allow only these reasons.</p>
     </div>
   );
 }

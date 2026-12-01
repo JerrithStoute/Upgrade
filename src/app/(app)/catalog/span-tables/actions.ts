@@ -13,16 +13,16 @@ const PATH = "/catalog/span-tables";
 
 async function tableFields(fd: FormData) {
   const name = str(fd, "name").replace(/\s+/g, " ");
-  if (!name) throw new Error("Give the table a name");
+  if (!name) throw new Error("Enter a name for the table");
   const use = str(fd, "use");
-  if (!SPAN_USES.some((u) => u.key === use)) throw new Error("Pick what it's for");
+  if (!SPAN_USES.some((u) => u.key === use)) throw new Error("Select what it's for");
   const source = str(fd, "source") === "CODE" ? "CODE" : "CUSTOM";
   const species = str(fd, "species");
   const load = str(fd, "load");
   const rows = parseSpanRows(str(fd, "rows"));
   if (source === "CODE") {
-    if (!SPECIES.some((s) => s.key === species)) throw new Error("Pick the lumber species and grade");
-    if (!SPAN_LOADS.some((l) => l.key === load && l.use === use)) throw new Error("Pick the loads");
+    if (!SPECIES.some((s) => s.key === species)) throw new Error("Select the lumber species and grade");
+    if (!SPAN_LOADS.some((l) => l.key === load && l.use === use)) throw new Error("Select the loads");
   } else if (!rows.length) throw new Error('Add at least one row ("up to 12 ft → 2x6")');
   const overSize = strOrNull(fd, "overSize");
   // The sizes it names are member sizes (made if you typed a new one).

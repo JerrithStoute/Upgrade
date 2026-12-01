@@ -9,7 +9,7 @@ import { kindsFor, pushOffList, pushToEmails, type PushKind } from "@/lib/push";
 export async function savePushDevice(sub: { endpoint: string; keys: { p256dh: string; auth: string } }, label: string) {
   const me = await requireUser();
   const endpoint = String(sub?.endpoint ?? "");
-  if (!/^https:\/\//.test(endpoint) || endpoint.length > 1000 || !sub.keys?.p256dh || !sub.keys?.auth) throw new Error("That device didn't give a usable address");
+  if (!/^https:\/\//.test(endpoint) || endpoint.length > 1000 || !sub.keys?.p256dh || !sub.keys?.auth) throw new Error("The device did not provide a valid notification address.");
   // One device, one person: if someone else signed in on it before (any company), it's mine now.
   await systemDb.pushDevice.deleteMany({ where: { endpoint, NOT: { userId: me.id } } });
   await db.pushDevice.upsert({
@@ -42,6 +42,6 @@ export async function sendTestPush(): Promise<{ sent: number }> {
   const user = await db.user.findUnique({ where: { id: me.id }, select: { pushOff: true } });
   // (A test comes through even with "New messages" turned off.)
   const kind: PushKind = kindsFor(me.role).find((k) => !pushOffList(user?.pushOff).includes(k)) ?? "MESSAGES";
-  const sent = await pushToEmails([me.email], kind, { title: "Notifications are on", body: "This is how you'll hear when something's waiting for you.", url: "/account" });
+  const sent = await pushToEmails([me.email], kind, { title: "Notifications are on", body: "You will be notified here when something needs your attention.", url: "/account" });
   return { sent };
 }

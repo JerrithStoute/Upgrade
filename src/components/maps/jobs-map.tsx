@@ -94,7 +94,7 @@ export function JobsMap({
       setMsg({ ok: false, text: r.error });
       return;
     }
-    setMsg({ ok: true, text: isUndo ? "Put back." : "Saved — the job's spot (and the time clock's) is here now." });
+    setMsg({ ok: true, text: isUndo ? "Put back." : "Saved. The job's location (also used by the time clock) is updated." });
     setUndo(isUndo || !was ? null : { id, lat: was.lat, lng: was.lng });
     router.refresh();
   };
@@ -207,14 +207,14 @@ export function JobsMap({
           {movingPin ? (
             <>
               <span className="rounded-md bg-amber-50 px-2 py-1 text-amber-900 ring-1 ring-amber-200">
-                Drag <b>{movingPin.name}</b>&apos;s pin — or tap the map — where the job is. Satellite helps.
+                Drag <b>{movingPin.name}</b>&apos;s pin, or tap the map, to mark the job&apos;s location. Satellite view can help.
               </span>
               <button type="button" className={buttonClasses("secondary", "sm")} onClick={() => startMoving(null)}>
                 Done
               </button>
             </>
           ) : moving && placing === moving ? (
-            <span className="rounded-md bg-amber-50 px-2 py-1 text-amber-900 ring-1 ring-amber-200">Zoom in and tap the map where the job is. Satellite helps.</span>
+            <span className="rounded-md bg-amber-50 px-2 py-1 text-amber-900 ring-1 ring-amber-200">Zoom in and tap the map to mark the job&apos;s location. Satellite view can help.</span>
           ) : pins.length === 1 ? (
             <button type="button" className={buttonClasses("ghost", "sm")} onClick={() => startMoving(pins[0].id)}>
               <Move className="h-3.5 w-3.5" /> Move pin

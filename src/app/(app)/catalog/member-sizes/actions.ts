@@ -19,7 +19,7 @@ async function sizeFields(fd: FormData, id?: string) {
   const kind = str(fd, "kind");
   const soldAs = str(fd, "soldAs");
   const stockLengths = strOrNull(fd, "stockLengths");
-  if (stockLengths && !parseStockLengths(stockLengths)) throw new Error("Stock lengths should be feet, e.g. 8, 10, 12 or 8-24");
+  if (stockLengths && !parseStockLengths(stockLengths)) throw new Error("Enter stock lengths in feet, e.g. 8, 10, 12 or 8-24");
   return {
     name,
     nameKey,

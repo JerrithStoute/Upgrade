@@ -61,12 +61,11 @@ export default async function SpanTablesPage({ searchParams }: { searchParams: P
         </div>
       ) : null}
       <p className="border-b border-slate-100 px-4 py-2 text-xs text-slate-500">
-        On a joists or rafters takeoff, pick <strong className="font-medium text-slate-700">Size by span table</strong>: each area gets the size its longest span calls for (the
-        longest stretch a joist runs between the walls and beams you traced), in that size&apos;s own takeoff. Click an area to pick a different size yourself.
+        On a joists or rafters takeoff, select <strong className="font-medium text-slate-700">Size by span table</strong>: each area is assigned the size its longest span requires (the longest distance a joist runs between the traced walls and beams), in that size&apos;s takeoff. Click an area to select a different size.
       </p>
 
       {tables.length === 0 ? (
-        <EmptyState icon={TableProperties} title="No span tables yet" description="Make your own (up to 12' → 2x6, up to 16' → 2x8…) or use the code's spans." />
+        <EmptyState icon={TableProperties} title="No span tables yet" description="Create your own (up to 12' → 2x6, up to 16' → 2x8…) or use the code's spans." />
       ) : (
         <div className="@container overflow-x-auto">
           <table className="w-full min-w-[720px] text-left text-sm">
@@ -115,7 +114,7 @@ export default async function SpanTablesPage({ searchParams }: { searchParams: P
                             </span>
                           ))}
                     </td>
-                    <td className={cn(cell, "text-xs text-slate-600")}>{t.overSize || <span className="text-slate-400">— you&apos;re told</span>}</td>
+                    <td className={cn(cell, "text-xs text-slate-600")}>{t.overSize || <span className="text-slate-400">(you&apos;re notified)</span>}</td>
                     <td className={cn(cell, "text-right text-xs tabular-nums text-slate-500")}>{t._count.conditions}</td>
                     <td className={cn(cell, "pr-4 text-right")}>
                       <Link href={`${PATH}?edit=${t.id}#table-${t.id}`} scroll={false} className={link} aria-label={`Edit ${t.name}`}>

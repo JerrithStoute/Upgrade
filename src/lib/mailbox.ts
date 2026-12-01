@@ -139,7 +139,7 @@ async function tokenCall(p: Provider, body: Record<string, string>) {
     // invalid_grant: they took the permission back, changed their password, or it ran out
     // (Google: 7 days while the app is in testing).
     const gone = json.error === "invalid_grant" || json.error === "interaction_required";
-    throw new MailboxError(gone ? `${p.label} needs to be connected again` : `${p.label} said no (${json.error ?? res.status}${json.error_description ? `: ${json.error_description.slice(0, 160)}` : ""})`, gone);
+    throw new MailboxError(gone ? `${p.label} needs to be connected again` : `${p.label} declined the request (${json.error ?? res.status}${json.error_description ? `: ${json.error_description.slice(0, 160)}` : ""})`, gone);
   }
   return json as Tokens;
 }
@@ -151,9 +151,9 @@ export async function exchangeCode(p: Provider, code: string) {
   const t = await tokenCall(p, { grant_type: "authorization_code", code, redirect_uri: redirectUri(p) });
   // They can untick a permission: without "send", there's nothing to connect.
   if (!p.sends(t.scope ?? "")) throw new MailboxError("no-send", false);
-  if (!t.refresh_token) throw new MailboxError(`${p.label} didn't give a lasting key`, false);
+  if (!t.refresh_token) throw new MailboxError(`${p.label} did not provide a long-term access key`, false);
   const email = (await p.whoAmI(t.access_token))?.toLowerCase();
-  if (!email) throw new MailboxError(`Couldn't tell which ${p.label} address it is`, false);
+  if (!email) throw new MailboxError(`Could not determine the ${p.label} email address`, false);
   return { provider: p.key, email, refreshToken: seal(t.refresh_token), accessToken: seal(t.access_token), accessUntil: until(t) };
 }
 
@@ -197,7 +197,7 @@ export async function sendViaMailbox(box: Box, mail: Mail) {
   if (res.status === 401) res = await p.send(await accessFor(p, box, true), raw);
   if (!res.ok) {
     const why = await res.text().catch(() => "");
-    throw new MailboxError(`${p.label} didn't send it (${res.status}${why ? `: ${why.slice(0, 200)}` : ""})`, res.status === 401 || res.status === 403);
+    throw new MailboxError(`${p.label} could not send the message (${res.status}${why ? `: ${why.slice(0, 200)}` : ""})`, res.status === 401 || res.status === 403);
   }
 }
 

@@ -72,13 +72,13 @@ export function ReportProblemButton() {
         if (r.ok) setSent(true);
         else setError(r.error);
       } catch (e) {
-        setError(actionMessage(e, "Couldn't send it"));
+        setError(actionMessage(e, "The report could not be sent."));
       }
     });
 
   return (
     <>
-      <button type="button" onClick={() => show()} className="rounded-md p-2 text-slate-500 hover:bg-slate-100" title="Report a problem — something not working, or confusing">
+      <button type="button" onClick={() => show()} className="rounded-md p-2 text-slate-500 hover:bg-slate-100" title="Report a problem (something not working or unclear)">
         <MessageSquareWarning className="h-4 w-4" />
         <span className="sr-only">Report a problem</span>
       </button>
@@ -98,15 +98,15 @@ export function ReportProblemButton() {
                     <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
                       <Check className="h-5 w-5" />
                     </div>
-                    <p className="text-sm font-medium text-slate-900">Thanks — it&apos;s sent.</p>
-                    <p className="text-sm text-slate-600">We&apos;ll look at it, and get back to you by email if we need more.</p>
+                    <p className="text-sm font-medium text-slate-900">Thank you. Your report has been sent.</p>
+                    <p className="text-sm text-slate-600">We&apos;ll review it and contact you by email if we need more information.</p>
                     <Button variant="secondary" onClick={close}>
                       Close
                     </Button>
                   </div>
                 ) : (
                   <div className="space-y-3 p-4">
-                    <p className="text-sm text-slate-600">Something not working, or confusing? Tell us what you were doing. The page you&apos;re on is sent with it.</p>
+                    <p className="text-sm text-slate-600">Is something not working or unclear? Describe what you were doing. The current page is included with your report.</p>
                     <textarea
                       ref={box}
                       value={message}
@@ -129,7 +129,7 @@ export function ReportProblemButton() {
                       <div className="flex items-start gap-2">
                         {/* eslint-disable-next-line @next/next/no-img-element -- a picture on this computer, not from the server */}
                         <img src={preview} alt="The picture you added" className="max-h-32 rounded border border-slate-200" />
-                        <button type="button" className="tap rounded-md p-1 text-slate-500 hover:bg-slate-100" title="Remove the picture" onClick={() => pick(null)}>
+                        <button type="button" className="tap rounded-md p-1 text-slate-500 hover:bg-slate-100" title="Remove the image" onClick={() => pick(null)}>
                           <X className="h-4 w-4" />
                         </button>
                       </div>

@@ -47,14 +47,14 @@ export async function watchRunningChecks(now = new Date()) {
       const alert = alertNeeded(c, c.state, c.row, now);
       if (!alert || !c.row) continue;
       if (alert === "back") {
-        await emailOwners(`${c.label} is working again`, `${c.label} is working again`, ["It ran just now with nothing wrong."]);
+        await emailOwners(`${c.label} is working again`, `${c.label} is working again`, ["Last run just now with no errors."]);
         await systemDb.stationCheck.update({ where: { name: c.name }, data: { alertedAt: null } });
         continue;
       }
       const lines =
         c.state === "late"
-          ? [`It hasn't run in ${hoursSince(c.row.lastRunAt, now)}. It should run every ${c.everyMin === 60 ? "hour" : `${c.everyMin} minutes`}.`, "Check that the program is running on Render, and its log."]
-          : [`It has been failing for ${hoursSince(c.row.failingSince ?? c.row.lastRunAt, now)}.`, `What it said: ${c.row.problem}`];
+          ? [`It hasn't run in ${hoursSince(c.row.lastRunAt, now)}. It should run every ${c.everyMin === 60 ? "hour" : `${c.everyMin} minutes`}.`, "Check that the program is running on Render, and review its log."]
+          : [`It has been failing for ${hoursSince(c.row.failingSince ?? c.row.lastRunAt, now)}.`, `Last message: ${c.row.problem}`];
       await emailOwners(c.state === "late" ? `${c.label} isn't running` : `${c.label} is failing`, c.state === "late" ? `${c.label} isn't running` : `${c.label} is failing`, lines);
       await systemDb.stationCheck.update({ where: { name: c.name }, data: { alertedAt: now } });
     }

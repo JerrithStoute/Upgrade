@@ -12,7 +12,7 @@ function SetupLinkNote({ state }: { state: TeamState }) {
   if (!state?.link) return <FormNote error={state?.error} />;
   return (
     <div className="space-y-2 rounded-md bg-emerald-50 p-3 text-sm text-emerald-900 ring-1 ring-inset ring-emerald-200">
-      <p>{state.sent ? `Sent to ${state.email}.` : `The email didn't go out — send ${state.email} this link yourself.`} You can also text them this link:</p>
+      <p>{state.sent ? `Sent to ${state.email}.` : `The email could not be sent. Send ${state.email} this link yourself.`} You can also text them this link:</p>
       <div className="flex items-center gap-2">
         <input readOnly value={state.link} className="input min-w-0 flex-1 bg-white font-mono text-xs" onFocus={(e) => e.currentTarget.select()} />
         <button

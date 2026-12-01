@@ -27,10 +27,10 @@ export async function escalationChangeOrder(projectId: string, estimateId: strin
     companyClock(),
   ]);
   if (!estimate) throw new Error("Estimate not found");
-  if (!e) throw new Error("This version has no bid snapshot to measure from yet — it's saved when the proposal is marked sent.");
+  if (!e) throw new Error("This version has no bid snapshot yet. A snapshot is saved when the proposal is marked sent.");
   const o = parsePriceSheet(estimate.priceSheetOptions ?? company?.priceSheetOptions);
   const s = sheetCategories(e.lines, o.leaveOut);
-  if (!(s.change > 0.005)) throw new Error("Material prices haven't gone up on the sheet — there's nothing to charge.");
+  if (!(s.change > 0.005)) throw new Error("Material prices on the sheet have not increased, so there is nothing to charge.");
   const since = fmtDate(clock.wall(e.takenAt));
   const what = e.kind === "SENT" ? `your proposal of ${since}` : `your contract was signed on ${since}`;
   const description = `Material prices for your home have risen ${s.pct}% since ${what}${e.past ? `, more than the ${e.triggerPct}% your contract allows for` : ""}. The price change sheet attached shows each item.`;

@@ -212,7 +212,7 @@ export default async function WarrantyRequestPage({
                 </div>
               </form>
               <div className="flex justify-end border-t border-slate-100 pt-2 pb-1">
-                <ConfirmForm action={deleteWarranty} hidden={{ id: w.id }} className="[&_button]:!h-7 [&_button]:!px-2.5 [&_button]:!text-xs" message={`Delete ${warrantyNo(w.number)} for good? Its photos stay in the job's Files.`}>
+                <ConfirmForm action={deleteWarranty} hidden={{ id: w.id }} className="[&_button]:!h-7 [&_button]:!px-2.5 [&_button]:!text-xs" message={`Permanently delete ${warrantyNo(w.number)}? Its photos remain in the job's Files.`}>
                   Delete request
                 </ConfirmForm>
               </div>
@@ -283,7 +283,7 @@ export default async function WarrantyRequestPage({
                 </EditRow>
               ) : null}
               <p className="border-t border-slate-100 py-1.5 text-xs text-slate-500">
-                A day makes it Scheduled. The sub sees it on their portal&apos;s Warranty page{emailsSub ? " and is emailed" : ""}.
+                Setting a date marks it Scheduled. The sub sees it on the Warranty page of their portal{emailsSub ? " and is emailed" : ""}.
               </p>
               <div className="flex gap-1.5 border-t border-slate-100 pt-2 pb-1">
                 <SubmitButton size="sm" className={small} pendingText="Saving…">
@@ -320,7 +320,7 @@ export default async function WarrantyRequestPage({
       <section className={card}>
         <header className={head}>
           <h3 className="text-sm font-semibold text-slate-900">Notes</h3>
-          <span className="text-xs text-slate-500">The client sees notes unless they&apos;re team only. The sub sees all of them.</span>
+          <span className="text-xs text-slate-500">The client sees all notes except team-only notes. The sub sees all notes.</span>
         </header>
         <div className="space-y-2 px-4 py-3">
           <WarrantyNotes notes={w.notes} showTeamOnly dateTime={clock.dateTime} />

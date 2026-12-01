@@ -19,7 +19,7 @@ export default async function MarkupSettingsPage({ searchParams }: { searchParam
       <Card>
         <CardHeader
           title="Markup, margin & tax table"
-          description="New estimates and estimate templates start with this table. Each estimate can change its own with Markup & tax on the estimate."
+          description="New estimates and estimate templates start with this table. Each estimate can be adjusted with Markup & tax on the estimate."
         />
         <CardBody>
           <DefaultMarkupTable
@@ -31,7 +31,7 @@ export default async function MarkupSettingsPage({ searchParams }: { searchParam
       </Card>
 
       <Card>
-        <CardHeader title="Allowances" description="Whether a new allowance's amount carries your profit. You can switch any allowance on its selection or on the estimate." />
+        <CardHeader title="Allowances" description="Whether a new allowance's amount includes your profit. This can be changed for any allowance on its selection or on the estimate." />
         <CardBody>
           <form action={saveAllowanceDefault} className="flex flex-wrap items-end gap-3">
             {saved ? <p className="w-full rounded-md bg-emerald-50 px-4 py-2 text-sm text-emerald-800">Saved.</p> : null}

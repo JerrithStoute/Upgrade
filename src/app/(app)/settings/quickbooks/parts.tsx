@@ -28,7 +28,7 @@ export function PasswordButton({ action, children, variant = "primary" }: { acti
           </Button>
         </div>
         <p>
-          Paste it into the Web Connector&apos;s <b>Password</b> box now — it&apos;s shown only this once. Don&apos;t share it or take a picture of it. Lost it? Make a new one here.
+          Paste it into the Web Connector&apos;s <b>Password</b> box now. It is shown only once. Do not share or photograph it. If it is lost, create a new one here.
         </p>
       </div>
     );

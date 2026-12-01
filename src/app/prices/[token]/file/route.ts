@@ -15,7 +15,7 @@ const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 export async function GET(req: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const found = await bidForLink(token);
-  if (!found) return new Response("This link doesn't work any more", { status: 404 });
+  if (!found) return new Response("This link is no longer valid", { status: 404 });
   const kind = /[?&]kind=pdf\b/.test(req.url) ? "pdf" : "xlsx";
   const { bid } = found;
   const data = await runAsCompany(found.companyId, async () => {

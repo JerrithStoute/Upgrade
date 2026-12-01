@@ -141,7 +141,7 @@ export function TotalsPanel({
               <ArrowRight className="h-3.5 w-3.5" /> Full list — print, show / hide prices, CSV
             </Link>
             {data.materials.lines.length === 0 ? (
-              <p className="px-4 py-6 text-sm text-slate-500">Nothing to list yet — measure takeoffs with items on them.</p>
+              <p className="px-4 py-6 text-sm text-slate-500">Nothing to list yet. Measure takeoffs that have items.</p>
             ) : (
               categories.map((cat) => (
                 <div key={cat}>

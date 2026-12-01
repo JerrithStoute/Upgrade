@@ -92,6 +92,11 @@ export async function projectFinancials(projectId: string, fallbackContract = 0)
   return { contract, spent, invoiced, paid, outstanding: invoiced - paid, remainingToInvoice: contract - invoiced };
 }
 
+/** A new job's schedule: on or off, per Settings → Schedule. */
+export async function newJobScheduleOn() {
+  return (await db.company.findFirst({ select: { scheduleDefault: true } }))?.scheduleDefault ?? true;
+}
+
 export async function nextProjectNumber() {
   // Across every job — even for someone who sees only their own.
   const last = await asWholeCompany(() => db.project.findFirst({ orderBy: { number: "desc" }, select: { number: true } }));

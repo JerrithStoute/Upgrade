@@ -96,7 +96,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
     <div className="space-y-5">
       <PageHeader
         title="Leads"
-        description="Everyone who might hire you, from first call to won or lost. Drag a lead to move it along; at Estimate it becomes a job."
+        description="Track prospective clients from first call to won or lost. Drag a lead to change its stage; at Estimate it becomes a job."
         actions={
           <ButtonLink href="/leads/new" size="sm">
             <Plus className="h-4 w-4" /> New lead
@@ -120,7 +120,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
             decided.filter((l) => l.stage === "WON").reduce((n, l) => n + (l.value ?? 0), 0),
             true,
           )}
-          hint="Their lead values"
+          hint="Total lead value"
         />
       </div>
 
@@ -147,14 +147,14 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
           ))}
       </div>
 
-      {leads.length ? <ListFind listId="lead-list" placeholder="Type a name, phone, email, city or source" /> : null}
+      {leads.length ? <ListFind listId="lead-list" placeholder="Search by name, phone, email, city or source" /> : null}
 
       <div id="lead-list">
       {leads.length === 0 ? (
         <EmptyState
           icon={UserPlus}
           title="No leads yet"
-          description="Add the next person who calls about a job — then set a follow-up so they never fall through the cracks."
+          description="Add a new lead, then set a follow-up so it is not missed."
           action={
             <ButtonLink href="/leads/new" size="sm">
               <Plus className="h-4 w-4" /> New lead

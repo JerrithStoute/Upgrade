@@ -78,7 +78,7 @@ export function splitCategory(b: string) {
 export function parseEstimate(rows: Row[]): CcEstimate {
   const head = rows[0] ?? {};
   if (!/item description/i.test(head.C ?? "") || !/acct/i.test(head.I ?? ""))
-    throw new Error("That doesn't look like a CoConstruct estimate export (Estimate → Export → Excel)");
+    throw new Error("This file is not a CoConstruct estimate export (Estimate → Export → Excel).");
   const categories: CcCategory[] = [];
   let division = "";
   let cat: CcCategory | null = null;

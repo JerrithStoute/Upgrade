@@ -104,7 +104,7 @@ export function PoEditor({
             {lines.length === 0 ? (
               <tr>
                 <td colSpan={7} className="px-3 py-4 text-center text-slate-500">
-                  No lines yet{readOnly ? "." : " — add one below."}
+                  No lines yet{readOnly ? "." : ". Add one below."}
                 </td>
               </tr>
             ) : null}

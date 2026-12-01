@@ -114,7 +114,7 @@ export function parseCostCodeCsv(text: string): CostCodeCsvResult {
     codes.push({ line, group, code, name });
   });
 
-  if (!codes.length && !errors.length) errors.push("The file has no cost codes. Put groups in column A and cost codes in column B.");
+  if (!codes.length && !errors.length) errors.push("The file has no cost codes. Enter groups in column A and cost codes in column B.");
   return { groups, codes, errors, skippedHeader };
 }
 

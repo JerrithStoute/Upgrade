@@ -34,7 +34,7 @@ export async function createPlanFromFile(opts: {
 /** The plan set a new revision replaces (checked before anything is stored), or null for a new plan set. */
 async function planBeingRevised(projectId: string, revisionOf: string | null | undefined) {
   const prev = revisionOf ? await db.takeoffPlan.findFirst({ where: { id: revisionOf, projectId }, select: { id: true, name: true, revision: true } }) : null;
-  if (revisionOf && !prev) throw new Error("The plan set this revises wasn't found");
+  if (revisionOf && !prev) throw new Error("The plan set being revised was not found");
   return prev;
 }
 

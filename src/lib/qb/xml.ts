@@ -48,7 +48,7 @@ export function parseXml(xml: string): XmlNode {
       if (!m[5]) stack.push(node);
     }
   }
-  if (stack.length !== 1) throw new Error(`<${stack[stack.length - 1].name}> isn't closed`);
+  if (stack.length !== 1) throw new Error(`<${stack[stack.length - 1].name}> is not closed`);
   const el = root.children[0];
   if (!el) throw new Error("No XML");
   return el;

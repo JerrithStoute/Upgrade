@@ -458,9 +458,9 @@ export type ConditionCalc = {
 
 export const SOLD_AS = ["STOCK", "EXACT_LF", "LF"] as const;
 export const SOLD_AS_LABELS: Record<(typeof SOLD_AS)[number], string> = {
-  STOCK: "Stock lengths — pieces rounded up, priced each",
-  EXACT_LF: "Made to order — rounded up to even feet, priced per lf",
-  LF: "Lineal feet — one lf total, priced per lf",
+  STOCK: "Stock lengths: pieces rounded up, priced each",
+  EXACT_LF: "Made to order: rounded up to even feet, priced per lf",
+  LF: "Lineal feet: one lf total, priced per lf",
 };
 export const MEMBER_KINDS = ["DIMENSIONAL", "I_JOIST", "OPEN_WEB", "ENGINEERED", "OTHER"] as const;
 export const MEMBER_KIND_LABELS: Record<(typeof MEMBER_KINDS)[number], string> = {
@@ -970,7 +970,7 @@ export function packBoards(
 export function packLabel(pack: { mode: PackMode; noPrices?: boolean; estimated: number[] }, packLength?: number | null) {
   if (pack.mode === "LENGTH") return `One length: ${num2(packLength ?? 0)}'`;
   if (pack.mode === "CHEAPEST") return `Cheapest${pack.estimated.length ? ` (${pack.estimated.length} price${pack.estimated.length === 1 ? "" : "s"} estimated)` : ""}`;
-  return pack.noPrices ? "Least waste — no prices yet to find the cheapest" : "Least waste";
+  return pack.noPrices ? "Least waste (no prices available to find the lowest cost)" : "Least waste";
 }
 
 function num2(n: number) {
@@ -1815,7 +1815,7 @@ export function windowSummary(o: WindowOptions) {
     `stool +${num0(o.stoolExtraIn)}"`,
     o.apronItem && `apron: ${o.apronItem}`,
   ].filter(Boolean);
-  return `Trim — ${parts.join(" · ")}`;
+  return `Trim: ${parts.join(" · ")}`;
 }
 
 /** "Casing: 1x4, 1x6 head, both sides, 7' sticks" */

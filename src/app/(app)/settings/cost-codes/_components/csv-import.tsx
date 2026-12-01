@@ -35,8 +35,7 @@ export function CostCodeCsvImport({ existing, action }: { existing: ExistingCost
       <div className="text-sm text-slate-600">
         <p>
           Upload a comma-delimited <strong>.csv</strong> file. <strong>Column A</strong> is the group (used exactly as written; one group per unique value).{" "}
-          <strong>Column B</strong> is the cost code; it goes into the group on the same row. If Column B starts with a number, that number becomes the code and the rest becomes
-          the name — e.g. <code className="rounded bg-slate-100 px-1">09-410 Tile Material</code>.
+          <strong>Column B</strong> is the cost code and is added to the group on the same row. If Column B starts with a number, that number becomes the code and the rest becomes the name, for example <code className="rounded bg-slate-100 px-1">09-410 Tile Material</code>.
         </p>
         <p className="mt-1">
           This <strong>replaces the entire cost code list</strong>. Existing codes with the same name are kept so estimates and expenses stay linked; all others are deleted.
@@ -52,7 +51,7 @@ export function CostCodeCsvImport({ existing, action }: { existing: ExistingCost
 
       {parsed && parsed.errors.length > 0 ? (
         <div className="rounded-md border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
-          <p className="font-medium">Fix these problems in the file and upload it again — nothing has been changed:</p>
+          <p className="font-medium">Correct these problems in the file and upload it again. No changes were made:</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-5">
             {parsed.errors.slice(0, 20).map((e) => (
               <li key={e}>{e}</li>
@@ -71,7 +70,7 @@ export function CostCodeCsvImport({ existing, action }: { existing: ExistingCost
             <Summary label="New" value={added} />
             <Summary label="Deleted" value={plan.removed.length} tone={plan.removed.length ? "bad" : undefined} />
           </div>
-          {parsed.skippedHeader ? <p className="text-xs text-slate-500">The first row looked like column titles and was skipped.</p> : null}
+          {parsed.skippedHeader ? <p className="text-xs text-slate-500">The first row appeared to contain column titles and was skipped.</p> : null}
 
           <div className="max-h-96 overflow-auto rounded-md border border-slate-200">
             <table className="w-full text-left text-sm">

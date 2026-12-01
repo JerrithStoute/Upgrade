@@ -63,7 +63,7 @@ export async function finishFileUploads(input: { projectId: string; folder: stri
       await db.fileAsset.create({ data: { ...meta, projectId: project.id, uploadedById: user.id, folder, clientVisible: input.clientVisible === true } });
       added.push(meta.name);
     } catch (e) {
-      failed.push(e instanceof Error ? e.message : "A file didn't upload");
+      failed.push(e instanceof Error ? e.message : "A file could not be uploaded.");
     }
   }
   if (added.length)
@@ -83,7 +83,7 @@ export const toggleFileVisibility = friendly(async function toggleFileVisibility
   const id = str(fd, "id");
   const file = await db.fileAsset.findFirst({ where: { id, projectId: project.id } });
   if (!file) throw new Error("File not found");
-  if (PROGRAM_FOLDERS.includes(file.folder)) throw new Error("Bid snapshots are only for your team — the client never sees them");
+  if (PROGRAM_FOLDERS.includes(file.folder)) throw new Error("Bid snapshots are visible only to your team, not the client.");
   await db.fileAsset.update({ where: { id }, data: { clientVisible: !file.clientVisible } });
   revalidate(project.id);
   redirect(returnTo(fd, project.id));

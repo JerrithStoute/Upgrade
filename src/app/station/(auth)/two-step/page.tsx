@@ -14,7 +14,7 @@ export default async function StationTwoStepPage() {
     <AuthCard
       home="/station/login"
       title="One more step"
-      intro="Open your authenticator app and type the 6-digit code for The Builder Station · Station."
+      intro="Open your authenticator app and enter the 6-digit code for The Builder Station · Station."
       footer={
         <Link href="/station/login" className="font-medium text-blue-700 hover:underline">
           Cancel

@@ -12,7 +12,7 @@ export async function scheduleProgressByProject(projectIds: string[]) {
   const map = new Map<string, number>();
   if (projectIds.length === 0) return map;
   const tasks = await db.scheduleTask.findMany({
-    where: { projectId: { in: projectIds } },
+    where: { projectId: { in: projectIds }, project: { scheduleOn: true } },
     select: { projectId: true, percentComplete: true },
   });
   const grouped = new Map<string, { percentComplete: number }[]>();

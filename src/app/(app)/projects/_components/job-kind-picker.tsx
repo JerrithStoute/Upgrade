@@ -7,9 +7,9 @@ import { cn } from "@/lib/utils";
 type Kind = "SPEC" | "CUSTOM" | "REMODEL";
 
 const KINDS: { kind: Kind; label: string; hint: string; icon: typeof Home; type: string }[] = [
-  { kind: "SPEC", label: "Spec home", hint: "Built to sell — no client. Carrying costs, listing and the offer calculator.", icon: KeyRound, type: "NEW_HOME" },
+  { kind: "SPEC", label: "Spec home", hint: "Built to sell, with no client. Includes carrying costs, listing and the offer calculator.", icon: KeyRound, type: "NEW_HOME" },
   { kind: "CUSTOM", label: "Custom home", hint: "A new home built for a client.", icon: Home, type: "NEW_HOME" },
-  { kind: "REMODEL", label: "Remodel", hint: "Work on a client's existing home — remodels, additions, repairs.", icon: Hammer, type: "REMODEL" },
+  { kind: "REMODEL", label: "Remodel", hint: "Work on a client's existing home: remodels, additions and repairs.", icon: Hammer, type: "REMODEL" },
 ];
 
 /**

@@ -58,7 +58,7 @@ export function warrantyEnds(finished: Date | null | undefined, months: number) 
 /** "Under warranty until …", "Warranty ended …", or not finished yet — one sentence, said the same everywhere. */
 export function warrantyWords(finished: Date | null | undefined, months: number, today: Date, fmt: (d: Date) => string) {
   const ends = warrantyEnds(finished, months);
-  if (!ends) return { covered: null as boolean | null, text: "The warranty starts when the job is finished (its actual end date)." };
+  if (!ends) return { covered: null as boolean | null, text: "The warranty starts when the job is complete (its actual end date)." };
   return ends >= today ? { covered: true, text: `Under warranty until ${fmt(ends)}.` } : { covered: false, text: `The warranty ended ${fmt(ends)}.` };
 }
 

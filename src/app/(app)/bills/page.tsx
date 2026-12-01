@@ -47,7 +47,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
       </Suspense>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h1 className="text-xl font-semibold text-slate-900">Bills</h1>
-        <p className="text-xs text-slate-500">What subs and vendors billed you on every job. Approved bills are each job&apos;s actual cost.</p>
+        <p className="text-xs text-slate-500">Bills from subs and vendors on every job. Approved bills are each job&apos;s actual cost.</p>
       </div>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         <Tile
@@ -62,7 +62,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
 
       <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
         <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-2.5">
-          <ListFind listId="bill-list" placeholder="Find by job, who, or their #…" />
+          <ListFind listId="bill-list" placeholder="Search by job, sub/vendor, or bill #…" />
           <nav className="flex flex-wrap gap-1" aria-label="Show">
             {VIEWS.map((x) => (
               <FilterChip key={x.key} href={x.key ? `/bills?view=${x.key}` : "/bills"} active={x.key === view.key} label={x.label} count={count(x.statuses)} />

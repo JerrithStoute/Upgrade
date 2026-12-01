@@ -52,7 +52,7 @@ export const createPurchaseOrder = friendly(async function createPurchaseOrder(f
   if (source === "bid") {
     const [awardBidId, codeKey] = str(fd, "award").split("|");
     const bid = await db.bid.findFirst({ where: { id: awardBidId, projectId: project.id }, include: { lines: { where: { codeKey }, orderBy: { sortOrder: "asc" } } } });
-    if (!bid) throw new Error("Pick a bid you took");
+    if (!bid) throw new Error("Select an accepted bid.");
     bidId = bid.id;
     vendorName = bid.vendorName;
     vendorId = bid.vendorId;
@@ -71,9 +71,9 @@ export const createPurchaseOrder = friendly(async function createPurchaseOrder(f
     lines = (est?.items ?? [])
       .filter((i) => codes.includes(i.costCodeId ?? "none"))
       .map((i) => ({ description: i.description, costCodeId: i.costCodeId, quantity: i.quantity, unit: i.unit, unitCost: i.unitCost }));
-    if (!lines.length) throw new Error("Pick the budget's cost codes for this PO");
+    if (!lines.length) throw new Error("Select the budget cost codes for this PO.");
   }
-  if (!vendorName) throw new Error("Who is it to?");
+  if (!vendorName) throw new Error("Select a sub or vendor.");
   if (!vendorId) vendorId = (await vendorByName(vendorName))?.id ?? null;
   const title = str(fd, "title") || (lines[0]?.description ?? "Purchase order");
   const po = await db.purchaseOrder.create({
@@ -94,14 +94,14 @@ export const createPurchaseOrder = friendly(async function createPurchaseOrder(f
 });
 
 const poInput = z.object({
-  title: z.string().trim().min(1, "Give it a title").max(200),
-  vendor: z.string().trim().min(1, "Who is it to?").max(200),
+  title: z.string().trim().min(1, "Enter a title.").max(200),
+  vendor: z.string().trim().min(1, "Select a sub or vendor.").max(200),
   scope: z.string().max(10000),
   deliveryDate: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/),
   lines: z
     .array(
       z.object({
-        description: z.string().trim().min(1, "Every line needs a description").max(500),
+        description: z.string().trim().min(1, "Enter a description for every line.").max(500),
         costCodeId: z.string().nullable(),
         quantity: z.number().finite().min(-1e9).max(1e9),
         unit: z.string().trim().max(20),
@@ -115,10 +115,10 @@ const poInput = z.object({
 export async function savePurchaseOrder(projectId: string, poId: string, raw: unknown): Promise<Result> {
   const user = await requireEdit("purchasing");
   const parsed = poInput.safeParse(raw);
-  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the PO" };
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the PO for errors." };
   const po = await db.purchaseOrder.findFirst({ where: { id: poId, projectId } });
   if (!po) return { ok: false, error: "PO not found" };
-  if (po.status === "CLOSED" || po.status === "VOID") return { ok: false, error: "A closed or void PO can't change" };
+  if (po.status === "CLOSED" || po.status === "VOID") return { ok: false, error: "A closed or void PO cannot be changed." };
   const d = parsed.data;
   const codes = new Set((await db.costCode.findMany({ select: { id: true } })).map((c) => c.id));
   const vendor = d.vendor === po.vendorName ? { id: po.vendorId } : await vendorByName(d.vendor);
@@ -187,7 +187,7 @@ export const deletePurchaseOrder = friendly(async function deletePurchaseOrder(f
   const project = await getProject(str(fd, "projectId"));
   const po = await db.purchaseOrder.findFirst({ where: { id: str(fd, "id"), projectId: project.id }, include: { _count: { select: { bills: true } } } });
   if (!po) throw new Error("PO not found");
-  if (po.status !== "DRAFT" || po._count.bills) throw new Error("Only a draft PO with no bills can be deleted — void it instead");
+  if (po.status !== "DRAFT" || po._count.bills) throw new Error("Only a draft PO with no bills can be deleted. Void it instead.");
   await db.purchaseOrder.delete({ where: { id: po.id } });
   await logActivity({ projectId: project.id, userId: user.id, type: "po.deleted", description: `PO-${po.number} deleted` });
   revalidate(project.id);
@@ -199,12 +199,12 @@ export const deletePurchaseOrder = friendly(async function deletePurchaseOrder(f
 const billLines = z
   .array(
     z.object({
-      description: z.string().trim().min(1, "Every line needs a description").max(500),
+      description: z.string().trim().min(1, "Enter a description for every line.").max(500),
       costCodeId: z.string().nullable(),
       amount: z.number().finite().min(-1e9).max(1e9),
     }),
   )
-  .min(1, "Add what the bill is for")
+  .min(1, "Enter what the bill is for.")
   .max(500);
 
 function readBillLines(fd: FormData) {
@@ -231,7 +231,7 @@ export const createBill = friendly(async function createBill(fd: FormData) {
   const poId = str(fd, "purchaseOrderId");
   const po = poId ? await db.purchaseOrder.findFirst({ where: { id: poId, projectId: project.id } }) : null;
   const vendorName = po?.vendorName ?? str(fd, "vendor");
-  if (!vendorName) throw new Error("Who is the bill from?");
+  if (!vendorName) throw new Error("Select who the bill is from.");
   const vendorId = po?.vendorId ?? (await vendorByName(vendorName))?.id ?? null;
   const codes = new Set((await db.costCode.findMany({ select: { id: true } })).map((c) => c.id));
   const fileId = await saveBillFile(fd, project.id, user.id);
@@ -265,7 +265,7 @@ export const updateBill = friendly(async function updateBill(fd: FormData) {
   const project = await getProject(str(fd, "projectId"));
   const bill = await db.vendorBill.findFirst({ where: { id: str(fd, "id"), projectId: project.id } });
   if (!bill) throw new Error("Bill not found");
-  if (bill.qbTxnId) throw new Error("This bill comes from QuickBooks — change it there, and it follows here on the next update");
+  if (bill.qbTxnId) throw new Error("This bill comes from QuickBooks. Change it there; the change appears here on the next update.");
   if (bill.status !== "PENDING" && bill.status !== "REJECTED") throw new Error("Un-approve the bill to change it");
   const lines = readBillLines(fd);
   const codes = new Set((await db.costCode.findMany({ select: { id: true } })).map((c) => c.id));
@@ -294,9 +294,9 @@ export const decideBill = friendly(async function decideBill(fd: FormData) {
   const project = await getProject(str(fd, "projectId"));
   const bill = await db.vendorBill.findFirst({ where: { id: str(fd, "id"), projectId: project.id }, include: { lines: true } });
   if (!bill) throw new Error("Bill not found");
-  if (bill.qbTxnId) throw new Error("This bill comes from QuickBooks — change it there, and it follows here on the next update");
+  if (bill.qbTxnId) throw new Error("This bill comes from QuickBooks. Change it there; the change appears here on the next update.");
   const what = str(fd, "decision");
-  if (!canApproveBills(user)) throw new Error("You don't have permission to approve bills — an admin can allow it in Directory → Team");
+  if (!canApproveBills(user)) throw new Error("You don't have permission to approve bills. An admin can allow it in Directory → Team.");
   if (what === "approve") await approveBill(bill.id, user.id);
   else if (what === "reject") {
     if (bill.status !== "PENDING") throw new Error("Only a bill waiting for approval can be rejected");
@@ -316,7 +316,7 @@ export const deleteBill = friendly(async function deleteBill(fd: FormData) {
   const project = await getProject(str(fd, "projectId"));
   const bill = await db.vendorBill.findFirst({ where: { id: str(fd, "id"), projectId: project.id }, include: { lines: true } });
   if (!bill) throw new Error("Bill not found");
-  if (bill.qbTxnId) throw new Error("This bill comes from QuickBooks — change it there, and it follows here on the next update");
+  if (bill.qbTxnId) throw new Error("This bill comes from QuickBooks. Change it there; the change appears here on the next update.");
   if (bill.status === "APPROVED" || bill.status === "PAID") throw new Error("Un-approve the bill before deleting it");
   await db.vendorBill.delete({ where: { id: bill.id } });
   await logActivity({ projectId: project.id, userId: user.id, type: "bill.deleted", description: `Bill from ${bill.vendorName} (${money(billTotal(bill.lines))}) deleted` });

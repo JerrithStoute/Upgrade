@@ -22,7 +22,7 @@ export default async function BuildersPage({ searchParams }: { searchParams: Pro
   const needLook = all.filter((b) => healthFlags(b, now).some((f) => f.tone !== "info")).length;
   return (
     <div className="space-y-6">
-      <PageHeader title="Builders" description="Every builder company on The Builder Station. Click one for its people, how it uses the program, its status and your notes." />
+      <PageHeader title="Builders" description="All builder companies on The Builder Station. Click a company to see its users, usage, status and your notes." />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         <Stat label="Builders" value={all.length} />
         <Stat label="Active" value={count("ACTIVE")} />
@@ -53,7 +53,7 @@ export default async function BuildersPage({ searchParams }: { searchParams: Pro
               <Th right>Files</Th>
               <Th>Last active</Th>
               <Th right>Days active (30)</Th>
-              <Th>Worth a look</Th>
+              <Th>Needs attention</Th>
             </tr>
           </THead>
           <TBody>

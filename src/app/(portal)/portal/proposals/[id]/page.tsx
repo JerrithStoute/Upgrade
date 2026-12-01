@@ -63,7 +63,7 @@ export default async function PortalProposalPage({ params }: { params: Promise<{
     <div className="space-y-4">
       {est.status === "DRAFT" ? (
         <p className="no-print rounded-lg border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
-          <b>Draft</b> — your client can&apos;t see this yet. This is how it will look when you send it.
+          <b>Draft</b> : Your client cannot see this yet. This is how it will appear when sent.
         </p>
       ) : null}
       <div className="no-print flex items-center justify-between text-sm">
@@ -93,7 +93,7 @@ export default async function PortalProposalPage({ params }: { params: Promise<{
           {expired ? (
             <div className="mt-3 space-y-2 border-t border-slate-100 pt-3">
               <p className="text-sm text-slate-800">
-                The pricing in this proposal was good through {fmtDate(goodThrough, "MMMM d, yyyy")}, so it can&apos;t be approved now. Ask {p.companyName} for an updated one.
+                The pricing in this proposal was good through {fmtDate(goodThrough, "MMMM d, yyyy")}, so it can&apos;t be approved now. Ask {p.companyName} for an updated proposal.
               </p>
               <Link
                 href={`${portalHref("/portal/messages", est.projectId)}&new=1`}

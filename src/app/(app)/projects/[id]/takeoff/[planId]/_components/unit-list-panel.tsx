@@ -240,7 +240,7 @@ export function UnitListPanel({
                     <button
                       type="button"
                       className={cn("shrink-0 rounded p-0.5 hover:text-slate-700", editing?.line.id === l.id ? "text-blue-700" : "text-slate-400")}
-                      title={`Change this ${noun} — every one placed on the job changes with it`}
+                      title={`Change this ${noun}. Every one placed on the job is updated.`}
                       aria-label={`Change ${l.name}`}
                       onClick={() => (editing?.line.id === l.id ? stopEdit() : startEdit(l))}
                     >
@@ -271,7 +271,7 @@ export function UnitListPanel({
           })}
         </div>
       ) : (
-        <p className="text-slate-500">No {noun}s on this job yet — add the first one below.</p>
+        <p className="text-slate-500">No {noun}s on this job yet. Add the first one below.</p>
       )}
       {!compact && (editing || lines.length < max) ? (
         <div className={cn("space-y-1.5 rounded-md border p-1.5", editing ? "border-blue-300 bg-blue-50/40" : "border-dashed border-slate-300")}>
@@ -366,7 +366,7 @@ export function UnitListPanel({
                     </label>
                   ))}
                 </div>
-                <p className="text-[11px] text-slate-500">For every job after. It&apos;s only in the name when you pick something.</p>
+                <p className="text-[11px] text-slate-500">Applies to all future jobs. Appears in the name only when a value is selected.</p>
               </div>
             ) : (
               <button
@@ -400,7 +400,7 @@ export function UnitListPanel({
               target="_blank"
               rel="noreferrer"
               className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-              title={`What a ${noun} is described by — the parts and their choices (Catalog → ${kind === "window" ? "Windows" : "Doors"}, opens in a new tab)`}
+              title={`The parts and choices that describe a ${noun} (Catalog → ${kind === "window" ? "Windows" : "Doors"}, opens in a new tab)`}
               aria-label={`Set up ${noun}s`}
             >
               <Settings2 className="h-3.5 w-3.5" />
@@ -478,11 +478,11 @@ export function UnitBidList({
       </div>
       <p className="mt-2 text-[11px] text-slate-500">
         {total} {noun}
-        {total === 1 ? "" : "s"} on the job (every sheet). They go out like anything else:{" "}
+        {total === 1 ? "" : "s"} on the job (every sheet). They are sent out like any other item:{" "}
         <Link href={bidsHref} className="font-medium text-blue-700 hover:underline">
           Send to vendors
         </Link>
-        , and tick your {noun}s&apos; cost code.
+        , and select your {noun}s&apos; cost code.
       </p>
     </>
   );

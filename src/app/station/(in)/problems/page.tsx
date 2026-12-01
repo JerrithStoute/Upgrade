@@ -47,7 +47,7 @@ export default async function ProblemsPage({ searchParams }: { searchParams: Pro
     <div className="space-y-6">
       <PageHeader
         title="Problems"
-        description="What broke in the program (found by itself), and what builders reported with “Report a problem”. The owners get an email for each new one."
+        description="Errors detected automatically by the program and problems builders reported with “Report a problem”. Owners receive an email for each new one."
         actions={
           <Link href={all ? "/station/problems" : "/station/problems?all=1"} className="text-sm font-medium text-blue-700 hover:underline">
             {all ? "Show open only" : "Show dealt with too"}
@@ -60,7 +60,7 @@ export default async function ProblemsPage({ searchParams }: { searchParams: Pro
       </div>
 
       <Card>
-        <CardHeader title="Running checks" description="Late or failing checks email you once, then again when they're working." />
+        <CardHeader title="Running checks" description="Late or failing checks send you one email, and another when they recover." />
         <ul className="divide-y divide-slate-100">
           {checks.map((c) => {
             const look = CHECK_LOOK[c.state];
@@ -69,9 +69,9 @@ export default async function ProblemsPage({ searchParams }: { searchParams: Pro
               c.state === "off"
                 ? "Turned off on this server"
                 : c.state === "waiting"
-                  ? "Hasn't run yet since this was added"
+                  ? "Has not run since this check was added"
                   : c.state === "late"
-                    ? `Hasn't run since ${fmtDateTime(c.row!.lastRunAt)}`
+                    ? `Has not run since ${fmtDateTime(c.row!.lastRunAt)}`
                     : c.state === "failing"
                       ? `Failing since ${fmtDateTime(c.row!.failingSince ?? c.row!.lastRunAt)}`
                       : `Last ran ${timeAgo(c.row!.lastRunAt)}`;
@@ -92,7 +92,7 @@ export default async function ProblemsPage({ searchParams }: { searchParams: Pro
       </Card>
 
       <Card>
-        <CardHeader title="Reported by builders" description="Reply by email — they'll get it from you." />
+        <CardHeader title="Reported by builders" description="Reply by email. The reply comes from you." />
         {reports.length ? (
           <ul className="divide-y divide-slate-100">
             {reports.map((r) => (
@@ -142,7 +142,7 @@ export default async function ProblemsPage({ searchParams }: { searchParams: Pro
       </Card>
 
       <Card>
-        <CardHeader title="Errors found by the program" description="The same error again is counted on its line. Marked fixed and it happens again: it's back here, and you get an email." />
+        <CardHeader title="Errors detected by the program" description="Repeat occurrences of the same error are counted on its line. If an error marked fixed occurs again, it reappears here and you receive an email." />
         {errors.length ? (
           <ul className="divide-y divide-slate-100">
             {errors.map((e) => (
@@ -184,7 +184,7 @@ export default async function ProblemsPage({ searchParams }: { searchParams: Pro
             ))}
           </ul>
         ) : (
-          <p className="px-5 py-5 text-sm text-slate-500">{all ? "Nothing has broken yet." : "Nothing open."}</p>
+          <p className="px-5 py-5 text-sm text-slate-500">{all ? "No errors recorded." : "Nothing open."}</p>
         )}
       </Card>
     </div>

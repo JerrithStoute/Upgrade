@@ -64,7 +64,7 @@ export function VendorPicker({
     <div>
       <p className="label">{label}</p>
       <div className="max-h-56 overflow-y-auto rounded-md border border-slate-300 bg-white px-2.5 py-1.5">
-        {vendors.length === 0 && !adding ? <p className="py-1 text-xs text-slate-500">No {noun}s yet — add the first one below.</p> : null}
+        {vendors.length === 0 && !adding ? <p className="py-1 text-xs text-slate-500">No {noun}s yet. Add the first one below.</p> : null}
         {vendors.map((v) => (
           <label key={v.id} className="flex items-center gap-2 py-1 text-sm text-slate-700">
             <input
@@ -146,8 +146,8 @@ export function VendorPicker({
             </Button>
             <span className="text-[11px] text-slate-500">
               {adding.id
-                ? "Changed in Directory → Subs & vendors too. Bids already made keep the name they were sent with."
-                : `${pickedCodes.length ? "Saved with the cost codes you picked as what they bid. " : ""}It's added to Directory → Subs & vendors too.`}
+                ? "Also updated in Directory → Subs & vendors. Existing bids keep the name they were sent with."
+                : `${pickedCodes.length ? "Saved with the cost codes you picked as what they bid. " : ""}It is also added to Directory → Subs & vendors.`}
             </span>
           </div>
         </div>

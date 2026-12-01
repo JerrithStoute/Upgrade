@@ -33,7 +33,7 @@ export function trialNote(status: BuilderStatus, trialEndsAt: Date | null, now: 
   if (status !== "TRIAL" || !trialEndsAt) return null;
   const d = daysUntil(trialEndsAt, now);
   if (d > 7) return null;
-  if (d < 0) return "Your free trial has ended. The Builder Station will be in touch — or contact us any time.";
+  if (d < 0) return "Your free trial has ended. The Builder Station will contact you, or you can contact us at any time.";
   return `Your free trial ends ${d === 0 ? "today" : d === 1 ? "tomorrow" : `in ${d} days`}. Questions? Contact The Builder Station.`;
 }
 

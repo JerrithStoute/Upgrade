@@ -34,15 +34,15 @@ export function FileTypesNote({ className, viewOnly }: { className?: string; /**
   if (viewOnly)
     return (
       <p className={cn("text-[11px] leading-snug text-slate-400", className)}>
-        PDFs and pictures (JPG, PNG, GIF, WebP) open right in your browser; Word, Excel and other files download so you can open them on your computer.
+        PDFs and images (JPG, PNG, GIF, WebP) open in the browser. Word, Excel and other files download to your computer.
       </p>
     );
   return (
     <p
       className={cn("text-[11px] leading-snug text-slate-500", className)}
-      title="PDFs, photos, Word, Excel, CSV or text, CAD drawings (DWG, DXF) or ZIP. PDFs and pictures (JPG, PNG, GIF, WebP) open in the browser; the rest download. iPhone photos (HEIC) are turned into JPGs when added from the iPhone; one uploaded from a PC downloads — set the iPhone to Settings › Camera › Formats › Most Compatible for JPGs."
+      title="PDFs, photos, Word, Excel, CSV or text files, CAD drawings (DWG, DXF) or ZIP. PDFs and images (JPG, PNG, GIF, WebP) open in the browser; other files download. iPhone photos (HEIC) are converted to JPG when added from an iPhone; HEIC files uploaded from a PC download instead. To save iPhone photos as JPG, go to Settings › Camera › Formats › Most Compatible."
     >
-      Up to 25 MB — PDFs, photos, documents, drawings.
+      Up to 25 MB: PDFs, photos, documents, drawings.
     </p>
   );
 }
@@ -235,7 +235,7 @@ export function FilesBox({
         />
         {photos.element}
       </div>
-      {files.length === 0 ? <p className="text-slate-500">No files — drop them here, or Add files.</p> : null}
+      {files.length === 0 ? <p className="text-slate-500">No files. Drag files here or click Add files.</p> : null}
       <FileTypesNote className="mb-1.5" />
       <ul className="flex flex-wrap gap-2">
         {files.map((f) => (
@@ -356,13 +356,13 @@ export function ChoicePicture({
       {pictureId && onRemove ? (
         <button
           type="button"
-          title="Take this picture off"
-          aria-label="Take this picture off"
+          title="Remove this picture"
+          aria-label="Remove this picture"
           className="absolute -right-1.5 -top-1.5 hidden h-4 w-4 items-center justify-center rounded-full bg-white text-slate-500 shadow ring-1 ring-slate-200 hover:text-rose-600 group-hover/pic:flex"
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
-            if (window.confirm("Take this picture off the choice?")) run(() => onRemove(pictureId));
+            if (window.confirm("Remove this picture from the choice?")) run(() => onRemove(pictureId));
           }}
         >
           <X className="h-3 w-3" />
@@ -381,7 +381,7 @@ export function ChoicePicture({
                   {onMakeMain ? (
                     <button
                       type="button"
-                      title="Make it the main picture"
+                      title="Set as main picture"
                       className="whitespace-nowrap rounded px-1 text-[10px] text-blue-700 hover:bg-blue-50"
                       onClick={(e) => {
                         e.preventDefault();
@@ -395,13 +395,13 @@ export function ChoicePicture({
                   {onRemove ? (
                     <button
                       type="button"
-                      title="Take this picture off"
-                      aria-label="Take this picture off"
+                      title="Remove this picture"
+                      aria-label="Remove this picture"
                       className="rounded px-0.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600"
                       onClick={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
-                        if (window.confirm("Take this picture off the choice?")) run(() => onRemove(id));
+                        if (window.confirm("Remove this picture from the choice?")) run(() => onRemove(id));
                       }}
                     >
                       <X className="h-3 w-3" />
@@ -439,7 +439,7 @@ export function ChoicePicture({
           >
             Upload pictures
           </button>
-          <span className="block border-t border-slate-100 px-3 pb-0.5 pt-1.5 text-[11px] leading-snug text-slate-500">Or copy a picture and press Ctrl+V with the mouse on the choice.</span>
+          <span className="block border-t border-slate-100 px-3 pb-0.5 pt-1.5 text-[11px] leading-snug text-slate-500">You can also copy a picture and press Ctrl+V while pointing at the choice.</span>
         </span>
       ) : null}
       {onUpload ? (
@@ -529,7 +529,7 @@ export function ChoiceFiles({
             type="button"
             disabled={busy}
             className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-blue-700"
-            title="Add a PDF, spec sheet or quote (or drop it on the choice)"
+            title="Add a PDF, spec sheet or quote (or drag it onto the choice)"
             onClick={(e) => {
               e.preventDefault();
               input.current?.click();

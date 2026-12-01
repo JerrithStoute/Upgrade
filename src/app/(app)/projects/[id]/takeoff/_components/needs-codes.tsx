@@ -54,7 +54,7 @@ export function NeedsCodes({
       <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
         <AlertTriangle className="h-4 w-4" />
         <span className="font-medium">{text}.</span>
-        <span className="text-amber-800">Your takeoffs added them to the Item List without one.</span>
+        <span className="text-amber-800">Your takeoffs added these to the Item List without a cost code.</span>
         <button type="button" onClick={() => setOpen(!open)} className="ml-auto rounded-md bg-amber-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-amber-700">
           {open ? "Close" : "Set them"}
         </button>
@@ -106,7 +106,7 @@ function CodesPanel({ projectId, items, costCodes, rules, onClose }: { projectId
   return (
     <div className="max-h-[70vh] overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 text-sm shadow-2xl">
       <div className="mb-2 flex items-center gap-2">
-        <p className="flex-1 font-semibold text-slate-900">Give these items a cost code</p>
+        <p className="flex-1 font-semibold text-slate-900">Assign a cost code to these items</p>
         <button type="button" aria-label="Close" onClick={onClose} className="text-slate-400 hover:text-slate-700">
           <X className="h-4 w-4" />
         </button>
@@ -149,7 +149,7 @@ function CodesPanel({ projectId, items, costCodes, rules, onClose }: { projectId
         <button type="button" disabled={!any || pending} onClick={save} className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40">
           {pending ? "Saving…" : "Save cost codes"}
         </button>
-        <span className="text-[11px] text-slate-500">Anything left on &ldquo;Pick…&rdquo; stays blank for now.</span>
+        <span className="text-[11px] text-slate-500">Items left on “Pick…” remain blank for now.</span>
       </div>
     </div>
   );

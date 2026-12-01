@@ -19,8 +19,7 @@ export default async function HelpPage() {
         <div>
           <h1 className="text-xl font-semibold text-slate-900">The Builder Station manual</h1>
           <p className="text-sm text-slate-600">
-            How every part of the program works: what each button is and how to use it. The <strong>?</strong> at the top of any page opens the part for that page, with a search
-            box.
+            A guide to every part of the program, including what each button does and how to use it. The <strong>?</strong> at the top of any page opens the section for that page, with a search box.
           </p>
         </div>
         <PrintButton label="Print the manual" />

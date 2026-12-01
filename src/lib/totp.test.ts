@@ -48,5 +48,5 @@ test("password rules, in plain words", () => {
   assert.match(passwordProblem("short") ?? "", /10 characters/);
   assert.equal(passwordProblem("my dog likes the park"), null);
   assert.match(passwordProblem("jordanbuilds123", "jordan@x.com") ?? "", /email/);
-  assert.match(passwordProblem("aaaaaaaaaaaa") ?? "", /easy/);
+  assert.match(passwordProblem("aaaaaaaaaaaa") ?? "", /too weak/);
 });

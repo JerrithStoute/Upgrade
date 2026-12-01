@@ -108,7 +108,7 @@ export default async function ProjectWarrantyPage({ params, searchParams }: { pa
           <form action={addWarranty} className={cn("px-4 py-2", compact)}>
             <input type="hidden" name="projectId" value={project.id} />
             <p className="pb-1.5 text-xs text-slate-500">
-              From a phone call or a walk-through. {project.clientId ? "Your client can also report them from their portal's Warranty tab." : null}
+              Add requests from a phone call or walk-through. {project.clientId ? "Clients can also report requests from the Warranty tab in their portal." : null}
             </p>
             <label className={row}>
               <span className="text-slate-500">What</span>
@@ -148,7 +148,7 @@ export default async function ProjectWarrantyPage({ params, searchParams }: { pa
         <header className={head}>
           <h3 className="text-sm font-semibold text-slate-900">Requests</h3>
           <div className="flex flex-wrap items-center gap-2">
-            {list.length ? <ListFind listId="job-warranty" placeholder="Find a request…" /> : null}
+            {list.length ? <ListFind listId="job-warranty" placeholder="Search requests…" /> : null}
             <nav className="flex gap-1" aria-label="Show">
               {SHOWS.map((s) => (
                 <Link
@@ -168,7 +168,7 @@ export default async function ProjectWarrantyPage({ params, searchParams }: { pa
             rows={shown}
             empty={
               list.length === 0
-                ? "No warranty requests. When your client reports something to fix, or you add one, it shows here until it's done."
+                ? "No warranty requests. Requests from your client or added by your team appear here until they are completed."
                 : show === "open"
                   ? "Nothing open."
                   : "None here."

@@ -86,7 +86,7 @@ export function PhotoInput({ id = "photos", label = "Photos", compact }: { id?: 
           aria-label={label}
           className="block w-full text-xs text-slate-600 file:mr-2 file:h-7 file:rounded-md file:border file:border-solid file:border-slate-300 file:bg-white file:px-2.5 file:text-xs file:font-medium file:text-slate-700 hover:file:bg-slate-50"
         />
-        <p className="mt-0.5 text-xs text-slate-500">Up to 10. A picture saves a lot of explaining.</p>
+        <p className="mt-0.5 text-xs text-slate-500">Up to 10. Photos help explain the issue.</p>
       </div>
     );
   return (
@@ -95,7 +95,7 @@ export function PhotoInput({ id = "photos", label = "Photos", compact }: { id?: 
         {label}
       </label>
       <input id={id} name="photos" type="file" multiple accept="image/*,.heic,.pdf" className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-200" />
-      <p className="mt-1 text-xs text-slate-500">Up to 10. A picture saves a lot of explaining.</p>
+      <p className="mt-1 text-xs text-slate-500">Up to 10. Photos help explain the issue.</p>
     </div>
   );
 }

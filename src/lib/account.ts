@@ -32,13 +32,13 @@ async function issueLink(user: Person, purpose: Purpose) {
 /** Uses up a one-time link. Returns its person — or why it can't be used. */
 export async function redeemLink(token: string, purpose: Purpose) {
   const row = token ? await systemDb.authToken.findUnique({ where: { tokenHash: hashToken(token) }, include: { user: true } }) : null;
-  if (!row || row.purpose !== purpose) return { error: "That link isn't valid. Ask for a new one." } as const;
-  if (row.usedAt) return { error: "That link has already been used. Ask for a new one if you need it." } as const;
-  if (row.expiresAt < new Date()) return { error: "That link has expired. Ask for a new one." } as const;
-  if (!row.user.active) return { error: "That login has been turned off. Ask your company's admin." } as const;
+  if (!row || row.purpose !== purpose) return { error: "This link is not valid. Request a new one." } as const;
+  if (row.usedAt) return { error: "This link has already been used. Request a new one if needed." } as const;
+  if (row.expiresAt < new Date()) return { error: "This link has expired. Request a new one." } as const;
+  if (!row.user.active) return { error: "This login has been turned off. Contact your company's admin." } as const;
   // Used exactly once, even if clicked twice at the same moment.
   const { count } = await systemDb.authToken.updateMany({ where: { id: row.id, usedAt: null }, data: { usedAt: new Date() } });
-  if (!count) return { error: "That link has already been used. Ask for a new one if you need it." } as const;
+  if (!count) return { error: "This link has already been used. Request a new one if needed." } as const;
   return { user: row.user } as const;
 }
 
@@ -58,7 +58,7 @@ export async function sendVerifyEmail(user: Person, companyName: string) {
       heading: `Welcome, ${user.name.split(" ")[0]}!`,
       lines: [`Confirm this is your email to finish setting up ${companyName} on The Builder Station.`],
       button: { label: "Confirm my email", url: appUrl(`/verify?token=${token}`) },
-      after: ["The link works for 3 days. If you didn't sign up, you can ignore this email."],
+      after: ["The link expires in 3 days. If you didn't sign up, you can ignore this email."],
     }),
   );
 }
@@ -81,9 +81,9 @@ export async function sendResetEmail(user: Person) {
       to: user.email,
       subject: "Reset your password",
       heading: "Reset your password",
-      lines: [`Someone (hopefully you) asked to reset the password for ${user.email}.`],
+      lines: [`A request was made to reset the password for ${user.email}.`],
       button: { label: "Choose a new password", url: appUrl(`/reset?token=${token}`) },
-      after: ["The link works for 1 hour. If you didn't ask, ignore this email — your password stays the same."],
+      after: ["The link expires in 1 hour. If you didn't request this, ignore this email. Your password will not change."],
     }),
   );
 }
@@ -100,15 +100,15 @@ export async function sendInviteEmail(invite: { email: string; name: string | nu
       heading: invite.name ? `Hi ${invite.name.split(" ")[0]},` : "You're invited",
       lines: [`${fromName} invited you to ${what}${customer ? "" : " on The Builder Station"}.`, "Choose a password to get started."],
       button: { label: "Accept the invitation", url: appUrl(`/invite?token=${token}`) },
-      after: ["The invitation works for 7 days."],
+      after: ["The invitation expires in 7 days."],
     }),
   );
 }
 
 const CHANGES = {
-  "password-changed": { subject: "Your password was changed", line: "The password for your login was just changed." },
-  "password-reset": { subject: "Your password was reset", line: "The password for your login was just reset with an emailed link." },
-  "two-step-off": { subject: "Two-step sign-in was turned off", line: "Two-step sign-in was just turned off for your login. Signing in now takes only your password." },
+  "password-changed": { subject: "Your password was changed", line: "The password for your login was changed." },
+  "password-reset": { subject: "Your password was reset", line: "The password for your login was reset with an emailed link." },
+  "two-step-off": { subject: "Two-step sign-in was turned off", line: "Two-step sign-in was turned off for your login. Signing in now requires only your password." },
 } as const;
 
 /**
@@ -124,9 +124,9 @@ export async function sendSecurityNotice(user: { email: string; name: string }, 
       to: user.email,
       subject: c.subject,
       heading: c.subject,
-      lines: [`Hi ${user.name.split(" ")[0]},`, c.line, "If this was you, there's nothing to do."],
+      lines: [`Hi ${user.name.split(" ")[0]},`, c.line, "If you made this change, no action is needed."],
       button: { label: "Wasn't me — reset my password", url: appUrl(theirs ? `/forgot?b=${theirs.slug}` : "/forgot") },
-      after: ["Resetting your password signs every device out of your login."],
+      after: ["Resetting your password signs you out on all devices."],
     }),
   ).catch((err) => console.error("Security email not sent:", err));
 }

@@ -574,7 +574,7 @@ export function EstimateSheet({
     else setAskSave(true);
   };
   const discard = () => {
-    if (window.confirm("Throw away every change since the last save?")) {
+    if (window.confirm("Discard all changes since the last save?")) {
       dispatch({ type: "reset", state: start });
       // The job's parameter values were already saved: keep them (and the quantities they give).
       for (const id of new Set([...Object.keys(start.values), ...Object.keys(savedValues)]))
@@ -655,7 +655,7 @@ export function EstimateSheet({
             <b className="font-semibold">
               {pending} categor{pending === 1 ? "y isn't" : "ies aren't"} organized by your divisions
             </b>
-            <span className="text-xs"> — Organize tucks single cost codes into their category and each category into its division.</span>
+            <span className="text-xs"> . Organize moves single cost codes into their category and each category into its division.</span>
           </span>
           <button type="button" className={buttonClasses("primary", "sm", "h-7")} onClick={() => organize()}>
             Organize
@@ -673,10 +673,9 @@ export function EstimateSheet({
           {groups.length === 0 ? (
             // Outside the table, so it sits in the middle of what you can see.
             <div className="px-4 py-14 text-center">
-              <p className="text-sm font-medium text-slate-800">Nothing on this estimate yet</p>
+              <p className="text-sm font-medium text-slate-800">This estimate has no items yet</p>
               <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">
-                Pick the cost codes this job needs — each cost code category becomes a category (your selection/specification) with its codes as items, filed in your divisions. You
-                can add more any time from the Cost codes list.
+                Select the cost codes this job needs. Each cost code category becomes a category (your selection/specification) with its codes as items, organized by your divisions. You can add more at any time from the Cost codes list.
               </p>
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                 <button type="button" className={buttonClasses("primary")} onClick={() => setPicking(true)}>
@@ -830,7 +829,7 @@ export function EstimateSheet({
                                       type="button"
                                       onClick={() => setOpenSpec(s.key)}
                                       className="min-w-0 truncate text-left font-semibold text-slate-900 hover:text-blue-700 hover:underline"
-                                      title={`${s.name || "Untitled category"} — click for details`}
+                                      title={`${s.name || "Untitled category"}. Click for details.`}
                                       data-cell
                                     >
                                       {s.name || "Untitled category"}
@@ -855,7 +854,7 @@ export function EstimateSheet({
                                   <LineCells line={single} spec={s.key} ctx={ctx} />
                                 ) : empty ? (
                                   <td colSpan={cols.length} className="px-2 py-1.5 text-xs italic text-slate-400">
-                                    No items yet —{" "}
+                                    No items yet.{" "}
                                     <button type="button" className="font-medium not-italic text-blue-700 hover:underline" onClick={() => addLine(s.key)}>
                                       + Add item
                                     </button>
@@ -1083,7 +1082,7 @@ export function EstimateSheet({
           ) : null}
           <div className="ml-auto flex items-center gap-2">
             <span className={cn("text-xs", error ? "text-rose-700" : "text-amber-700")}>
-              {error ?? (locked ? "Locked — unlock it to make changes" : state.dirty ? "Not saved yet" : "")}
+              {error ?? (locked ? "Locked. Unlock to make changes." : state.dirty ? "Not saved yet" : "")}
             </span>
             {valuesNote && !error ? (
               <span className={cn("max-w-xs truncate text-xs", valuesNote.ok ? "text-emerald-700" : "text-rose-700")} title={valuesNote.text}>
@@ -1313,7 +1312,7 @@ function SpecBadges({ spec }: { spec: SheetSpec }) {
         </span>
       ) : null}
       {spec.kind === "SELECTION" ? (
-        <span className={cn(mark, "bg-violet-50 text-violet-700 ring-violet-200")} title="Selection — the client picks" aria-label="Selection">
+        <span className={cn(mark, "bg-violet-50 text-violet-700 ring-violet-200")} title="Selection (chosen by the client)" aria-label="Selection">
           <ListChecks className="h-3 w-3" />
         </span>
       ) : null}
@@ -1344,7 +1343,7 @@ type LineRowProps = {
   detailOpen: boolean;
 };
 
-const LOCKED_HINT = "From the takeoff — switch “From takeoff” off on this item to type your own";
+const LOCKED_HINT = "From the takeoff. Turn off “From takeoff” on this item to enter your own value.";
 
 /** A line's editable cells, from Qty to Notes. */
 function LineCells({ line: l, spec, ctx }: { line: SheetLine; spec: string; ctx: RowCtx }) {
@@ -1536,7 +1535,7 @@ const LineRow = memo(function LineRow({ line: l, spec, ctx, picked, onPick, auto
  */
 function SpecItems({ spec, ctx }: { spec: SheetSpec; ctx: RowCtx }) {
   const head = "whitespace-nowrap px-1.5 py-1 font-medium";
-  if (!spec.lines.length) return <p className="text-xs text-slate-500">No items in this category yet — add them on the estimate.</p>;
+  if (!spec.lines.length) return <p className="text-xs text-slate-500">No items in this category yet. Add them on the estimate.</p>;
   return (
     <table className="w-full table-fixed text-sm">
       <colgroup>
@@ -1577,7 +1576,7 @@ function SpecItems({ spec, ctx }: { spec: SheetSpec; ctx: RowCtx }) {
                       <TakeoffSwitch line={l} detail={ctx.takeoffDetail} onChange={set} label />
                     </span>
                   ) : null}
-                  {l.isOptional ? <span className="block px-1.5 pb-1 text-[10px] font-semibold uppercase">Optional — not in the price</span> : null}
+                  {l.isOptional ? <span className="block px-1.5 pb-1 text-[10px] font-semibold uppercase">Optional (not in the price)</span> : null}
                 </td>
                 {locked ? (
                   <>
@@ -1685,7 +1684,7 @@ function TakeoffDetail({ line: l, ctx }: { line: SheetLine; ctx: RowCtx }) {
       <td />
       <td colSpan={ctx.colCount - 1} className="py-2 pl-16 pr-4">
         {rows.length === 0 ? (
-          <p className="text-xs text-slate-500">The takeoff has no items for this cost code now — send the takeoff again to update this line.</p>
+          <p className="text-xs text-slate-500">The takeoff no longer has items for this cost code. Send the takeoff again to update this line.</p>
         ) : (
           <table className="w-full max-w-2xl text-xs">
             <thead className="text-[11px] uppercase tracking-wide text-slate-400">
@@ -1711,7 +1710,7 @@ function TakeoffDetail({ line: l, ctx }: { line: SheetLine; ctx: RowCtx }) {
             <tfoot>
               <tr className="border-t border-slate-300 font-medium text-slate-800">
                 <td className="py-1" colSpan={4}>
-                  {stale ? <span className="font-normal text-amber-700">The takeoff changed since it was sent — send it again to update this line. </span> : null}
+                  {stale ? <span className="font-normal text-amber-700">The takeoff has changed since it was sent. Send it again to update this line. </span> : null}
                   {ctx.materialListHref ? (
                     <a href={ctx.materialListHref} target="_blank" rel="noopener" className="font-normal text-blue-700 hover:underline">
                       Whole material list
@@ -1753,13 +1752,13 @@ function LinkIcon({ line: l, spec, ctx, open }: { line: SheetLine; spec: string;
         href={materialListHref}
         target="_blank"
         rel="noopener"
-        title="From the takeoff — sending it again updates this cost. Click for the item-by-item detail (Material list)."
+        title="From the takeoff. Sending the takeoff again updates this cost. Click for item details (Material list)."
         className="shrink-0 rounded p-0.5 text-slate-400 hover:bg-blue-50 hover:text-blue-700"
       >
         <Ruler className="h-3.5 w-3.5" />
       </a>
     ) : (
-      <span title="From the takeoff — sending the takeoff again updates this line" className="shrink-0 text-slate-400">
+      <span title="From the takeoff. Sending the takeoff again updates this line." className="shrink-0 text-slate-400">
         <Ruler className="h-3.5 w-3.5" />
       </span>
     );
@@ -1989,7 +1988,7 @@ function Figure({ label, value, hint, strong }: { label: string; value: string; 
 }
 
 function BaseNote({ basePrice, totals, sqft }: { basePrice: number | null; totals: Totals; sqft: number | null }) {
-  let note = "Goes on the proposal";
+  let note = "Shown on the proposal";
   if (basePrice !== null) {
     const diff = basePrice - totals.price;
     if (Math.abs(diff) >= 0.5) note = `${money(Math.abs(diff))} ${diff > 0 ? "over" : "under"} the estimate · profit at this price ${money(basePrice - totals.cost - totals.tax)}`;
@@ -2026,7 +2025,7 @@ function SaveDialog({
           <p className="mt-1 text-sm text-slate-600">Update this version, or keep it as it is and save your changes as a new one.</p>
         ) : (
           <p className="mt-1 text-sm text-slate-600">
-            v{estimate.version} is {estimate.status.toLowerCase()}, so it stays as it is. Your changes become v{estimate.nextVersion}.
+            v{estimate.version} is {estimate.status.toLowerCase()}, so it stays unchanged. Your changes will be saved as v{estimate.nextVersion}.
           </p>
         )}
         <div className="mt-4 space-y-2">
@@ -2165,8 +2164,7 @@ function ParametersPanel({
           )}
           {mode === "values" ? (
             <p className="mt-3 text-xs text-slate-500">
-              Items whose quantity or unit cost uses a parameter (ƒ in the cell) update as you type. These numbers belong to the job — every estimate version uses them — and are
-              saved when you click Done.
+              Items whose quantity or unit cost uses a parameter (ƒ in the cell) update as you type. These values belong to the job, are used by every estimate version, and are saved when you click Done.
             </p>
           ) : null}
         </div>

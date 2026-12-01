@@ -27,8 +27,8 @@ export function NewMemberSize({ sizes, onAdded, onCancel }: { sizes: MemberSizeO
   const newType = type.trim() && !types.some((x) => x.toLowerCase() === type.trim().toLowerCase());
   const add = () => {
     if (have) return onAdded(have);
-    if (!type.trim()) return setError("Pick or type a type, e.g. LVL");
-    if (!t || !d) return setError("Enter the thickness and depth in inches, e.g. 1-3/4 and 24");
+    if (!type.trim()) return setError("Select or enter a type (e.g. LVL).");
+    if (!t || !d) return setError("Enter the thickness and depth in inches (e.g. 1-3/4 and 24).");
     start(async () => {
       setError(null);
       const r = await quickAddMemberSize({ type, thickness: clean(thickness), depth: clean(depth) });
@@ -67,7 +67,7 @@ export function NewMemberSize({ sizes, onAdded, onCancel }: { sizes: MemberSizeO
       <span />
       {have ? (
         <div className="rounded bg-amber-50 px-2 py-1 text-[11px] text-amber-800">
-          You already have {have.name}.{" "}
+          {have.name} already exists.{" "}
           <button type="button" className="font-medium underline underline-offset-2" onClick={() => onAdded(have)}>
             Use it
           </button>
@@ -83,7 +83,7 @@ export function NewMemberSize({ sizes, onAdded, onCancel }: { sizes: MemberSizeO
         </div>
       )}
       {error ? <p className="col-start-2 text-[11px] text-rose-700">{error}</p> : null}
-      {newType && name && !have ? <p className="col-start-2 text-[11px] text-slate-400">A new type starts as engineered, made to order — change it in Catalog → Member sizes.</p> : null}
+      {newType && name && !have ? <p className="col-start-2 text-[11px] text-slate-400">A new type starts as engineered, made to order. Change it in Catalog → Member sizes.</p> : null}
     </div>
   );
 }

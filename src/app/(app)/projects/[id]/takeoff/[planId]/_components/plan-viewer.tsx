@@ -218,7 +218,7 @@ type ViewerMeasurement = {
 };
 
 /** Find area on a sheet it can't read (said on the click, and in the tool's help line once known). */
-const UNREADABLE = "This plan is drawn in a way Find area can't read — measure its rooms with Area (click the corners).";
+const UNREADABLE = "This plan is drawn in a format Find area can't read. Measure its rooms with Area (click the corners).";
 
 type Tool = "select" | "measure" | "calibrate" | "pan" | "ruler" | "autocount" | "findwalls" | "findarea" | "findopenings";
 
@@ -672,7 +672,7 @@ export function PlanViewer({
     try {
       await setJobUnits({ projectId, kind, ...change });
     } catch (e) {
-      setError(actionMessage(e, `The ${kind} list wasn't saved`));
+      setError(actionMessage(e, `The ${kind} list was not saved.`));
     }
   };
   // What a window / door is described by (a choice added while adding one shows at once).
@@ -704,8 +704,8 @@ export function PlanViewer({
     const elsewhere = placed - here.length;
     if (
       !window.confirm(
-        `Take ${line.name} off the list, and its ${placed} ${kind}${placed === 1 ? "" : "s"} off the plan?` +
-          (elsewhere > 0 ? ` (${elsewhere} on other sheets can't be brought back with Ctrl+Z.)` : " Ctrl+Z brings them back."),
+        `Remove ${line.name} from the list, and its ${placed} ${kind}${placed === 1 ? "" : "s"} from the plan?` +
+          (elsewhere > 0 ? ` (${elsewhere} on other sheets can't be brought back with Ctrl+Z.)` : "Press Ctrl+Z to restore them."),
       )
     )
       return;
@@ -718,7 +718,7 @@ export function PlanViewer({
         }
         router.refresh();
       } catch (e) {
-        setError(actionMessage(e, `The ${kind} wasn't taken off`));
+        setError(actionMessage(e, `The ${kind} was not removed.`));
       }
     });
   };
@@ -1063,7 +1063,7 @@ export function PlanViewer({
         await saveUpperFloor(projectId, id, value);
       } catch (err) {
         setUpperLocal(null);
-        setError(err instanceof Error ? err.message : "Couldn't save the floor above");
+        setError(err instanceof Error ? err.message : "Could not save the floor above.");
       }
     });
   };
@@ -1072,11 +1072,11 @@ export function PlanViewer({
     startTransition(async () => {
       try {
         const r = await sheetWalls(projectId, sourceId);
-        if (!r.walls.length) return setError("Nothing's traced on that sheet's walls yet — trace them first (Find walls does it in a click).");
+        if (!r.walls.length) return setError("No walls are traced on that sheet yet. Trace them first, or use Find walls.");
         if (!r.unitsPerFoot || !unitsPerFoot) return setError("Set the scale on both sheets first, so the floors line up.");
         startUpperPlacing(sourceId, r.walls as Pt[][], unitsPerFoot / r.unitsPerFoot, null);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Couldn't read that sheet");
+        setError(err instanceof Error ? err.message : "Could not read that sheet.");
       }
     });
   };
@@ -1672,7 +1672,7 @@ export function PlanViewer({
     }
     if (!removeIds.length) return setFlash(`Nothing of ${cond.name} under it to deduct from`);
     if (selfId) removeIds.push(selfId);
-    replaceShapes(removeIds, added, "a deduction", isArea ? "Deducted — Ctrl+Z to take it back" : "Wall taken out there — Ctrl+Z to take it back");
+    replaceShapes(removeIds, added, "a deduction", isArea ? "Deducted. Press Ctrl+Z to undo." : "Wall removed at that point. Press Ctrl+Z to undo.");
   };
 
   /**
@@ -1694,11 +1694,11 @@ export function PlanViewer({
       // (Not touching: joined through the doorways in the wall between — a wall up to 12" — never through the wall.)
       vectors && unitsPerFoot ? { segments: vectors, wallGap: unitsPerFoot, inch: unitsPerFoot / 12 } : undefined,
     );
-    if (!m) return setError("No opening between these two — Merge joins rooms that meet, or through a doorway or opening between them.");
+    if (!m) return setError("No opening between these two areas. Merge joins rooms that touch or that connect through a doorway or opening.");
     setError(null);
     setMulti([]);
     const other = a.conditionId !== b.conditionId ? ` into ${condById.get(a.conditionId)?.name ?? "the first one's takeoff"}` : "";
-    replaceShapes([a.id, b.id], [{ ...data, points: m.points, arcs: [], holes: m.holes }], "a merge", `Merged${other} — Ctrl+Z to undo`, 0);
+    replaceShapes([a.id, b.id], [{ ...data, points: m.points, arcs: [], holes: m.holes }], "a merge", `Merged${other}. Press Ctrl+Z to undo.`, 0);
   };
 
   /** Splits a picked area in two along the line clicked (Find area found two rooms as one, say). */
@@ -1707,7 +1707,7 @@ export function PlanViewer({
     if (!m) return setSplitting(null);
     const parts = splitOutlineAlong(m.points, path, SNAP_PX / 2 / zoom);
     if (!parts)
-      return setError("That line doesn't cut the area in two — start and end it at the area's edges (corners between inside the area), then right-click.");
+      return setError("That line doesn't divide the area in two. Start and end it at the area's edges (with any corners inside the area), then right-click.");
     setError(null);
     setSplitting(null);
     replaceShape(
@@ -1715,7 +1715,7 @@ export function PlanViewer({
       // (A hole goes with the part it's in.)
       parts.map((pts) => ({ points: pts, arcs: [], holes: (m.holes ?? []).filter((h) => insidePoly(pts, centroid(h))) })),
       "a split",
-      "Split in two — click either part to delete it or change it",
+      "Split in two. Click either part to delete or change it.",
     );
   };
 
@@ -1734,9 +1734,9 @@ export function PlanViewer({
   const breakOffPiece = (id: string, edge: number) => {
     const m = shapes.find((x) => x.id === id);
     const r = m ? breakOff(lineOf(m), edge) : null;
-    if (!r) return setFlash("This is one piece already — change it in the box in the corner");
+    if (!r) return setFlash("This is already one piece. Change it in the box in the corner.");
     const parts = [r.before, r.piece, r.after].filter((x): x is Line => !!x);
-    replaceShape(id, parts, "breaking off a piece", "Broken off — it's picked: Change items, or a takeoff in the corner box", r.before ? 1 : 0);
+    replaceShape(id, parts, "breaking off a piece", "Broken off and selected. Use Change items, or select a takeoff in the corner box.", r.before ? 1 : 0);
   };
 
   /** Takes the piece of a wall / line clicked out; what's on each side stays. */
@@ -1756,7 +1756,7 @@ export function PlanViewer({
     const m = shapes.find((x) => x.id === id);
     const two = m ? breakLine(lineOf(m), i) : null;
     if (!two) return setFlash("Break at a corner between the ends (not on a curve)");
-    replaceShape(id, two, "a break", "Broken in two — click either one to change it");
+    replaceShape(id, two, "a break", "Broken in two. Click either piece to change it.");
   };
 
   /** Takes a point out of the picked shape (it needs its fewest points left). */
@@ -1931,7 +1931,7 @@ export function PlanViewer({
           });
         }
         record({ kind: "update", id, before: prev, after: patch });
-        if (r.sizeNote && r.conditionId !== shape?.conditionId) setFlash(`Sized again — ${r.sizeNote}`);
+        if (r.sizeNote && r.conditionId !== shape?.conditionId) setFlash(`Resized: ${r.sizeNote}`);
       } catch (e) {
         if (patch.points)
           setOverrides((o) => {
@@ -1958,7 +1958,7 @@ export function PlanViewer({
         await deleteMeasurements({ projectId, ids: gone });
         setPending((p) => p.filter((m) => !gone.includes(m.id)));
         record({ kind: "deleteMany", label: `deleting ${gone.length} shapes`, ids: gone, data });
-        setFlash(`Deleted ${gone.length} shapes — Ctrl+Z brings them back`);
+        setFlash(`Deleted ${gone.length} shapes. Press Ctrl+Z to restore them.`);
       } catch (e) {
         setRemoving((s) => new Set([...s].filter((x) => !gone.includes(x))));
         setError(actionMessage(e, "Could not delete the shapes"));
@@ -2020,7 +2020,7 @@ export function PlanViewer({
             cased: r.cased,
           })),
         });
-        setFlash(`Cleared ${rows.length} measurement${rows.length === 1 ? "" : "s"} from ${c.name} — Ctrl+Z brings them back`);
+        setFlash(`Cleared ${rows.length} measurement${rows.length === 1 ? "" : "s"} from ${c.name}. Press Ctrl+Z to restore them.`);
       } catch (e) {
         setRemoving((s) => new Set([...s].filter((x) => !here.includes(x))));
         setError(actionMessage(e, "Could not clear the takeoff"));
@@ -2139,7 +2139,7 @@ export function PlanViewer({
       if (!ctl.signal.aborted) setAuto((a) => a && { ...a, status: "done", sample: sampleInfo });
     } catch (e) {
       if (ctl.signal.aborted || (e instanceof Error && e.message === "cancelled")) return;
-      setAuto((a) => a && { ...a, status: "error", message: actionMessage(e, "The search didn't work") });
+      setAuto((a) => a && { ...a, status: "error", message: actionMessage(e, "The search failed.") });
     }
   };
   /** Markers this takeoff already has on a sheet (found symbols there aren't counted twice). */
@@ -2162,7 +2162,7 @@ export function PlanViewer({
       try {
         const { ids } = await createCountMarkers({ projectId, conditionId: c.id, markers, materialItemId, cased });
         record({ kind: "createMany", ids, conditionId: c.id, markers, materialItemId, cased });
-        setFlash(`Added ${ids.length} count${ids.length === 1 ? "" : "s"} to ${c.name} — Ctrl+Z undoes them all`);
+        setFlash(`Added ${ids.length} count${ids.length === 1 ? "" : "s"} to ${c.name}. Press Ctrl+Z to undo all.`);
       } catch (e) {
         setError(actionMessage(e, "Could not add the counts"));
       }
@@ -2216,7 +2216,7 @@ export function PlanViewer({
     const n = Math.min(a.old.length, a.now.length);
     if (!n) return;
     saveAlign(pairId, composeAlign(sheetAlign, alignFromPairs(a.old.slice(0, n), a.now.slice(0, n))));
-    setFlash(n === 1 ? "Old sheet shifted to line up" : "Sheets lined up");
+    setFlash(n === 1 ? "Old sheet shifted to align" : "Sheets aligned");
   };
   // Takeoff shapes on (or inside) a change between the revisions.
   const changedShapes =
@@ -2360,7 +2360,7 @@ export function PlanViewer({
   const copySelected = () => {
     if (!selected || selected.pending) return;
     clipboard.current = shapeData(selected);
-    setFlash("Copied — Ctrl+V pastes at the pointer");
+    setFlash("Copied. Press Ctrl+V to paste at the pointer.");
   };
   /** Pastes the copied shape centred on `at` (or nudged off the original). */
   const pasteAt = (at: Pt | null) => {
@@ -2893,7 +2893,7 @@ export function PlanViewer({
         const r = findWalls(vectors, p, { unitsPerFoot, clickRadius: (SNAP_PX * 1.5) / zoom, outside: outsideFor(vectors, unitsPerFoot), doors: doorSwings, fills });
         if (r.ok) walls = r.runs as Pt[][];
       }
-      if (!walls) return setError("No wall there — click right on one of the floor above's walls (or trace them first with Find walls).");
+      if (!walls) return setError("No wall at that point. Click directly on one of the floor above's walls (or trace them first with Find walls).");
       setError(null);
       startUpperPlacing(sheet.id, walls, 1, p);
       return;
@@ -2918,12 +2918,12 @@ export function PlanViewer({
       if (!active || !sheet || active.type !== "OPENING") return;
       if (!unitsPerFoot) return setError("Set this sheet's scale before finding openings.");
       if (!vectors || !vectors.length)
-        return setError("This sheet has no line work to read (a scanned plan?) — openings can't be found here. Take them off with Measure.");
+        return setError("This sheet has no line work to read (it may be scanned), so openings can't be found here. Measure them manually with Measure.");
       if (e.detail >= 2) return;
       const click = toPage(e.clientX, e.clientY);
       const o = findOpening(vectors, click, { unitsPerFoot, swings: doorSwings });
-      if (!o) return setFlash("No opening there — click inside the opening (Measure takes one off by hand)");
-      if (openingTaken(o.a, o.b)) return setFlash("That opening is already taken off — nothing added");
+      if (!o) return setFlash("No opening at that point. Click inside the opening, or use Measure to measure it manually.");
+      if (openingTaken(o.a, o.b)) return setFlash("That opening is already measured. Nothing was added.");
       recentOpenings.current = [...recentOpenings.current.filter((r) => Date.now() - r.at < 3000), { a: o.a, b: o.b, at: Date.now() }];
       setOpeningSnap({ click, a: o.a, b: o.b, key: Date.now() });
       save(active, [o.a, o.b]);
@@ -2934,7 +2934,7 @@ export function PlanViewer({
       if (!active || !sheet) return;
       if (!unitsPerFoot) return setError("Set this sheet's scale before finding walls.");
       if (!vectors || !vectors.length)
-        return setError("This sheet has no line work to read (a scanned plan?) — walls can't be found here. Trace them with Measure.");
+        return setError("This sheet has no line work to read (it may be scanned), so walls can't be found here. Trace them with Measure.");
       const click = toPage(e.clientX, e.clientY);
       const t0 = performance.now();
       const r = findWalls(vectors, click, { unitsPerFoot, clickRadius: (SNAP_PX * 1.5) / zoom, outside: outsideFor(vectors, unitsPerFoot), doors: doorSwings, fills });
@@ -2944,9 +2944,9 @@ export function PlanViewer({
         void logWallFind({ ...log, ok: false, reason: r.reason });
         return setError(
           r.reason === "no-line"
-            ? "No line there — click right on one of the wall's lines."
+            ? "No line at that point. Click directly on one of the wall's lines."
             : r.reason === "no-wall"
-              ? "That line doesn't look like a wall (no open stud space beside it). Try another of the wall's lines."
+              ? "That line does not appear to be a wall (no open stud space beside it). Try another of the wall's lines."
               : "Set this sheet's scale before finding walls.",
         );
       }
@@ -2972,7 +2972,7 @@ export function PlanViewer({
       const found = { ...log, ok: true, kind: r.kind, thicknessIn: r.thicknessIn, lengthFt: r.lengthFt, runs: r.runs as Pt[][] };
       if (!runs.length && !little.length) {
         void logWallFind({ ...found, addedLf: 0, measurementIds: [] });
-        return setFlash("Those walls are already measured — nothing added.");
+        return setFlash("Those walls are already measured. Nothing was added.");
       }
       for (const run of [...runs, ...little.map((l) => l.run)]) justAdded.current.push({ sheetId: sheet.id, points: run, at: now });
       const lf = runsLf(runs) / unitsPerFoot;
@@ -2998,7 +2998,7 @@ export function PlanViewer({
       if (!active || !sheet) return;
       if (!unitsPerFoot) return setError("Set this sheet's scale before finding areas.");
       if (!vectors || !vectors.length)
-        return setError("This sheet has no line work to read (a scanned plan?) — areas can't be found here. Trace them with Measure.");
+        return setError("This sheet has no line work to read (it may be scanned), so areas can't be found here. Trace them with Measure.");
       const click = toPage(e.clientX, e.clientY);
       const t0 = performance.now();
       const forSheet = sheet.id;
@@ -3030,11 +3030,11 @@ export function PlanViewer({
             void logAreaFind({ ...log, ok: false, reason: r.reason });
             return setError(
               r.reason === "in-wall"
-                ? "That's on a wall — click inside the room."
+                ? "That point is on a wall. Click inside the room."
                 : r.reason === "open"
-                  ? "No closed-in room there — it runs out to the outside. Click inside a room, or trace it with Measure."
+                  ? "No enclosed room there; the space opens to the outside. Click inside a room, or trace it with Measure."
                   : r.reason === "too-small"
-                    ? "Nothing there to measure — click inside the room."
+                    ? "Nothing to measure there. Click inside the room."
                     : r.reason === "unreadable"
                       ? UNREADABLE
                       : "Set this sheet's scale before finding areas.",
@@ -3064,13 +3064,13 @@ export function PlanViewer({
             // (Slivers along the shared walls aren't rooms.)
             pieces = pieces.filter((p) => sf(p) >= 2);
             void logAreaFind({ ...log, ok: true, areaSf: r.areaSf, outline: r.outline });
-            if (!pieces.length) return setFlash(`That room is already measured in ${cond.name} — nothing added.`);
+            if (!pieces.length) return setFlash(`That room is already measured in ${cond.name}. Nothing was added.`);
             const added = pieces.reduce((s, p) => s + sf(p), 0);
             createMany(
               pieces.map((p) => ({ ...shapeFor(cond, forSheet, p.points), holes: p.holes })),
               "adding an area",
             );
-            return setFlash(`Added ${num(added)} sf (${num(r.areaSf - added)} sf already measured in ${cond.name}, left out) — Ctrl+Z to take it back`);
+            return setFlash(`Added ${num(added)} sf (${num(r.areaSf - added)} sf already measured in ${cond.name} was excluded). Press Ctrl+Z to undo.`);
           }
           createShape(
             shapeFor(cond, forSheet, r.outline),
@@ -4052,7 +4052,7 @@ export function PlanViewer({
               <strong>
                 Rev {revision.revision} — replaced by Rev {revision.replacedBy.revision}.
               </strong>
-              <span>Kept for comparing; its takeoffs moved to the new revision.</span>
+              <span>Kept for comparison; its takeoffs were moved to the new revision.</span>
               <Link href={`${base}/${revision.replacedBy.id}`} className="ml-auto font-semibold underline">
                 Open Rev {revision.replacedBy.revision}
               </Link>
@@ -4062,7 +4062,7 @@ export function PlanViewer({
               <strong>Rev {revision.revision}</strong>
               {prevRev ? (
                 prevRev.replaced ? (
-                  <span>· takeoffs brought forward from Rev {prevRev.revision}</span>
+                  <span>· takeoffs carried forward from Rev {prevRev.revision}</span>
                 ) : (
                   <span>
                     · replaces Rev {prevRev.revision}, which still has {prevRev.sheets.reduce((n, x) => n + x.count, 0)} measurement(s)
@@ -4171,7 +4171,7 @@ export function PlanViewer({
             <Pencil className="mr-1 h-3.5 w-3.5 text-slate-400" />
             <input
               aria-label="Page name"
-              title="This page's name — type over it to rename the page"
+              title="Page name. Type over it to rename the page."
               className="w-40 rounded border border-slate-300 px-1.5 py-1 text-xs hover:border-slate-400 focus:border-blue-500 focus:outline-none"
               value={sheetName}
               onChange={(e) => setSheetName(e.target.value)}
@@ -4231,7 +4231,7 @@ export function PlanViewer({
 
         {/* Tools */}
         <div className="flex items-center gap-1">
-          <ToolButton active={tool === "select"} onClick={() => setTool("select")} title="Select (V) — click a shape; drag to pan">
+          <ToolButton active={tool === "select"} onClick={() => setTool("select")} title="Select (V): click a shape; drag to pan">
             <MousePointer2 className="h-3.5 w-3.5" />
           </ToolButton>
           <ToolButton active={tool === "pan"} onClick={() => setTool("pan")} title="Pan (hold Space)">
@@ -4244,7 +4244,7 @@ export function PlanViewer({
               setRuler([]);
               setCalib([]);
             }}
-            title="Ruler (R) — click two points to read a distance. Nothing is saved."
+            title="Ruler (R): click two points to measure a distance. Nothing is saved."
           >
             <RulerDimensionLine className="h-3.5 w-3.5" /> Ruler
           </ToolButton>
@@ -4264,7 +4264,7 @@ export function PlanViewer({
             <ToolButton
               active={arcNext}
               onClick={() => setArcNext((v) => !v)}
-              title="Arc (A) — the next click is a point on the curve, the click after is where it ends"
+              title="Arc (A): the next click sets a point on the curve, and the following click sets its end"
             >
               <Spline className="h-3.5 w-3.5" /> Arc
             </ToolButton>
@@ -4278,7 +4278,7 @@ export function PlanViewer({
                   setTool("measure");
                 } else startAuto();
               }}
-              title="Auto-count — box one symbol and find every copy of it"
+              title="Auto-count: draw a box around one symbol to find every copy of it"
             >
               <ScanSearch className="h-3.5 w-3.5" /> Auto-count
             </ToolButton>
@@ -4295,7 +4295,7 @@ export function PlanViewer({
                   showTakeoff(active.id);
                 }
               }}
-              title="Find walls — click one wall and it finds the walls connected to it (plans made in CAD)"
+              title="Find walls: click one wall to find the walls connected to it (CAD plans)"
             >
               <WandSparkles className="h-3.5 w-3.5" /> Find walls
             </ToolButton>
@@ -4312,7 +4312,7 @@ export function PlanViewer({
                   showTakeoff(active.id);
                 }
               }}
-              title="Find openings — click inside an opening and it's added jamb to jamb, with its header and studs (plans made in CAD)"
+              title="Find openings: click inside an opening to add it jamb to jamb, with its header and studs (CAD plans)"
             >
               <DoorOpen className="h-3.5 w-3.5" /> Find openings
             </ToolButton>
@@ -4329,13 +4329,13 @@ export function PlanViewer({
                   showTakeoff(active.id);
                 }
               }}
-              title="Find area — click inside a room and its floor is added, to the inside of the walls (plans made in CAD)"
+              title="Find area: click inside a room to add its floor area to the inside of the walls (CAD plans)"
             >
               <PaintBucket className="h-3.5 w-3.5" /> Find area
             </ToolButton>
           ) : null}
           {active && (active.type === "AREA" || active.type === "LINEAR") ? (
-            <ToolButton active={deduct} onClick={() => setDeduct((d) => !d)} title="Deduction (D) — subtracts from the takeoff">
+            <ToolButton active={deduct} onClick={() => setDeduct((d) => !d)} title="Deduction (D): subtracts from the takeoff">
               <Minus className="h-3.5 w-3.5" /> Deduct
             </ToolButton>
           ) : null}
@@ -4343,7 +4343,7 @@ export function PlanViewer({
             <ToolButton
               active={clearing}
               onClick={() => setClearing((v) => !v)}
-              title={`Delete every measurement of ${active.name} (asks first; Ctrl+Z undoes)`}
+              title={`Delete every measurement of ${active.name} (confirmation required; Ctrl+Z to undo)`}
             >
               <Eraser className="h-3.5 w-3.5" /> Clear takeoff
             </ToolButton>
@@ -4352,7 +4352,7 @@ export function PlanViewer({
           <button
             type="button"
             onClick={() => writeLabels(labelMode === "joists" ? "all" : labelMode === "all" ? "none" : "joists")}
-            title="Labels on the plan — Joists: what each joist area uses · All: every takeoff's lengths too · Off. Click to switch."
+            title="Labels on the plan. Joists: what each joist area uses · All: every takeoff's lengths as well · Off. Click to switch."
             className={cn(
               "inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors",
               labelMode !== "none" ? "border-blue-200 bg-blue-50 text-blue-800" : "border-slate-300 bg-white text-slate-500 hover:bg-slate-50",
@@ -4391,7 +4391,7 @@ export function PlanViewer({
               }}
               onPickSheet={pickUpperSheet}
               onMove={moveUpper}
-              onRemove={() => window.confirm("Take the floor above off this sheet?") && saveUpper(null)}
+              onRemove={() => window.confirm("Remove the floor above from this sheet?") && saveUpper(null)}
             />
           ) : null}
           <div className="mx-1 h-6 w-px bg-slate-200" />
@@ -4413,14 +4413,14 @@ export function PlanViewer({
           <ToolButton
             active={panel === "totals"}
             onClick={() => togglePanel("totals")}
-            title="Totals — each takeoff on this sheet and the whole job, updated as you measure"
+            title="Totals: each takeoff on this sheet and the whole job, updated as you measure"
           >
             <Sigma className="h-3.5 w-3.5" /> Totals
           </ToolButton>
           <ToolButton
             active={panel === "materials"}
             onClick={() => togglePanel("materials")}
-            title="Material list — everything the takeoff orders, updated as you measure"
+            title="Material list: everything the takeoff orders, updated as you measure"
           >
             <ClipboardList className="h-3.5 w-3.5" /> Material list
           </ToolButton>
@@ -4448,7 +4448,7 @@ export function PlanViewer({
               resetView();
               if (el && size) setZoom(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, (el.clientWidth - 32) / (next % 180 ? size.h : size.w))));
             }}
-            title={`Rotate the plan 90° (now ${rotation}°) — only how it's shown; your takeoffs stay put`}
+            title={`Rotate the plan 90° (currently ${rotation}°). This changes the view only; takeoffs are not affected.`}
           >
             <RotateCw className="h-3.5 w-3.5" />
             {rotation ? <span className="text-[11px] tabular-nums">{rotation}°</span> : null}
@@ -4479,44 +4479,39 @@ export function PlanViewer({
         ) : dirFor ? (
           <span>
             <strong className="font-medium text-slate-800">Member direction:</strong>{" "}
-            {edgePick ? "click a wall of the outline — members run parallel to it." : "pick Horizontal (H), Vertical (V) or Parallel to a wall (E)."}{" "}
-            {"points" in dirFor ? "Enter = the closer of horizontal / vertical" : "Enter = keep the current direction"} · Esc = cancel.
+            {edgePick ? "click a wall of the outline. Members run parallel to it." : "select Horizontal (H), Vertical (V) or Parallel to a wall (E)."}{" "}
+            {"points" in dirFor ? "Enter: closer of horizontal or vertical" : "Enter: keep the current direction"} · Esc: cancel.
           </span>
         ) : tool === "findwalls" ? (
           <span>
-            <strong className="font-medium text-slate-800">Find walls{active ? ` · ${active.name}` : ""}:</strong> click a wall — it and the walls connected to
-            it are added. Ctrl+Z takes them back; pick one and Delete to drop it. Esc = stop. <span className="text-slate-400">Check before relying on this.</span>
+            <strong className="font-medium text-slate-800">Find walls{active ? ` · ${active.name}` : ""}:</strong> click a wall to add it and the walls connected to it. Press Ctrl+Z to undo, or select a wall and press Delete to remove it. Press Esc to stop. <span className="text-slate-400">Check before relying on this.</span>
           </span>
         ) : tool === "findopenings" ? (
           <span>
-            <strong className="font-medium text-slate-800">Find openings{active ? ` · ${active.name}` : ""}:</strong> click inside an opening — it's added jamb to
-            jamb with its header and studs; a pair side by side comes as one. A click on a wall adds nothing. Ctrl+Z takes it back. By hand: Measure. Esc = stop. <span className="text-slate-400">Check before relying on this.</span>
+            <strong className="font-medium text-slate-800">Find openings{active ? ` · ${active.name}` : ""}:</strong> click inside an opening to add it jamb to jamb with its header and studs; a side-by-side pair is added as one. Clicking a wall adds nothing. Press Ctrl+Z to undo. To measure manually, use Measure. Press Esc to stop. <span className="text-slate-400">Check before relying on this.</span>
           </span>
         ) : tool === "findarea" ? (
           <span>
-            <strong className="font-medium text-slate-800">Find area{active ? ` · ${active.name}` : ""}:</strong> click inside a room — its floor is added, to
-            the inside of the walls. Ctrl+Z takes it back. Two rooms came as one? Pick it, then ✂ Split. Esc = stop. <span className="text-slate-400">Check before relying on this.</span>
+            <strong className="font-medium text-slate-800">Find area{active ? ` · ${active.name}` : ""}:</strong> click inside a room to add its floor area to the inside of the walls. Press Ctrl+Z to undo. If two rooms are added as one, select it, then click ✂ Split. Press Esc to stop. <span className="text-slate-400">Check before relying on this.</span>
             {sheetUnreadable ? <strong className="ml-1 text-amber-700">{UNREADABLE}</strong> : null}
           </span>
         ) : tool === "autocount" ? (
           <span>
-            <strong className="font-medium text-slate-800">Auto-count{active ? ` · ${active.name}` : ""}:</strong> drag a box around one symbol. Found ones show
-            as dashed rings — click a ring to leave it out, then Add. Esc = cancel. <span className="text-slate-400">Check before relying on this.</span>
+            <strong className="font-medium text-slate-800">Auto-count{active ? ` · ${active.name}` : ""}:</strong> drag a box around one symbol. Matches appear as dashed rings; click a ring to exclude it, then click Add. Press Esc to cancel. <span className="text-slate-400">Check before relying on this.</span>
           </span>
         ) : tool === "ruler" ? (
           <span>
-            <strong className="font-medium text-slate-800">Ruler:</strong> click two points to read the distance — nothing is saved. Click again to start a new
-            one · Shift = straight · Esc = clear.
+            <strong className="font-medium text-slate-800">Ruler:</strong> click two points to measure the distance (nothing is saved). Click again to start a new measurement. Shift: straight · Esc: clear.
             {!unitsPerFoot ? <strong className="ml-1 text-amber-700">Set the scale first.</strong> : null}
           </span>
         ) : tool === "calibrate" ? (
           <span>
             <strong className="font-medium text-slate-800">Calibrate:</strong>{" "}
             {calib.length === 0
-              ? "Step 1 of 3 — click one end of a dimension you know (the longer the better). Shift keeps it straight."
+              ? "Step 1 of 3: click one end of a known dimension (a longer dimension is more accurate). Hold Shift to keep it straight."
               : calib.length === 1
-                ? "Step 2 of 3 — click the other end."
-                : "Step 3 of 3 — type how long that line is in the box on the plan, then Set scale."}
+                ? "Step 2 of 3: click the other end."
+                : "Step 3 of 3: enter the length of that line in the box on the plan, then click Set scale."}
           </span>
         ) : tool === "measure" && active ? (
           <span>
@@ -4524,26 +4519,26 @@ export function PlanViewer({
             <strong className="font-medium text-slate-800">{active.name}</strong>
             {deduct && (active.type === "AREA" || active.type === "LINEAR") ? <strong className="ml-1 text-rose-700">(deduction)</strong> : null} —{" "}
             {isUnitType(active.type)
-              ? `click each ${unitKind(active.type)} — it goes in as the one in the panel. Select a marker to change which ${unitKind(active.type)} it is.`
+              ? `click each ${unitKind(active.type)}; each is added as the one selected in the panel. Select a marker to change which ${unitKind(active.type)} it is.`
               : active.type === "COUNT"
                 ? "click each item."
                 : active.type === "WALL"
                   ? "click each corner along the wall; right-click, double-click or Enter to finish the run (end on the first corner to close the building)."
                   : active.type === "OPENING"
-                    ? "click one side of the opening, then the other. Each line is one opening; its length is the width. (Find openings: one click inside it.)"
+                    ? "click one side of the opening, then the other. Each line is one opening; its length is the width. (Find openings: click once inside the opening.)"
                     : active.type === "HIP_VALLEY"
-                      ? "click the wall corner, then the ridge end; right-click, double-click or Enter to finish. Each line is one piece — its pitch is in the card on the plan."
+                      ? "click the wall corner, then the ridge end; right-click, double-click or press Enter to finish. Each line is one piece; its pitch is shown in the card on the plan."
                       : active.type === "BEAM"
-                        ? "click one bearing end, then the other; right-click, double-click or Enter to finish. Each line is one beam — the bearing is added at both ends."
+                        ? "click one bearing end, then the other; right-click, double-click or press Enter to finish. Each line is one beam; bearing is added at both ends."
                         : active.type === "LINEAR"
-                          ? "click points along the line; right-click, double-click or Enter to finish."
-                          : "click the corners; click the first point, right-click, double-click or Enter to close."}{" "}
+                          ? "click points along the line; right-click, double-click or press Enter to finish."
+                          : "click the corners; click the first point, right-click, double-click or press Enter to close."}{" "}
             {arcNext ? (
               <strong className="mr-1 text-amber-700">Arc: click a point on the curve, then where it ends.</strong>
             ) : draftArcs.includes(draft.length - 1) && draft.length > 0 ? (
               <strong className="mr-1 text-amber-700">Arc: click where the curve ends.</strong>
             ) : null}
-            {!isCountType(active.type) ? `Shift = straight${canArc(active.type) ? " · A = arc" : ""} · Backspace = undo point · Esc = cancel.` : null}
+            {!isCountType(active.type) ? `Shift: straight${canArc(active.type) ? " · A = arc" : ""} · Backspace: undo point · Esc: cancel.` : null}
             {active.type === "FRAMING" ? " After closing the outline you'll choose horizontal, vertical or parallel to a wall." : null}
             {!unitsPerFoot && !isCountType(active.type) ? <strong className="ml-1 text-amber-700">Set the scale first.</strong> : null}
           </span>
@@ -4551,15 +4546,15 @@ export function PlanViewer({
           <span>
             {unitsPerFoot ? null : (
               <strong className="mr-2 text-amber-700">
-                This sheet has no scale — pick one or calibrate.
-                {scaleRec ? ` The scale list marks ${scaleRec.label} Recommended: ${scaleRec.why} Your call — check a dimension with the Ruler after.` : null}
+                This sheet has no scale. Select one or calibrate.
+                {scaleRec ? `The scale list marks ${scaleRec.label} Recommended: ${scaleRec.why} Verify by checking a dimension with the Ruler.` : null}
               </strong>
             )}
             {tool === "select" && selected
-              ? "Drag a point to move it · double-click an edge to add a point · double-click a point to curve or straighten it · right-click a point to remove it · Ctrl+C / Ctrl+V / Ctrl+D copy, paste, duplicate · Ctrl+Z undo."
+              ? "Drag a point to move it · double-click an edge to add a point · double-click a point to curve or straighten it · right-click a point to remove it · Ctrl+C / Ctrl+V / Ctrl+D: copy, paste, duplicate · Ctrl+Z: undo."
               : tool === "select"
-                ? "Click a shape to pick it · drag a box on the plan to pick every shape inside it (Shift adds more) · Delete removes them. Right-drag (or hold Space) to pan. Ctrl+Z undoes."
-                : "Pick a takeoff on the left, then Measure. Scroll to zoom; right-drag (or hold Space) to pan. Right-click finishes a shape. Ctrl+Z undoes."}
+                ? "Click a shape to select it · drag a box on the plan to select every shape inside it (Shift adds more) · Delete: remove selected. Right-drag (or hold Space) to pan. Ctrl+Z: undo."
+                : "Select a takeoff on the left, then click Measure. Scroll to zoom; right-drag (or hold Space) to pan. Right-click finishes a shape. Ctrl+Z: undo."}
           </span>
         )}
       </div>
@@ -4593,7 +4588,7 @@ export function PlanViewer({
             type="button"
             onClick={() => setLibraryOpen(true)}
             className="flex w-full items-center gap-2 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-left text-xs text-slate-800 hover:border-blue-300 hover:bg-blue-50"
-            title="The takeoffs saved in your templates: add the ones this job needs, items and all"
+            title="The takeoffs saved in your templates. Add the ones this job needs, including their items."
           >
             <Library className="h-3.5 w-3.5 text-blue-700" />
             <span className="flex-1">Add from your Library</span>
@@ -4646,11 +4641,11 @@ export function PlanViewer({
           </div>
           <ul className="min-h-0 flex-1 overflow-y-auto">
             {conditions.length === 0 ? (
-              <li className="px-3 py-2 text-xs text-slate-500">No takeoffs yet — click New takeoff to make one, or pull some from your Library.</li>
+              <li className="px-3 py-2 text-xs text-slate-500">No takeoffs yet. Click New takeoff to create one, or add takeoffs from your Library.</li>
             ) : null}
             {conditions.length > 0 && shownList.length === 0 ? (
               <li className="px-3 py-2 text-xs text-slate-500">
-                {findQ ? "None by that name — New takeoff makes one." : "Nothing measured on this page yet — find a takeoff above (or pull one from your Library) and start measuring."}
+                {findQ ? "No takeoffs match that name. Click New takeoff to create one." : "Nothing measured on this page yet. Find a takeoff above (or add one from your Library) and start measuring."}
               </li>
             ) : null}
             {shownList.map((c) => {
@@ -4660,7 +4655,7 @@ export function PlanViewer({
               const kind = [
                 CONDITION_TYPE_LABELS[c.type as ConditionType] ?? c.type,
                 // The span-table takeoff you draw with: its areas go to the takeoff of their size.
-                c.spanTable && !c.memberSize ? ` · draw with this — areas go to their size (${c.spanTable})` : "",
+                c.spanTable && !c.memberSize ? `· draw with this; areas go to their size (${c.spanTable})` : "",
                 c.pitch > 0 ? ` · ${num(c.pitch, 2)}/12` : "",
                 c.type === "BEAM"
                   ? (() => {
@@ -4770,7 +4765,7 @@ export function PlanViewer({
                       {c.referenceOnly ? (
                         <span
                           className="shrink-0 rounded bg-slate-100 px-1 text-[10px] font-medium text-slate-600 ring-1 ring-inset ring-slate-200"
-                          title="Reference only — not on the estimate"
+                          title="Reference only: not on the estimate"
                         >
                           Ref
                         </span>
@@ -4783,7 +4778,7 @@ export function PlanViewer({
                       type="button"
                       aria-label={infoOpen.has(c.id) ? `Hide details of ${c.name}` : `Show details of ${c.name}`}
                       aria-expanded={infoOpen.has(c.id)}
-                      title="Details — totals, cost and what it orders"
+                      title="Details: totals, cost and items ordered"
                       className={cn("rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700", !infoOpen.has(c.id) && quiet)}
                       onClick={(e) => {
                         e.stopPropagation();
@@ -4862,7 +4857,7 @@ export function PlanViewer({
                           ))}
                         </ul>
                       ) : (
-                        <p className="text-slate-400">Orders nothing yet — add items with the pencil.</p>
+                        <p className="text-slate-400">No items yet. Click the pencil to add items.</p>
                       )}
                     </div>
                   ) : null}
@@ -4890,9 +4885,9 @@ export function PlanViewer({
               }}
             >
               <p className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                <span className="inline-block h-0.5 w-6 border-t-2 border-dashed border-red-600" /> How long is that red line?
+                <span className="inline-block h-0.5 w-6 border-t-2 border-dashed border-red-600" /> What is the length of the red line?
               </p>
-              <p className="mt-0.5 text-xs text-slate-500">The real distance, from the dimension on the plan.</p>
+              <p className="mt-0.5 text-xs text-slate-500">Enter the actual distance from the dimension on the plan.</p>
               <div className="mt-3 flex items-end gap-2">
                 <label className="flex-1">
                   <span className="label">Feet</span>
@@ -4925,7 +4920,7 @@ export function PlanViewer({
                 <Button type="button" variant="ghost" onClick={() => setCalib([])}>
                   Redo the line
                 </Button>
-                <span className="ml-auto text-[11px] text-slate-400">Enter = set · Esc = redo</span>
+                <span className="ml-auto text-[11px] text-slate-400">Enter: set · Esc: redo</span>
               </div>
             </form>
           ) : null}
@@ -5211,9 +5206,9 @@ export function PlanViewer({
                                 const closed = !isLineType(c.type);
                                 const n = selected.points.length;
                                 if (i === 0 || (!closed && i === n - 1))
-                                  return setFlash("An end point can't be an arc point — pick a point between two others");
+                                  return setFlash("An end point can't be an arc point. Select a point between two others.");
                                 if (arcs.includes(i - 1) || arcs.includes(closed ? (i + 1) % n : i + 1))
-                                  return setFlash("The points on each side of an arc point have to be corners");
+                                  return setFlash("The points on each side of an arc point must be corners.");
                                 patchShape(selected.id, { points: selected.points, arcs: [...arcs, i].sort((a, b) => a - b) });
                               }}
                               onContextMenu={(e) => {
@@ -5502,7 +5497,7 @@ export function PlanViewer({
                       <button
                         type="button"
                         className="flex h-7 items-center gap-1 whitespace-nowrap rounded-md px-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                        title="Make these two areas one — the edge between them goes. Ctrl+Z puts them back."
+                        title="Merge these two areas into one and remove the edge between them. Ctrl+Z restores them."
                         onClick={mergePicked}
                       >
                         <Combine className="h-3.5 w-3.5" /> Merge
@@ -5554,7 +5549,7 @@ export function PlanViewer({
                             <button
                               type="button"
                               className={btn}
-                              title="Two lines from here, each changed on its own"
+                              title="Creates two lines from this point, each edited separately"
                               onClick={() => breakLineAt(selected.id, i)}
                             >
                               <Scissors className="h-3.5 w-3.5" /> Break here
@@ -5563,7 +5558,7 @@ export function PlanViewer({
                           <button
                             type="button"
                             className={btn}
-                            title="Take this point out (a right-click on it does too)"
+                            title="Remove this point (or right-click it)"
                             onClick={() => removeShapePoint(selected.id, i)}
                           >
                             <Minus className="h-3.5 w-3.5" /> Remove point
@@ -5581,7 +5576,7 @@ export function PlanViewer({
                           <button
                             type="button"
                             className={btn}
-                            title="This piece becomes its own line, picked — then Change items or pick another takeoff for it"
+                            title="Makes this piece a separate line and selects it. Then use Change items or select another takeoff for it."
                             onClick={() => breakOffPiece(selected.id, edge)}
                           >
                             <Scissors className="h-3.5 w-3.5" /> Break off
@@ -5591,7 +5586,7 @@ export function PlanViewer({
                           <button
                             type="button"
                             className={btn}
-                            title="Take just this piece out; the rest stays"
+                            title="Remove only this piece; the rest remains"
                             onClick={() => deleteLinePiece(selected.id, edge)}
                           >
                             <Trash2 className="h-3.5 w-3.5" /> Delete piece
@@ -5601,11 +5596,11 @@ export function PlanViewer({
                           <button
                             type="button"
                             className={btn}
-                            title="Split this area in two: click one side, then the other, across where it should split"
+                            title="Split this area in two: click one side, then the other, across the split line"
                             onClick={() => {
                               setSplitting({ id: selected.id, pts: [] });
                               setEdgeChip(null);
-                              setFlash("Split: click across the area where it splits — as many points as it takes. Right-click = done · Esc = cancel.");
+                              setFlash("Split: click across the area where it splits — as many points as it takes. Right-click: done · Esc: cancel.");
                             }}
                           >
                             <Scissors className="h-3.5 w-3.5" /> Split
@@ -5615,7 +5610,7 @@ export function PlanViewer({
                           <button
                             type="button"
                             className={btn}
-                            title="A new point right here — drag it where it goes"
+                            title="Add a point here, then drag it into position"
                             onClick={() => {
                               const ends = [selected.points[edge], selected.points[(edge + 1) % selected.points.length]];
                               addShapePoint(selected.id, edge, edgeNear(ends, at, false, Infinity)?.at ?? at);
@@ -5827,7 +5822,7 @@ export function PlanViewer({
                           Back to the takeoff&apos;s pitch
                         </button>
                       ) : (
-                        "Blank = the takeoff's pitch. Stays till you change it."
+                        "Blank = the takeoff's pitch. Applies until you change it."
                       )}
                     </p>
                   </>
@@ -5853,7 +5848,7 @@ export function PlanViewer({
                           Back to the takeoff&apos;s height
                         </button>
                       ) : (
-                        `Blank = the takeoff's${active.height ? ` ${num(active.height, 2)}'` : ""}. Stays till you change it.`
+                        `Blank = the takeoff's${active.height ? ` ${num(active.height, 2)}'` : ""}. Applies until you change it.`
                       )}
                     </p>
                   </>
@@ -5945,12 +5940,12 @@ export function PlanViewer({
                   <CasedSwitch value={casedPick[active.id] ?? true} onChange={(v) => setCasedPick((cur) => ({ ...cur, [active.id]: v }))} />
                 ) : null}
                 <p className="mt-2 text-[11px] text-slate-500">
-                  {`Click a ${unitKind(active.type)} on the list (or press its number), then click the plan. The number shows on each ${unitKind(active.type)} placed.`}
+                  {`Click a ${unitKind(active.type)} in the list (or press its number), then click the plan. The number appears on each ${unitKind(active.type)} placed.`}
                 </p>
                 {active.unassignedDoors ? (
                   <p className="mt-1 text-[11px] text-rose-700">
                     {active.unassignedDoors === 1 ? `1 ${unitKind(active.type)} still needs` : `${active.unassignedDoors} ${unitKind(active.type)}s still need`}{" "}
-                    one picked (red ?).
+                    one selected (red ?).
                   </p>
                 ) : null}
               </div>
@@ -6087,7 +6082,7 @@ export function PlanViewer({
                 </Button>
               </div>
               <p className="mt-2 text-xs text-slate-500">
-                {edgePick ? "Point at a wall of the outline — it highlights — and click it." : "Hover a choice to preview it on the plan."}
+                {edgePick ? "Point to a wall of the outline until it highlights, then click it." : "Point to a choice to preview it on the plan."}
                 {readout ? <span className="ml-1 font-medium text-slate-700">{readout}</span> : null}
               </p>
             </div>
@@ -6102,8 +6097,7 @@ export function PlanViewer({
                   <div className="min-w-0">
                     <p className="font-semibold text-slate-900">Set this sheet&apos;s scale first</p>
                     <p className="mt-0.5 text-sm text-slate-600">
-                      &ldquo;{sheet.name}&rdquo; has no scale yet, so nothing you draw would get a length or area. Pick the scale printed on the sheet, or
-                      calibrate from a dimension you know.
+                      &ldquo;{sheet.name}” has no scale yet, so nothing drawn will have a length or area. Select the scale printed on the sheet, or calibrate from a known dimension.
                     </p>
                   </div>
                 </div>
@@ -6222,7 +6216,7 @@ export function PlanViewer({
                         <option value="__new">+ New takeoff like this…</option>
                       </select>
                     ) : (
-                      <p className="mt-2 text-xs text-slate-500">Different kinds of takeoffs — they can be deleted together, but not moved to one takeoff.</p>
+                      <p className="mt-2 text-xs text-slate-500">Different types of takeoffs can be deleted together but not moved to one takeoff.</p>
                     )}
                     {type && newLikeMany !== null ? (
                       <form
@@ -6243,12 +6237,12 @@ export function PlanViewer({
                               });
                               setNewLikeMany(null);
                               setMulti([]);
-                              setFlash(`Made ${name} with ${before.length} shapes — change its settings (height, size…) here`);
+                              setFlash(`Created ${name} with ${before.length} shapes. Change its settings (height, size, etc.) here`);
                               freshCopy.current = r;
                               // Its settings, to make it what it's for (a 10' wall, another size…).
                               router.push(`${editHref(r.id)}&fresh=1`, { scroll: false });
                             } catch (err) {
-                              setError(err instanceof Error ? err.message : "Could not make the takeoff");
+                              setError(err instanceof Error ? err.message : "Could not create the takeoff");
                             }
                           });
                         }}
@@ -6283,7 +6277,7 @@ export function PlanViewer({
                           variant="secondary"
                           className="!border-blue-300 !text-blue-700 hover:!bg-blue-50"
                           onClick={() => changeItems(ids)}
-                          title="Gives just these shapes their own items (a porch ceiling in pine, not drywall)"
+                          title="Assigns separate items to these shapes only (for example, a pine porch ceiling instead of drywall)"
                         >
                           <ListChecks className="h-3.5 w-3.5" /> Change items
                         </Button>
@@ -6293,7 +6287,7 @@ export function PlanViewer({
                       </Button>
                     </div>
                     <p className="mt-2 text-[11px] text-slate-500">
-                      Shift+click a shape to add or drop it · Shift+drag adds a box · Esc clears · Ctrl+Z undoes
+                      Shift+click: add or remove a shape · Shift+drag: add a box · Esc: clear · Ctrl+Z: undo
                     </p>
                   </div>
                 );
@@ -6309,7 +6303,7 @@ export function PlanViewer({
                   <div className="absolute left-1/2 top-3 z-20 w-96 -translate-x-1/2 rounded-xl border border-rose-200 bg-white p-3 text-sm shadow-lg">
                     <p className="font-semibold text-slate-900">Clear {active.name}?</p>
                     <p className="mt-1 text-xs text-slate-600">
-                      Deletes its measurements — only this takeoff&apos;s. The takeoff, its settings and items stay. Ctrl+Z puts them back.
+                      Deletes this takeoff&apos;s measurements only. The takeoff, its settings and items remain. Ctrl+Z restores them.
                     </p>
                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
                       <Button type="button" size="sm" variant="danger" disabled={!here} onClick={() => clearTakeoff(active, false)}>
@@ -6417,15 +6411,14 @@ export function PlanViewer({
                 <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
                   {sel.m.sizeLocked ? (
                     <>
-                      Size picked by you.
+                      Size selected manually.
                       <button type="button" className="font-medium text-blue-700 hover:underline" onClick={() => patchShape(sel.m.id, { sizeLocked: false })}>
                         Back to auto ({sel.c.spanTable})
                       </button>
                     </>
                   ) : (
                     <>
-                      Sized by {sel.c.spanTable} from the longest stretch a joist runs between supports (the walls and beams it crosses). Pick another size
-                      above to set it yourself.
+                      Sized by {sel.c.spanTable} from the longest span a joist runs between supports (the walls and beams it crosses). Select another size above to set it manually.
                     </>
                   )}
                 </p>
@@ -6489,7 +6482,7 @@ export function PlanViewer({
                   <Trash2 className="h-3.5 w-3.5" /> Delete
                 </Button>
               </div>
-              <p className="mt-1 text-[11px] text-slate-500">Change items: gives just this shape its own items</p>
+              <p className="mt-1 text-[11px] text-slate-500">Change items: assigns separate items to this shape only</p>
             </div>
           ) : null}
         </div>

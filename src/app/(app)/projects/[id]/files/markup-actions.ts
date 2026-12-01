@@ -24,7 +24,7 @@ async function photoFor(user: SessionUser, id: string) {
   const area = areaFor(file);
   if (!allows(user.access, area, 2) && !allows(user.access, "files", 2)) {
     const label = AREAS.find((a) => a.key === area)?.label ?? area;
-    throw new Error(`Your position can't change ${label} — an admin can allow it in Directory → Team`);
+    throw new Error(`Your position does not have permission to change ${label}. An admin can allow it in Directory → Team.`);
   }
   return file;
 }
@@ -44,7 +44,7 @@ export async function markUpPhoto(fd: FormData): Promise<{ ok: true } | { ok: fa
   try {
     const file = await photoFor(user, str(fd, "id"));
     const edited = fd.get("photo");
-    if (!(edited instanceof File) || !edited.size) throw new Error("The marked-up photo didn't come through — try again");
+    if (!(edited instanceof File) || !edited.size) throw new Error("The marked-up photo was not received. Please try again.");
     const meta = await saveUpload(edited, file.projectId, undefined, "photo");
     // Marked up before: the earlier markup goes (the original stays kept).
     if (file.originalStoragePath) await deleteUpload(file.storagePath).catch(() => {});
@@ -56,7 +56,7 @@ export async function markUpPhoto(fd: FormData): Promise<{ ok: true } | { ok: fa
     revalidate(file.projectId);
     return { ok: true };
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : "The markup didn't save" };
+    return { ok: false, error: e instanceof Error ? e.message : "The markup could not be saved." };
   }
 }
 

@@ -35,11 +35,11 @@ export async function pushInvoice(invoiceId: string): Promise<string | null> {
       await db.invoice.update({ where: { id: invoiceId }, data: { qbSyncToken: j.Invoice?.SyncToken ?? null, qbError: null } });
       return null;
     }
-    if (!inv.project.qbListId) return fail(`${inv.project.name} isn't linked to a QuickBooks customer yet — link it in Settings → QuickBooks, then send it again.`);
+    if (!inv.project.qbListId) return fail(`${inv.project.name} is not linked to a QuickBooks customer. Link it in Settings → QuickBooks, then send it again.`);
     // Each line on its cost code's item; a line without one on the item you picked.
     const out = { ...inv, items: inv.items.map((i) => ({ ...i, itemId: i.costCode?.qbListId ?? null })) };
     if (!conn.invoiceItemId && out.items.some((i) => !i.isTax && !i.itemId))
-      return fail("A line has no cost code linked to a QuickBooks item. Pick its cost code on the invoice, or pick the QuickBooks item lines without one go on (Settings → QuickBooks), then send it again.");
+      return fail("A line has no cost code linked to a QuickBooks item. Select a cost code for the line on the invoice, or select a default QuickBooks item for these lines in Settings → QuickBooks, then send it again.");
     const tax = taxProblem(out);
     if (tax) return fail(tax);
     const body = invoiceBody(out, inv.project.qbListId, conn.invoiceItemId);
@@ -56,7 +56,7 @@ export async function pushInvoice(invoiceId: string): Promise<string | null> {
     return null;
   } catch (e) {
     if (!(e instanceof QboError)) console.error("[quickbooks online] invoice failed:", e);
-    return fail(e instanceof QboError ? `QuickBooks said: ${e.message}` : "QuickBooks couldn't be reached — try again in a minute.");
+    return fail(e instanceof QboError ? `QuickBooks returned: ${e.message}` : "QuickBooks could not be reached. Try again in a minute.");
   }
 }
 

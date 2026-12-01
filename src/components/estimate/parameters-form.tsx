@@ -61,8 +61,7 @@ export function ParametersForm({ initial, usage, compact, onSaved }: { initial: 
   return (
     <div className="space-y-4">
       <p className="max-w-3xl text-sm text-slate-600">
-        The numbers each job fills in — <span className="font-medium text-slate-800">Heated sq. ft.</span>, Roof squares, Exterior wall LF, Bathrooms… An item&apos;s quantity can
-        use them: pick one in the Qty cell, or type a formula like <span className="font-mono text-slate-800">=[Heated sq. ft.] * 1.1</span> or{" "}
+        The values each job fills in, such as <span className="font-medium text-slate-800">Heated sq. ft.</span>, Roof squares, Exterior wall LF and Bathrooms. An item&apos;s quantity can use them: select one in the Qty cell, or type a formula such as <span className="font-mono text-slate-800">=[Heated sq. ft.] * 1.1</span> or{" "}
         <span className="font-mono text-slate-800">=roundup([Wall area] / 32)</span>. Renaming one keeps every formula working.
       </p>
 
@@ -81,7 +80,7 @@ export function ParametersForm({ initial, usage, compact, onSaved }: { initial: 
             {rows.length === 0 ? (
               <tr>
                 <td colSpan={6} className="px-4 py-8 text-center text-sm text-slate-500">
-                  No parameters yet — add your first one below.
+                  No parameters yet. Add your first one below.
                 </td>
               </tr>
             ) : null}

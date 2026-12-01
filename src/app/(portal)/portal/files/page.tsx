@@ -73,7 +73,7 @@ export default async function PortalFilesPage({ searchParams }: { searchParams: 
         ) : null}
 
         {shown.length === 0 ? (
-          <EmptyState icon={Images} title="No files yet" description="Photos and documents will show up here as your team uploads them." />
+          <EmptyState icon={Images} title="No files yet" description="Photos and documents will appear here as your team uploads them." />
         ) : null}
 
         {photos.length ? (

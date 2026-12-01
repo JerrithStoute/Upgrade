@@ -33,10 +33,10 @@ export default async function WarrantyPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Warranty" description="Requests from every finished job — the client's, from their portal, and the ones you add on a job's Warranty tab." />
+      <PageHeader title="Warranty" description="Requests from all completed jobs: those clients submit from their portal and those added on a job's Warranty tab." />
       <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
         <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-2.5">
-          <ListFind listId="warranty-list" placeholder="Find by job, what, or who's fixing it…" />
+          <ListFind listId="warranty-list" placeholder="Search by job, issue or assignee…" />
           <nav className="flex gap-1" aria-label="Show">
             {SHOWS.map((s) => (
               <Link
@@ -55,7 +55,7 @@ export default async function WarrantyPage({ searchParams }: { searchParams: Pro
             showJob
             empty={
               show === "open"
-                ? "Nothing to fix right now. When a client reports something from their portal, it shows here and on the job's Warranty tab."
+                ? "No open warranty requests. When a client submits a request from their portal, it appears here and on the job's Warranty tab."
                 : "No warranty requests."
             }
           />

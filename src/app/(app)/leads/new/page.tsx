@@ -15,7 +15,7 @@ export default async function NewLeadPage() {
   ]);
   return (
     <div>
-      <PageHeader breadcrumbs={[{ label: "Leads", href: "/leads" }, { label: "New" }]} title="New lead" description="Only a name is needed — fill in what you know." />
+      <PageHeader breadcrumbs={[{ label: "Leads", href: "/leads" }, { label: "New" }]} title="New lead" description="Only a name is required. Enter any other details you have." />
       <Card>
         <CardBody>
           <LeadForm action={createLead} sources={sources} staff={staff} meId={user.id} followDefault={dateInput(addDays(new Date(), 2))} />

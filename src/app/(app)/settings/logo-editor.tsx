@@ -111,10 +111,10 @@ export function LogoEditor({
   return (
     <div className="space-y-3 rounded-lg border border-blue-200 bg-blue-50/40 p-3">
       <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
-        <Crop className="h-4 w-4" /> {photo ? "Crop your picture" : "Crop & stretch your logo"}
+        <Crop className="h-4 w-4" /> {photo ? "Crop image" : "Crop & stretch logo"}
       </p>
       <p className="text-xs text-slate-600">
-        {photo ? "Drag the box or its edges to keep the part you want." : "Drag the box or its edges to crop. Trim empty edges cuts blank margins so the logo fills its space."}
+        {photo ? "Drag the box or its edges to select the area to keep." : "Drag the box or its edges to crop. Trim empty edges removes blank margins so the logo fills its space."}
       </p>
 
       <div className="flex flex-wrap items-start gap-4">
@@ -177,7 +177,7 @@ export function LogoEditor({
         <div className="flex flex-wrap items-end gap-6">
           <div>
             <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-              Stretch — drag the dots{" "}
+              Stretch: drag the handles{" "}
               <span className="font-normal normal-case text-slate-400">
                 ({sx}% wide · {sy}% tall)
               </span>
@@ -332,7 +332,7 @@ function StretchBox({ src, crop, sx, sy, onChange }: { src: string; crop: Rect; 
           role="slider"
           aria-label="Stretch wider or narrower"
           aria-valuenow={sx}
-          title="Drag to make it wider or narrower"
+          title="Drag to adjust width"
           className={cn(dot, "-right-2 top-1/2 -translate-y-1/2 cursor-ew-resize")}
           onPointerDown={down("x")}
         />
@@ -340,7 +340,7 @@ function StretchBox({ src, crop, sx, sy, onChange }: { src: string; crop: Rect; 
           role="slider"
           aria-label="Stretch taller or shorter"
           aria-valuenow={sy}
-          title="Drag to make it taller or shorter"
+          title="Drag to adjust height"
           className={cn(dot, "-bottom-2 left-1/2 -translate-x-1/2 cursor-ns-resize")}
           onPointerDown={down("y")}
         />

@@ -39,7 +39,7 @@ export function CustomizeDashboard({ cards, picked }: { cards: CardDef[]; picked
             <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
               <div>
                 <h2 className="text-base font-semibold text-slate-900">Your dashboard</h2>
-                <p className="text-xs text-slate-500">Tick the cards you want. To move one, drag it by its grip on the Dashboard.</p>
+                <p className="text-xs text-slate-500">Select the cards to show. To move a card, drag it by its handle on the Dashboard.</p>
               </div>
               <button type="button" onClick={close} className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close">
                 <X className="h-5 w-5" />

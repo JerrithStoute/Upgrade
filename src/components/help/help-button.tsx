@@ -118,7 +118,7 @@ export function HelpButton({ role, access }: { role: string; access: Access }) {
         type="button"
         onClick={() => void show()}
         className="rounded-md p-2 text-slate-500 hover:bg-slate-100"
-        title="Help — how this page works (or press ?)"
+        title="Help for this page (press ?)"
       >
         <CircleHelp className="h-4 w-4" />
         <span className="sr-only">Help</span>
@@ -168,7 +168,7 @@ export function HelpButton({ role, access }: { role: string; access: Access }) {
                     <a
                       href={`/help${article ? `#${article.slug}` : ""}`}
                       className="flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100"
-                      title="The whole manual on one page — to read through or print"
+                      title="View the full manual on one page to read or print"
                     >
                       <BookOpen className="h-3.5 w-3.5" /> Full manual
                     </a>
@@ -187,7 +187,7 @@ export function HelpButton({ role, access }: { role: string; access: Access }) {
                       ref={search}
                       value={query}
                       onChange={(e) => setQuery(e.target.value)}
-                      placeholder="Search help — e.g. find walls, zero price, overtime"
+                      placeholder="Search help (e.g., find walls, zero price, overtime)"
                       className="input !pl-8"
                       aria-label="Search help"
                     />

@@ -27,7 +27,7 @@ export default async function NewProjectPage({ searchParams }: { searchParams: P
       {plans.length ? (
         <div className="mb-5 rounded-lg border border-violet-200 bg-violet-50 p-4">
           <p className="text-sm font-semibold text-violet-900">Start from a plan template</p>
-          <p className="mb-2 text-xs text-violet-800">A house you build over and over: its plans, takeoff, estimate and schedule come along — just add the lot.</p>
+          <p className="mb-2 text-xs text-violet-800">A plan you build repeatedly. Its plans, takeoff, estimate and schedule are copied; add the lot.</p>
           <div className="flex flex-wrap gap-2">
             {plans.map((p) => (
               <Link key={p.id} href={`/projects/${p.id}/copy`} className="inline-flex items-center gap-1.5 rounded-md border border-violet-300 bg-white px-3 py-1.5 text-sm text-violet-900 hover:bg-violet-100">

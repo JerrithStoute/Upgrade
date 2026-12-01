@@ -106,7 +106,7 @@ export function HelpArticleView({
       ))}
 
       {article.tips?.length ? (
-        <section id={sectionId(article.slug, "Good to know")} className="scroll-mt-20 space-y-1">
+        <section id={sectionId(article.slug, "Tips")} className="scroll-mt-20 space-y-1">
           <h3 className="font-semibold text-slate-900">Good to know</h3>
           <ul className="list-disc space-y-1 pl-5">
             {article.tips.map((t, i) => (

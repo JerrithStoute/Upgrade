@@ -52,7 +52,7 @@ export default async function MessagesPage({
       <form action={createThread} className="space-y-2">
         <input type="hidden" name="projectId" value={project.id} />
         <div className="flex flex-wrap items-center gap-2">
-          <input name="subject" className="input h-8 py-1! min-w-48 flex-1 text-sm" required placeholder="Subject, like Tile layout question" aria-label="Subject" autoFocus={!!newParam} />
+          <input name="subject" className="input h-8 py-1! min-w-48 flex-1 text-sm" required placeholder="Subject, e.g. Tile layout question" aria-label="Subject" autoFocus={!!newParam} />
           <label className="flex items-center gap-1.5 text-xs text-slate-700">
             <input type="checkbox" name="clientVisible" defaultChecked className="h-4 w-4 rounded border-slate-300" />
             Client sees it
@@ -83,13 +83,13 @@ export default async function MessagesPage({
           </Link>
         </header>
         <p className="border-b border-slate-100 px-4 py-2 text-xs text-slate-500">
-          Client conversations show in their portal, and they&apos;re emailed each new message. <span className="font-medium">Internal</span> ones are your team only.
+          Client conversations appear in the client&apos;s portal, and the client is emailed each new message. <span className="font-medium">Internal</span> ones are your team only.
         </p>
 
         {threads.length === 0 ? (
           <>
             {newBox}
-            <EmptyState icon={MessageSquare} title="No conversations yet" description="Start one above to keep talk about this job with the client (or the team) in one place." />
+            <EmptyState icon={MessageSquare} title="No conversations yet" description="Start one above to keep conversations about this job with the client (or the team) in one place." />
           </>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-[300px_1fr]">
@@ -198,7 +198,7 @@ export default async function MessagesPage({
                       className="input min-h-9 flex-1 text-sm"
                       rows={2}
                       required
-                      placeholder={selected.clientVisible ? "Reply — the client will see this…" : "Reply to the team…"}
+                      placeholder={selected.clientVisible ? "Reply (visible to the client)…" : "Reply to the team…"}
                     />
                     <SubmitButton size="xs" pendingText="Sending…">
                       <Send className="h-3.5 w-3.5" /> Send

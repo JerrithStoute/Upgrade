@@ -26,7 +26,7 @@ export default async function PortalHomePage({ searchParams }: { searchParams: P
   }
 
   const [tasks, selections, changeOrders, invoices, logs, messages] = await Promise.all([
-    db.scheduleTask.findMany({ where: { projectId: project.id }, select: { startDate: true, endDate: true, percentComplete: true } }),
+    db.scheduleTask.findMany({ where: { projectId: project.id, project: { scheduleOn: true } }, select: { startDate: true, endDate: true, percentComplete: true } }),
     db.selection.findMany({
       // Waiting on their pick, with something to pick from (a pick is made final by the builder).
       where: { projectId: project.id, status: "PENDING", options: { some: {} } },
@@ -100,7 +100,7 @@ export default async function PortalHomePage({ searchParams }: { searchParams: P
 
   return (
     <>
-      <PortalPageHeader title={`Hi, ${firstName}`} description={[`#${project.number} ${project.name}`, address].filter(Boolean).join(" · ")} projects={projects} project={project} />
+      <PortalPageHeader title={`Welcome, ${firstName}`} description={[`#${project.number} ${project.name}`, address].filter(Boolean).join(" · ")} projects={projects} project={project} />
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         {/* What we need from them first: on a phone it's the top of the page. */}
@@ -133,7 +133,7 @@ export default async function PortalHomePage({ searchParams }: { searchParams: P
             </ul>
           ) : (
             <p className="flex items-center gap-2 px-4 py-3 text-sm text-slate-600">
-              <ClipboardCheck className="h-4 w-4 text-emerald-600" /> You&apos;re all caught up.
+              <ClipboardCheck className="h-4 w-4 text-emerald-600" /> Nothing needs your attention.
             </p>
           )}
         </section>
@@ -143,15 +143,19 @@ export default async function PortalHomePage({ searchParams }: { searchParams: P
           <div className="min-w-0 lg:flex-1">
             <div className="flex items-center justify-between text-xs text-slate-500">
               <span>Your home</span>
-              <span className="text-sm font-semibold tabular-nums text-slate-900">{project.actualEndDate ? "Finished" : `${progress}% built`}</span>
+              <span className="text-sm font-semibold tabular-nums text-slate-900">{project.actualEndDate ? "Finished" : project.scheduleOn ? `${progress}% built` : ""}</span>
             </div>
-            <Progress value={project.actualEndDate ? 100 : progress} className="mt-2" />
+            {project.scheduleOn || project.actualEndDate ? <Progress value={project.actualEndDate ? 100 : progress} className="mt-2" /> : null}
             <p className="mt-2 text-xs text-slate-500">
               {project.actualEndDate ? `Finished ${fmtDate(project.actualEndDate)}` : project.startDate ? `Started ${fmtDate(project.startDate)}` : "Not started yet"}
-              {" · "}
-              <Link href={portalHref("/portal/schedule", project.id)} className="font-medium text-blue-700 hover:underline">
-                See the schedule
-              </Link>
+              {project.scheduleOn ? (
+                <>
+                  {" · "}
+                  <Link href={portalHref("/portal/schedule", project.id)} className="font-medium text-blue-700 hover:underline">
+                    See the schedule
+                  </Link>
+                </>
+              ) : null}
             </p>
           </div>
           <div className="flex items-center justify-between gap-3 border-t border-slate-100 pt-3 lg:w-80 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">

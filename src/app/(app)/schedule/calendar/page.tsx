@@ -62,7 +62,7 @@ export default async function CalendarPage({
     where: {
       startDate: { lte: addDays(gridEnd, 1) },
       endDate: { gte: addDays(gridStart, -1) },
-      project: { status: { notIn: ["COMPLETED", "CANCELLED"] } },
+      project: { status: { notIn: ["COMPLETED", "CANCELLED"] }, scheduleOn: true },
       ...(q.job ? { projectId: q.job } : {}),
       ...(q.who ? { assigneeId: q.who } : {}),
     },
@@ -107,7 +107,7 @@ export default async function CalendarPage({
     <div className="space-y-5">
       {q.holiday !== undefined ? (
         <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-900">
-          Holiday added{Number(q.holiday) > 0 ? ` — work on ${q.holiday} active job${q.holiday === "1" ? "" : "s"} moved out (logged as a delay)` : ""}.
+          Holiday added{Number(q.holiday) > 0 ? `(work on ${q.holiday} active job${q.holiday === "1" ? "" : "s"} moved out and logged as a delay)` : ""}.
         </p>
       ) : null}
 
@@ -253,7 +253,7 @@ export default async function CalendarPage({
                     "mb-1 inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs font-semibold hover:bg-blue-100",
                     key === dayKey(today) ? "bg-blue-600 text-white hover:bg-blue-700" : inMonth ? "text-slate-800" : "text-slate-400",
                   )}
-                  title="See this day and add to it"
+                  title="View this day and add to it"
                 >
                   {d.getDate()}
                 </Link>
@@ -291,13 +291,13 @@ export default async function CalendarPage({
           workday={isWorkday(cal, noonOf(picked))}
         />
       ) : (
-        <p className="text-sm text-slate-500">Click a day&apos;s number to see everything on it and add a holiday, time off or a reminder.</p>
+        <p className="text-sm text-slate-500">Click a day&apos;s number to view its items and add a holiday, time off or reminder.</p>
       )}
 
       <Card>
         <CardHeader
-          title={`Time off — ${today.getFullYear()}`}
-          description="Workdays off this year (holidays and days you don't work aren't counted). Set each person's vacation days in Directory → Team."
+          title={`Time off: ${today.getFullYear()}`}
+          description="Workdays off this year (holidays and non-workdays are not counted). Set each person's vacation days in Directory → Team."
         />
         <Table className="rounded-t-none border-0 shadow-none">
           <THead>
@@ -439,7 +439,7 @@ function DayPanel({
             <SubmitButton size="sm" variant="secondary">
               Add reminder
             </SubmitButton>
-            <p className="text-[11px] text-slate-500">It shows here and in their To-Dos that day. To tie one to a task (it moves with it), add it on the task.</p>
+            <p className="text-[11px] text-slate-500">Appears here and in their To-Dos on that day. To link a reminder to a task (so it moves with the task), add it on the task.</p>
           </form>
         </div>
 
@@ -494,7 +494,7 @@ function DayPanel({
               </FormGrid>
               <label className="flex items-start gap-2 text-sm text-slate-700">
                 <input type="checkbox" name="moveWork" defaultChecked className="mt-0.5 h-4 w-4 rounded border-slate-300" />
-                <span>Move work scheduled on it out on active jobs (logged as a delay on each)</span>
+                <span>Move work scheduled on this day on active jobs (logged as a delay on each)</span>
               </label>
               <SubmitButton size="sm" variant="secondary">
                 Add holiday

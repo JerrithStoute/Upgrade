@@ -35,13 +35,13 @@ export function TakeoffSwitch({
   const mine = Math.round(l.quantity * l.unitCost * 100) / 100;
   const flip = () => {
     if (on) return onChange({ fromTakeoff: false, takeoffKey: key });
-    if (total == null) return window.alert("The takeoff has nothing for this cost code right now — measure it on the plans first.");
+    if (total == null) return window.alert("The takeoff has no quantities for this cost code. Measure it on the plans first.");
     if (Math.abs(total - mine) >= 0.01 && !window.confirm(`Use the takeoff's ${money(total)} for this item? It replaces your ${money(mine)}.`)) return;
     onChange({ fromTakeoff: true, takeoffKey: key, quantity: 1, unit: "ls", unitCost: total, qtyFormula: null, costFormula: null });
   };
   const title = on
-    ? "From takeoff: on — its quantity and cost come from the takeoff. Switch off to type your own."
-    : `From takeoff: off — these numbers are yours and the takeoff leaves them alone.${total != null ? ` Switch on to use the takeoff's ${money(total)}.` : ""}`;
+    ? "From takeoff: on. Quantity and cost come from the takeoff. Turn off to enter your own."
+    : `From takeoff: off. These values are entered manually and are not updated by the takeoff.${total != null ? ` Switch on to use the takeoff's ${money(total)}.` : ""}`;
   return (
     <button type="button" role="switch" aria-checked={on} aria-label="From takeoff" title={title} onClick={flip} className="group/sw inline-flex shrink-0 items-center gap-1.5">
       <span className={cn("relative h-3.5 w-6 rounded-full transition-colors", on ? "bg-blue-600" : "bg-slate-300 group-hover/sw:bg-slate-400")}>

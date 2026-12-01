@@ -64,7 +64,7 @@ export default async function PurchasingPage({ params }: { params: Promise<{ id:
           hint={`${waiting.length} bill${waiting.length === 1 ? "" : "s"}`}
           tone={waiting.length ? "warn" : "default"}
         />
-        <Stat label="Approved — not paid" value={money(sumBy("APPROVED"))} />
+        <Stat label="Approved, not paid" value={money(sumBy("APPROVED"))} />
         <Stat label="Paid" value={money(sumBy("PAID"))} tone="good" />
       </div>
 
@@ -75,7 +75,7 @@ export default async function PurchasingPage({ params }: { params: Promise<{ id:
       <section className="space-y-2">
         <h3 className="text-sm font-semibold text-slate-900">Purchase orders</h3>
         {rows.length === 0 ? (
-          <EmptyState icon={ClipboardList} title="No purchase orders yet" description="Start one above — from a bid you took, from the budget, or blank." />
+          <EmptyState icon={ClipboardList} title="No purchase orders yet" description="Start one above from an accepted bid, from the budget, or blank." />
         ) : (
           <Table>
             <THead>
@@ -133,7 +133,7 @@ export default async function PurchasingPage({ params }: { params: Promise<{ id:
         <h3 className="text-sm font-semibold text-slate-900">Bills</h3>
         {billRows.length === 0 ? (
           <p className="rounded-xl border border-dashed border-slate-300 px-4 py-6 text-center text-sm text-slate-500">
-            No bills yet. Enter one when a sub or vendor bills you — or they can upload it from their portal.
+            No bills yet. Enter one when a sub or vendor bills you, or they can upload it from their portal.
           </p>
         ) : (
           <Table>

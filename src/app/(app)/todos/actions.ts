@@ -27,7 +27,7 @@ function revalidate(projectId?: string | null) {
 
 async function readFields(fd: FormData) {
   const title = str(fd, "title");
-  if (!title) throw new Error("Title is required");
+  if (!title) throw new Error("Title is required.");
   const priority = str(fd, "priority");
   let projectId = strOrNull(fd, "projectId");
   if (projectId) {
@@ -50,7 +50,7 @@ async function readFields(fd: FormData) {
  */
 function checkTodo(user: SessionUser, todo: { assigneeId: string | null; createdById?: string | null }) {
   if (allows(user.access, "field", 2) || todo.assigneeId === user.id || todo.createdById === user.id) return;
-  throw new Error("Your position can't change other people's to-dos — an admin can allow it in Directory → Team");
+  throw new Error("Your position does not allow changing other people's to-dos. An admin can allow it in Directory → Team.");
 }
 
 export const createTodo = friendly(async function createTodo(fd: FormData) {
@@ -67,7 +67,7 @@ export const updateTodo = friendly(async function updateTodo(fd: FormData) {
   const user = await requireStaff();
   const id = str(fd, "id");
   const existing = await db.todo.findUnique({ where: { id } });
-  if (!existing) throw new Error("To-do not found");
+  if (!existing) throw new Error("To-do not found.");
   checkTodo(user, existing);
   const data = await readFields(fd);
   // The project tab never sends a project select; keep the existing project in that case.
@@ -82,7 +82,7 @@ export const toggleTodo = friendly(async function toggleTodo(fd: FormData) {
   const user = await requireStaff();
   const id = str(fd, "id");
   const existing = await db.todo.findUnique({ where: { id } });
-  if (!existing) throw new Error("To-do not found");
+  if (!existing) throw new Error("To-do not found.");
   checkTodo(user, existing);
   const done = existing.status !== "DONE";
   await db.todo.update({ where: { id }, data: { status: done ? "DONE" : "OPEN", completedAt: done ? new Date() : null } });
@@ -95,7 +95,7 @@ export const deleteTodo = friendly(async function deleteTodo(fd: FormData) {
   const user = await requireStaff();
   const id = str(fd, "id");
   const existing = await db.todo.findUnique({ where: { id } });
-  if (!existing) throw new Error("To-do not found");
+  if (!existing) throw new Error("To-do not found.");
   checkTodo(user, existing);
   await db.todo.delete({ where: { id } });
   revalidate(existing.projectId);

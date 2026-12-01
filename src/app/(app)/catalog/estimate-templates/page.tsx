@@ -55,8 +55,8 @@ export default async function EstimateTemplatesPage({ searchParams }: { searchPa
         </form>
       ) : null}
       <p className="border-b border-slate-100 px-4 py-2 text-xs text-slate-500">
-        A blank estimate with your usual lines, allowances, notes and terms. Pick it when you start a project, or add it to a draft estimate.{" "}
-        <strong className="font-medium text-slate-700">Save as template</strong> on any job&apos;s estimate makes one too.
+        A blank estimate with your standard lines, allowances, notes and terms. Select it when you start a project, or add it to a draft estimate.{" "}
+        <strong className="font-medium text-slate-700">Save as template</strong> on any job&apos;s estimate also creates one.
       </p>
 
       {templates.length === 0 ? (

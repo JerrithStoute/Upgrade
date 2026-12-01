@@ -59,7 +59,7 @@ export function DocPanel({ projectId, coId, draft, hasSelections, v: saved0 }: {
           <SlidersHorizontal className="h-4 w-4 text-slate-400" /> What the client sees
         </h2>
         <p className="text-xs text-slate-500">
-          {draft ? "Pricing (markup, tax %) is set on the change order." : "Sent — this is what the client has. It can't change now."}
+          {draft ? "Pricing (markup, tax %) is set on the change order." : "Sent. This is the version the client received, and it can no longer be changed."}
         </p>
       </div>
       {err ? <p className="rounded bg-rose-50 px-2 py-1 text-xs text-rose-700">{err}</p> : null}
@@ -142,7 +142,7 @@ export function DocPanel({ projectId, coId, draft, hasSelections, v: saved0 }: {
         )}
       </Group>
 
-      <Group title="Also on it">
+      <Group title="Also included">
         <Check label="Effect on contract" checked={v.doc.effect} disabled={off} onChange={(x) => doc({ effect: x })} />
         <Check label="Days added and completion dates" checked={v.doc.schedule} disabled={off} onChange={(x) => doc({ schedule: x })} />
         <Check label="Terms" checked={v.doc.terms} disabled={off} onChange={(x) => doc({ terms: x })} />

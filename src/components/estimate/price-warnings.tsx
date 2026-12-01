@@ -89,7 +89,7 @@ export function PriceWarnings({
       >
         <Names names={unpriced.map((u) => `${u.name} — ${num(u.quantity, 2)} ${u.unit}`)} />
         <p className="mt-1.5 text-xs">
-          Price them in the takeoff, the Material list or the Item List — the estimate picks them up the next time you open it.{" "}
+          Price them in the takeoff, the Material list or the Item List. The estimate updates the next time you open it.{" "}
           <Link href={materialsHref} className={link}>
             Material list
           </Link>
@@ -135,8 +135,8 @@ export function PriceWarnings({
         title={`The pricing on this proposal expired ${fmtDate(expired.on)}`}
         note={
           <>
-            it was good through then ({expired.days} days), so your client can&apos;t approve it in their portal. Make a new version (<b>New version → Copy with today&apos;s
-            prices</b>), or give it more days in{" "}
+            it was good through then ({expired.days} days), so your client cannot approve it in their portal. Create a new version (<b>New version → Copy with today&apos;s
+            prices</b>), or extend it in{" "}
             {expired.proposalHref ? (
               <Link href={expired.proposalHref} className={link}>
                 View proposal

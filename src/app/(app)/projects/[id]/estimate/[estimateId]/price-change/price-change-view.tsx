@@ -85,7 +85,7 @@ export function PriceChangeView({
       if (!r.ok) setMsg(r.error);
       else {
         setDirty(false);
-        setMsg(scope === "default" ? "Saved as your default for every price change sheet." : scope === "reset" ? "Back to your default." : "Saved for this estimate.");
+        setMsg(scope === "default" ? "Saved as your default for every price change sheet." : scope === "reset" ? "Reset to your default." : "Saved for this estimate.");
         router.refresh();
       }
     });
@@ -170,7 +170,7 @@ export function PriceChangeView({
                   onChange={(v) => set((p) => ({ ...p, leaveOut: v ? p.leaveOut.filter((x) => x !== c) : [...p.leaveOut, c] }))}
                 />
               ))}
-              <p className="text-xs text-slate-500">One left off is out of the totals too.</p>
+              <p className="text-xs text-slate-500">Categories left off the sheet are also excluded from the totals.</p>
             </Group>
             <Group title="Signature">
               <Check label="Lines for the client to sign" checked={o.signature} onChange={(v) => set((p) => ({ ...p, signature: v }))} />
@@ -238,7 +238,7 @@ function ForYou({ e, job, version, since, checked, stale }: { e: Data; job: stri
         <p className="no-print flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs text-amber-900">
           <AlertTriangle className="h-4 w-4 shrink-0" />
           <span>
-            {staleChanged} changed price{staleChanged === 1 ? " is" : "s are"} due for a recheck — check with your supplier before you charge on {staleChanged === 1 ? "it" : "them"}.{" "}
+            {staleChanged} changed price{staleChanged === 1 ? " is" : "s are"} due for a recheck. Check with your supplier before you charge on {staleChanged === 1 ? "it" : "them"}.{" "}
             <Link href="/catalog/items?recheck=1" className="font-medium underline underline-offset-2 hover:no-underline">
               Item List
             </Link>
@@ -333,7 +333,7 @@ function ForYou({ e, job, version, since, checked, stale }: { e: Data; job: stri
           </tfoot>
         </table>
       </div>
-      <p className="text-xs text-slate-500">Bid quantities at today&apos;s prices, materials only. Today&apos;s price is the Item List&apos;s (or this job&apos;s own, for an item kept at This job only).</p>
+      <p className="text-xs text-slate-500">Bid quantities at today&apos;s prices, materials only. Today&apos;s price comes from the Item List (or from this job, for items set to This job only).</p>
     </article>
   );
 }

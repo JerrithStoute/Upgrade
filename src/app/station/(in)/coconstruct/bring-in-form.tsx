@@ -5,12 +5,12 @@ import { useMemo, useRef, useState, useTransition } from "react";
 import { Button, Card, CardHeader, Field } from "@/components/ui";
 import { FormNote } from "@/components/auth-card";
 import { planTotals, type CcCategoryPlan, type CcEstimate, type CcPlan, type CcRole, type CcChoiceStatus } from "@/lib/coconstruct/estimate";
-import { bringInCoConstruct, previewCoConstruct } from "./actions";
+import { bringInCoConstruct, previewCoConstruct, type CcZipSummary } from "./actions";
 
 const money = (n: number) => n.toLocaleString("en-US", { style: "currency", currency: "USD" });
 
 /**
- * 1. Pick the builder, drop the estimate export (and the PDFs), read it.
+ * 1. Pick the builder, add CoConstruct's ZIP (Download Project Data) or just the estimate export (and PDFs), read it.
  * 2. Say what each category is — part of the estimate (a selection or not), a change order, or
  *    left out — check the totals against CoConstruct's, and bring it in.
  */
@@ -21,7 +21,11 @@ export function BringInForm({ builders }: { builders: { id: string; name: string
   const [done, setDone] = useState<string>();
   const [est, setEst] = useState<CcEstimate | null>(null);
   const [plan, setPlan] = useState<CcPlan | null>(null);
-  const [job, setJob] = useState({ jobName: "", clientFirst: "", clientLast: "", markupPct: "15" });
+  const blank = { jobName: "", clientFirst: "", clientLast: "", markupPct: "15", email: "", phone: "", clientNotes: "", address: "", city: "", state: "", zip: "" };
+  const [job, setJob] = useState(blank);
+  const [zip, setZip] = useState<CcZipSummary | null>(null);
+  const [schedule, setSchedule] = useState(true);
+  const [scheduleOn, setScheduleOn] = useState(true);
   const [finalApproved, setFinalApproved] = useState(true);
   const [open, setOpen] = useState<number | null>(null);
 
@@ -36,7 +40,26 @@ export function BringInForm({ builders }: { builders: { id: string; name: string
       }
       setEst(r.est);
       setPlan(r.plan);
-      setJob({ jobName: r.jobName ?? "", clientFirst: r.clientFirst ?? "", clientLast: r.clientLast ?? "", markupPct: String(r.markupPct ?? 15) });
+      const z = r.zip ?? null;
+      setZip(z);
+      const first = z?.clients[0];
+      setJob({
+        ...blank,
+        jobName: r.jobName ?? "",
+        clientFirst: r.clientFirst ?? "",
+        clientLast: r.clientLast ?? "",
+        markupPct: String(r.markupPct ?? 15),
+        email: first?.email ?? "",
+        phone: first?.phone ?? "",
+        // Everyone else on the job in CoConstruct, so their email and phone aren't lost.
+        clientNotes: (z?.clients ?? []).length > 1 ? (z?.clients ?? []).map((p) => [p.name, p.email, p.phone].filter(Boolean).join(", ")).join("\n") : "",
+        address: z?.address.address ?? "",
+        city: z?.address.city ?? "",
+        state: z?.address.state ?? "",
+        zip: z?.address.zip ?? "",
+      });
+      setSchedule(true);
+      setScheduleOn(z?.scheduleDefault ?? true);
     });
 
   const bringIn = () =>
@@ -50,12 +73,15 @@ export function BringInForm({ builders }: { builders: { id: string; name: string
         setDone(r.done);
         setEst(null);
         setPlan(null);
+        setZip(null);
       }
     });
 
   const set = (row: number, change: Partial<CcCategoryPlan>) =>
     setPlan((p) => (p ? { ...p, categories: p.categories.map((c) => (c.row === row ? { ...c, ...change } : c)) } : p));
   const totals = useMemo(() => (est && plan ? planTotals(est, plan) : null), [est, plan]);
+  const notesOf = (row: number) => zip?.notes.find((n) => n.row === row)?.notes ?? [];
+  const paid = zip ? zip.payments.reduce((n, p) => n + p.amount, 0) : 0;
   const contract = totals ? (finalApproved ? totals.contract : totals.contract - totals.finalChoices) : 0;
 
   const divisions = useMemo(() => {
@@ -71,8 +97,11 @@ export function BringInForm({ builders }: { builders: { id: string; name: string
   return (
     <form ref={form} onSubmit={(e) => e.preventDefault()} className="space-y-6">
       <Card>
-        <CardHeader title="1. The files" description="From CoConstruct: the estimate (Estimate → Export → Excel) and any PDFs to keep with the job (change orders, specs and selections…). The PDFs go in the job's Files, for the team only." />
-        <div className="grid grid-cols-1 gap-3 p-5 md:grid-cols-3">
+        <CardHeader
+          title="1. The files"
+          description="From CoConstruct: the project ZIP (Project → Download Project Data), which has the estimate, change orders, selections, messages, schedule and files. Or only the estimate (Estimate → Export → Excel) and any PDFs. Files are saved to the job's Files, visible to the team only."
+        />
+        <div className="grid grid-cols-1 gap-3 p-5 md:grid-cols-4">
           <Field label="Builder" htmlFor="builder">
             <select id="builder" name="builder" className="input" defaultValue="" required>
               <option value="" disabled>
@@ -85,15 +114,18 @@ export function BringInForm({ builders }: { builders: { id: string; name: string
               ))}
             </select>
           </Field>
-          <Field label="Estimate export (.xlsx)" htmlFor="estimate">
-            <input id="estimate" name="estimate" type="file" accept=".xlsx" className="input" onChange={() => (setEst(null), setPlan(null))} />
+          <Field label="Project ZIP (recommended)" htmlFor="zip">
+            <input id="zip" name="zip" type="file" accept=".zip" className="input" onChange={() => (setEst(null), setPlan(null), setZip(null))} />
+          </Field>
+          <Field label="Or estimate export (.xlsx)" htmlFor="estimate">
+            <input id="estimate" name="estimate" type="file" accept=".xlsx" className="input" onChange={() => (setEst(null), setPlan(null), setZip(null))} />
           </Field>
           <Field label="PDFs (optional)" htmlFor="pdfs">
             <input id="pdfs" name="pdfs" type="file" accept=".pdf,image/*" multiple className="input" />
           </Field>
-          <div className="md:col-span-3 flex items-center gap-3">
+          <div className="md:col-span-4 flex items-center gap-3">
             <Button type="button" variant="secondary" onClick={read} disabled={pending}>
-              {pending && !est ? "Reading…" : "Read the estimate"}
+              {pending && !est ? "Reading…" : "Read the files"}
             </Button>
             {done ? <span className="text-sm text-emerald-700">{done}</span> : null}
           </div>
@@ -103,7 +135,7 @@ export function BringInForm({ builders }: { builders: { id: string; name: string
       {est && plan && totals ? (
         <>
           <Card>
-            <CardHeader title="2. The job" description="The job's name must be exactly the job's name in QuickBooks, so they link up (bills and payments come in by it)." />
+            <CardHeader title="2. The job" description="The job name must match the job name in QuickBooks exactly so the two are linked (bills and payments are matched by name)." />
             <div className="grid grid-cols-1 gap-3 p-5 md:grid-cols-4">
               <Field label="Job name" htmlFor="jobName">
                 <input id="jobName" name="jobName" className="input" value={job.jobName} onChange={(e) => setJob({ ...job, jobName: e.target.value })} />
@@ -118,26 +150,35 @@ export function BringInForm({ builders }: { builders: { id: string; name: string
                 <input id="markupPct" name="markupPct" type="number" step="0.01" className="input" value={job.markupPct} onChange={(e) => setJob({ ...job, markupPct: e.target.value })} />
               </Field>
               <Field label="Address" htmlFor="address" className="md:col-span-2">
-                <input id="address" name="address" className="input" />
+                <input id="address" name="address" className="input" value={job.address} onChange={(e) => setJob({ ...job, address: e.target.value })} />
               </Field>
               <Field label="City" htmlFor="city">
-                <input id="city" name="city" className="input" />
+                <input id="city" name="city" className="input" value={job.city} onChange={(e) => setJob({ ...job, city: e.target.value })} />
               </Field>
               <div className="grid grid-cols-2 gap-3">
                 <Field label="State" htmlFor="state">
-                  <input id="state" name="state" className="input" />
+                  <input id="state" name="state" className="input" value={job.state} onChange={(e) => setJob({ ...job, state: e.target.value })} />
                 </Field>
-                <Field label="Zip" htmlFor="zip">
-                  <input id="zip" name="zip" className="input" />
+                <Field label="ZIP code" htmlFor="postal">
+                  <input id="postal" name="zipCode" className="input" value={job.zip} onChange={(e) => setJob({ ...job, zip: e.target.value })} />
                 </Field>
               </div>
+              <Field label="Client email" htmlFor="email">
+                <input id="email" name="email" type="email" className="input" value={job.email} onChange={(e) => setJob({ ...job, email: e.target.value })} />
+              </Field>
+              <Field label="Client phone" htmlFor="phone">
+                <input id="phone" name="phone" className="input" value={job.phone} onChange={(e) => setJob({ ...job, phone: e.target.value })} />
+              </Field>
+              <Field label="Client notes" htmlFor="clientNotes" className="md:col-span-2" hint="Everyone on the job in CoConstruct">
+                <textarea id="clientNotes" name="clientNotes" rows={2} className="input" value={job.clientNotes} onChange={(e) => setJob({ ...job, clientNotes: e.target.value })} />
+              </Field>
             </div>
           </Card>
 
           <Card>
             <CardHeader
               title="3. Each category"
-              description="CoConstruct's file has its change orders and the client's choices folded into the estimate. Say what each one is: part of the estimate, its own change order (approved), or left out (declined, or counted twice). Click a category to leave out single lines."
+              description="CoConstruct's file includes change orders and client selections within the estimate. Mark each one as part of the estimate, a separate change order (approved), or excluded (declined or duplicated). Click a category to exclude individual lines."
             />
             <div className="divide-y divide-slate-100">
               {divisions.map((d) => (
@@ -152,6 +193,7 @@ export function BringInForm({ builders }: { builders: { id: string; name: string
                             <span className="font-medium text-slate-900">{c.name}</span>
                             {c.isAllowance ? <span className="ml-1.5 rounded bg-amber-50 px-1 text-[11px] text-amber-800">Allowance</span> : null}
                             {c.choice ? <span className="block truncate text-xs text-slate-500">Choice: {c.choice}</span> : null}
+                            {notesOf(c.row).length ? <span className="block truncate text-xs text-blue-700">CoConstruct: {notesOf(c.row).join(" · ")}</span> : null}
                           </button>
                           <span className="text-right tabular-nums text-slate-700">{money(c.price)}</span>
                           <select className="input" value={p.role} onChange={(e) => set(c.row, { role: e.target.value as CcRole })} aria-label={`${c.name}: what it is`}>
@@ -221,17 +263,83 @@ export function BringInForm({ builders }: { builders: { id: string; name: string
             </div>
           </Card>
 
+          {zip ? (
+            <Card>
+              <CardHeader title="Also in the ZIP" description="Brought in with the job. Messages and files are visible to the team only until you share them." />
+              <div className="grid grid-cols-1 gap-6 p-5 text-sm md:grid-cols-2">
+                <div>
+                  <p className="mb-1 font-medium text-slate-800">CoConstruct&apos;s change orders</p>
+                  <ul className="divide-y divide-slate-100">
+                    {zip.changeOrders.map((c, i) => (
+                      <li key={i} className="flex items-center justify-between gap-3 py-1">
+                        <span className="min-w-0">
+                          <span className="block truncate">{c.title}</span>
+                          <span className={`text-xs ${/^approved/i.test(c.status) ? "text-emerald-700" : "text-slate-500"}`}>
+                            {c.status}
+                            {c.approvedOn && /^approved/i.test(c.status) ? ` · ${c.approvedOn}` : ""}
+                          </span>
+                        </span>
+                        <span className="tabular-nums text-slate-700">{money(c.total)}</span>
+                      </li>
+                    ))}
+                    {zip.changeOrders.length === 0 ? <li className="py-1 text-slate-400">None</li> : null}
+                  </ul>
+                  <p className="mt-1 text-xs text-slate-500">Approved ones come in as approved change orders. Declined and voided ones are excluded.</p>
+                </div>
+                <div className="space-y-4">
+                  <div>
+                    <p className="mb-1 font-medium text-slate-800">Payments in CoConstruct (for checking only)</p>
+                    <p className="text-slate-700">
+                      {zip.payments.length} payment{zip.payments.length === 1 ? "" : "s"}, <span className="tabular-nums">{money(paid)}</span>
+                    </p>
+                    <p className="text-xs text-slate-500">Payments are not imported from the ZIP. They come from QuickBooks; compare this total with it.</p>
+                  </div>
+                  <div>
+                    <p className="mb-1 font-medium text-slate-800">Messages and files</p>
+                    <p className="text-slate-700">
+                      {zip.messages} message{zip.messages === 1 ? "" : "s"} (one conversation) · {zip.files - zip.copies} file{zip.files - zip.copies === 1 ? "" : "s"}
+                      {zip.copies ? <span className="text-slate-500"> ({zip.copies} duplicate copies skipped)</span> : null}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="mb-1 font-medium text-slate-800">Schedule</p>
+                    {zip.tasks ? (
+                      <div className="space-y-1">
+                        <label className="flex items-center gap-2">
+                          <input type="checkbox" name="schedule" checked={schedule} onChange={(e) => setSchedule(e.target.checked)} />
+                          Import the schedule ({zip.tasks} tasks{zip.scheduleStart ? `, starting ${zip.scheduleStart}` : ""})
+                        </label>
+                        <label className="flex items-center gap-2">
+                          <input type="checkbox" name="scheduleOn" checked={scheduleOn} onChange={(e) => setScheduleOn(e.target.checked)} />
+                          Schedule on for this job
+                        </label>
+                        <p className="text-xs text-slate-500">
+                          Off: the tasks are saved but hidden from the calendar, the dashboard and the client portal until the schedule is turned on from the job&apos;s Schedule tab. The starting choice comes from the builder&apos;s Settings → Schedule.
+                        </p>
+                      </div>
+                    ) : (
+                      <>
+                        <p className="text-slate-500">No schedule in the ZIP.</p>
+                        <input type="hidden" name="scheduleOn" value={scheduleOn ? "on" : ""} />
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </Card>
+          ) : null}
+
           <Card>
-            <CardHeader title="4. Check it against CoConstruct" description="CoConstruct's file adds up to its estimate as it stands today. Here's what the job will be." />
+            <CardHeader title="4. Compare with CoConstruct" description="CoConstruct's file totals its current estimate. The job will be imported as shown below." />
             <div className="space-y-3 p-5 text-sm">
               <table className="w-full max-w-xl">
                 <tbody className="divide-y divide-slate-100">
                   <tr>
-                    <td className="py-1.5 text-slate-600">CoConstruct&apos;s file, all of it</td>
+                    <td className="py-1.5 text-slate-600">CoConstruct file total</td>
                     <td className="text-right tabular-nums">{money(est.price)}</td>
                   </tr>
                   <tr>
-                    <td className="py-1.5 text-slate-600">The estimate&apos;s lines brought in</td>
+                    <td className="py-1.5 text-slate-600">Estimate lines imported</td>
                     <td className="text-right tabular-nums">{money(totals.lines)}</td>
                   </tr>
                   <tr>
@@ -259,7 +367,7 @@ export function BringInForm({ builders }: { builders: { id: string; name: string
                   </tr>
                   <tr>
                     <td className="py-1.5 text-slate-600">
-                      Final choices, over/under
+                      Final selections, over/under
                       <label className="mt-0.5 flex items-center gap-1.5 text-xs">
                         <input type="checkbox" name="finalApproved" checked={finalApproved} onChange={(e) => setFinalApproved(e.target.checked)} />
                         Approved now (off: a draft &quot;Selections&quot; change order for you to approve)
@@ -272,7 +380,7 @@ export function BringInForm({ builders }: { builders: { id: string; name: string
                     <td className="text-right tabular-nums">{money(contract)}</td>
                   </tr>
                   <tr>
-                    <td className="py-1.5 text-slate-500">Chosen, not final — on a draft &quot;Selections&quot; change order, not in the contract</td>
+                    <td className="py-1.5 text-slate-500">Selected, not final (on a draft &quot;Selections&quot; change order, not in the contract)</td>
                     <td className="text-right tabular-nums text-slate-500">{money(totals.chosenChoices)}</td>
                   </tr>
                 </tbody>
@@ -284,7 +392,7 @@ export function BringInForm({ builders }: { builders: { id: string; name: string
                 <Button type="button" onClick={bringIn} disabled={pending}>
                   {pending ? "Bringing it in…" : "Bring it in"}
                 </Button>
-                <span className="text-xs text-slate-500">Nothing is emailed. Invoices and payments come later, from QuickBooks.</span>
+                <span className="text-xs text-slate-500">No emails are sent. Invoices and payments are imported later from QuickBooks.</span>
               </div>
             </div>
           </Card>

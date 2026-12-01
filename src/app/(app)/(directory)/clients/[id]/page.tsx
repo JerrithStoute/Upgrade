@@ -59,9 +59,9 @@ export default async function ClientDetailPage({ params, searchParams }: { param
           </div>
           {canEdit ? (
             jobs ? (
-              <span className="text-xs text-slate-400">Has jobs, so it can&apos;t be deleted</span>
+              <span className="text-xs text-slate-400">This client has jobs and can&apos;t be deleted</span>
             ) : (
-              <ConfirmForm action={deleteClient} hidden={{ id: client.id }} message={`Delete ${name}? Their portal sign-in goes too.`} variant="ghost">
+              <ConfirmForm action={deleteClient} hidden={{ id: client.id }} message={`Delete ${name}? Their portal sign-in will also be removed.`} variant="ghost">
                 <span className="inline-flex items-center gap-1 text-xs text-rose-600">
                   <Trash2 className="h-3.5 w-3.5" /> Delete
                 </span>
@@ -77,7 +77,7 @@ export default async function ClientDetailPage({ params, searchParams }: { param
         <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
           <header className="border-b border-slate-100 px-4 py-2.5">
             <h2 className="text-sm font-semibold text-slate-900">Client portal</h2>
-            <p className="text-xs text-slate-500">They follow their job, make selections, approve change orders and view invoices.</p>
+            <p className="text-xs text-slate-500">Clients can follow their job, make selections, approve change orders, and view invoices.</p>
           </header>
           <div className="px-4 py-2">
             {client.user ? (
@@ -122,19 +122,19 @@ export default async function ClientDetailPage({ params, searchParams }: { param
                             Resend
                           </SubmitButton>
                         </form>
-                        <ConfirmForm action={cancelPortalInvite} hidden={{ id: client.id, inviteId: waiting.id }} variant="ghost" message="Cancel the invitation? The link in their email stops working.">
+                        <ConfirmForm action={cancelPortalInvite} hidden={{ id: client.id, inviteId: waiting.id }} variant="ghost" message="Cancel the invitation? The link in their email will no longer work.">
                           <span className="text-xs text-rose-600">Cancel</span>
                         </ConfirmForm>
                       </>
                     ) : null}
                   </div>
                 ) : (
-                  <p className="py-1.5 text-sm text-slate-500">No sign-in yet. They get an email to choose their own password.</p>
+                  <p className="py-1.5 text-sm text-slate-500">No sign-in yet. The client will receive an email to create a password.</p>
                 )}
                 {canEdit && !waiting ? (
                   <form action={grantPortalAccess} className="flex flex-wrap items-center gap-1.5 pt-1 pb-1">
                     <input type="hidden" name="id" value={client.id} />
-                    <input name="email" type="email" required className="input !h-7 !w-56 !py-0 text-xs" placeholder="Email they sign in with" aria-label="Email" defaultValue={client.email ?? ""} />
+                    <input name="email" type="email" required className="input !h-7 !w-56 !py-0 text-xs" placeholder="Sign-in email" aria-label="Email" defaultValue={client.email ?? ""} />
                     <SubmitButton size="sm" variant="secondary" className={small} pendingText="Sending…">
                       Invite
                     </SubmitButton>

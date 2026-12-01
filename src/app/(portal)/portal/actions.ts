@@ -38,7 +38,7 @@ async function ownedSelection(clientId: string, id: string) {
 // ---------------------------------------------------------------------------
 
 /** Client view (a team member looking): the client's buttons do nothing — and say so. */
-const PREVIEW = { ok: false as const, error: "This is Client view — only your client can do this." };
+const PREVIEW = { ok: false as const, error: "This is Client view. Only your client can do this." };
 async function stopIfPreview(user: { preview: boolean }) {
   if (!user.preview) return;
   let back = "/portal";
@@ -90,7 +90,7 @@ export const approveSelection = friendly(async function approveSelection(formDat
   await stopIfPreview(user);
   const selectionId = str(formData, "selectionId");
   const selection = await ownedSelection(user.clientId, selectionId);
-  if (selection.status !== "CHOSEN" || !selection.chosenOptionId) throw new Error("Make a choice before approving");
+  if (selection.status !== "CHOSEN" || !selection.chosenOptionId) throw new Error("Select a choice before approving");
   const option = selection.options.find((o) => o.id === selection.chosenOptionId);
 
   await db.selection.update({
@@ -117,7 +117,7 @@ export async function clientMakeChoice(selectionId: string, choice: string | nul
   const user = await requireClient();
   if (user.preview) return PREVIEW;
   const sel = await ownedSelection(user.clientId, selectionId);
-  if (!["PENDING", "CHOSEN", "DECLINED"].includes(sel.status)) return { ok: false, error: "This selection is final — ask your builder to change it." };
+  if (!["PENDING", "CHOSEN", "DECLINED"].includes(sel.status)) return { ok: false, error: "This selection is final. Ask your builder to change it." };
   if (choice === null) {
     await db.selection.update({ where: { id: sel.id }, data: { chosenOptionId: null, status: "PENDING", chosenAt: null } });
     await noteChange(sel.id, user, "Cleared the choice");
@@ -149,7 +149,7 @@ export async function clientComment(selectionId: string, body: string): Promise<
   const user = await requireClient();
   if (user.preview) return PREVIEW;
   const text = body.trim().slice(0, 5000);
-  if (!text) return { ok: false, error: "Write a comment first" };
+  if (!text) return { ok: false, error: "Enter a comment first" };
   const sel = await ownedSelection(user.clientId, selectionId);
   await addComment(sel.id, user, text, false);
   revalidatePortal(sel.projectId);
@@ -343,7 +343,7 @@ export const reportWarranty = friendly(async function reportWarranty(fd: FormDat
   const project = await db.project.findFirst({ where: { id: str(fd, "projectId"), clientId: user.clientId }, select: { id: true } });
   if (!project) throw new Error("Project not found");
   const title = str(fd, "title").slice(0, 200);
-  if (!title) throw new Error("Say what needs fixing");
+  if (!title) throw new Error("Describe what needs to be fixed");
   const row = await createWarranty({
     projectId: project.id,
     title,
@@ -369,7 +369,7 @@ export const clientWarrantyNote = friendly(async function clientWarrantyNote(fd:
   if (!w) throw new Error("Request not found");
   const body = str(fd, "body").slice(0, 4000);
   const photos = photosFrom(fd);
-  if (!body && !photos.length) throw new Error("Write a note or add a photo");
+  if (!body && !photos.length) throw new Error("Enter a note or add a photo");
   if (body) await db.warrantyNote.create({ data: { requestId: w.id, authorId: user.id, body } });
   const names = await saveWarrantyPhotos(w.id, w.projectId, photos, user.id);
   await emailWarrantyToTeam(w.id, {

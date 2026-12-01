@@ -16,7 +16,7 @@ export default async function StationTwoStepSetupPage() {
     <AuthCard
       home="/station/login"
       title="Set up two-step sign-in"
-      intro="Everyone who runs The Builder Station signs in with a code from their phone too. It takes a minute."
+      intro="Everyone who runs The Builder Station also signs in with a code from their phone. Setup takes about a minute."
       footer={
         <Link href="/station/login" className="font-medium text-blue-700 hover:underline">
           Cancel

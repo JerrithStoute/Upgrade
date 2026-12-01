@@ -16,12 +16,12 @@ export default async function ChangeOrderDefaultsPage({ searchParams }: { search
 
   return (
     <form action={saveChangeOrderDefaults} className="max-w-3xl space-y-6">
-      {saved ? <p className="rounded-md bg-emerald-50 px-4 py-2 text-sm text-emerald-800">Saved — new change orders start this way.</p> : null}
+      {saved ? <p className="rounded-md bg-emerald-50 px-4 py-2 text-sm text-emerald-800">Saved. New change orders will use these settings.</p> : null}
       <Card>
-        <CardHeader title="Wording" description="What a new change order says before and after its items. Each one can still be changed." />
+        <CardHeader title="Wording" description="Default text shown before and after the items on a new change order. Each change order can still be edited." />
         <CardBody className="space-y-4">
           <Field label="Introduction" htmlFor="co-intro">
-            <textarea id="co-intro" name="introText" rows={3} className="input" defaultValue={d.introText ?? ""} placeholder="e.g. Here are the changes we talked about…" />
+            <textarea id="co-intro" name="introText" rows={3} className="input" defaultValue={d.introText ?? ""} placeholder="e.g. Here are the changes we discussed…" />
           </Field>
           <Field label="Closing" htmlFor="co-closing">
             <textarea id="co-closing" name="closingText" rows={3} className="input" defaultValue={d.closingText ?? ""} />
@@ -33,7 +33,7 @@ export default async function ChangeOrderDefaultsPage({ searchParams }: { search
       </Card>
 
       <Card>
-        <CardHeader title="Profit" description="Your profit on a new change order — any line can still have its own." />
+        <CardHeader title="Profit" description="Default profit on a new change order. Any line can still have its own." />
         <CardBody>
           <FormGrid>
             <Field label="Profit" htmlFor="co-profit-mode">
@@ -48,8 +48,7 @@ export default async function ChangeOrderDefaultsPage({ searchParams }: { search
             </Field>
           </FormGrid>
           <p className="mt-3 text-xs text-slate-500">
-            How the profit, tax and items show the client is set on a change order&apos;s <strong>Print / PDF</strong> page — <strong>Use these as my defaults</strong> there starts
-            every new one that way.
+            How profit, tax and items appear to the client is set on a change order&apos;s <strong>Print / PDF</strong> page — <strong>Use these as my defaults</strong> there applies to every new change order.
           </p>
         </CardBody>
       </Card>
@@ -70,7 +69,7 @@ export default async function ChangeOrderDefaultsPage({ searchParams }: { search
 
       <div className="flex items-center gap-3">
         <SubmitButton>Save</SubmitButton>
-        <span className="text-xs text-slate-500">Change orders already started keep what they have.</span>
+        <span className="text-xs text-slate-500">Existing change orders keep their current settings.</span>
       </div>
     </form>
   );

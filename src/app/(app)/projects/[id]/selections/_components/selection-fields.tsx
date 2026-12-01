@@ -24,7 +24,7 @@ export function SelectionFields({
       <Field label="Title" htmlFor="sel-title">
         <input id="sel-title" name="title" className="input" required defaultValue={values.title ?? ""} placeholder="e.g. Kitchen faucet" />
       </Field>
-      <Field label="Category" htmlFor="sel-category" hint="Pick an existing category or type a new one">
+      <Field label="Category" htmlFor="sel-category" hint="Select an existing category or type a new one">
         <input id="sel-category" name="category" className="input" list="sel-categories" defaultValue={values.category ?? ""} placeholder="Plumbing Fixtures" />
         <datalist id="sel-categories">
           {categories.map((c) => (

@@ -3,7 +3,7 @@ import { db } from "./db";
 import { runAsCompany } from "./tenant";
 import { copyUpload, deleteUpload } from "./uploads";
 import { copyIntoEstimate } from "./estimate-lines";
-import { nextProjectNumber } from "./projects";
+import { newJobScheduleOn, nextProjectNumber } from "./projects";
 import { newChangeOrder } from "./billing-flow";
 import { itemNameKey } from "./takeoff";
 
@@ -47,7 +47,7 @@ const lower = (s: string | null | undefined) => (s ?? "").trim().toLowerCase();
 /** Everything the copy needs, read as the builder it comes from. */
 async function readSource(projectId: string) {
   const project = await db.project.findUnique({ where: { id: projectId }, include: { client: { select: { firstName: true, lastName: true, company: true } } } });
-  if (!project) throw new Error("That job isn't there any more");
+  if (!project) throw new Error("This job no longer exists.");
   const plans = await db.takeoffPlan.findMany({
     where: { projectId, supersededAt: null },
     orderBy: { createdAt: "asc" },
@@ -142,12 +142,12 @@ async function matchLists(src: Source) {
 
 /** Copies a job into another builder's company; returns the new job's number and name there. */
 export async function copyJobAcross(opts: CopyAcross) {
-  if (opts.fromCompanyId === opts.toCompanyId) throw new Error("Pick a different builder to copy it to");
+  if (opts.fromCompanyId === opts.toCompanyId) throw new Error("Select a different builder to copy it to.");
   const src = await runAsCompany(opts.fromCompanyId, () => readSource(opts.projectId));
 
   return runAsCompany(opts.toCompanyId, async () => {
     const admin = await db.user.findFirst({ where: { role: "ADMIN", active: true }, orderBy: { createdAt: "asc" }, select: { id: true } });
-    if (!admin) throw new Error("That builder has no admin to own the copy");
+    if (!admin) throw new Error("This builder has no admin to own the copy.");
     const lists = await matchLists(src);
     const { codeMap, itemMap, sizeMap, spanMap, paramMap } = lists;
     const code = (id: string | null) => (id ? (codeMap.get(id) ?? null) : null);
@@ -161,6 +161,7 @@ export async function copyJobAcross(opts: CopyAcross) {
     const project = await db.project.create({
       data: {
         number: await nextProjectNumber(),
+        scheduleOn: await newJobScheduleOn(),
         name: p.name,
         status: src.estimate ? "ESTIMATING" : "LEAD",
         type: p.type,

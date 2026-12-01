@@ -97,9 +97,9 @@ export function SendToSubs({
                   </label>
                 </li>
               ))}
-              {shown.length === 0 ? <li className="py-1 text-xs text-slate-500">No cost code matches — add it in Settings → Cost codes.</li> : null}
+              {shown.length === 0 ? <li className="py-1 text-xs text-slate-500">No matching cost code. Add it in Settings → Cost codes.</li> : null}
             </ul>
-            <p className="mt-1 text-xs text-slate-500">Each trade gets its own price from the sub. Pick more than one if they bid them together.</p>
+            <p className="mt-1 text-xs text-slate-500">The sub prices each trade separately. Select more than one if they bid them together.</p>
           </div>
           <div>
             <p className="label">Plans to send</p>
@@ -131,11 +131,11 @@ export function SendToSubs({
               </ul>
             ) : (
               <p className="rounded-md border border-dashed border-slate-300 px-2.5 py-2 text-xs text-slate-500">
-                No plans on this job yet — add them in Files (Plans folder), or send without and attach nothing.
+                No plans on this job yet. Add them in Files (Plans folder), or send without plans.
               </p>
             )}
             <p className="mt-1 text-xs text-slate-500">
-              From this job&apos;s Files (Plans, Documents, Permits). They open them from the email&apos;s link — nothing big goes by email.
+              From this job&apos;s Files (Plans, Documents, Permits). Recipients open them from the link in the email, so no large files are emailed.
             </p>
           </div>
         </div>
@@ -175,8 +175,8 @@ export function SendToSubs({
         </SubmitButton>
         <span className={cn("text-xs", picked.size && chosen.size ? "text-slate-600" : "text-slate-400")}>
           {picked.size && chosen.size
-            ? `Next, each sub's email opens for you to read over and send — with a link to ${files.size ? `the plans (${files.size} file${files.size === 1 ? "" : "s"})` : "send their bid (no plans picked)"}.${noEmail.length ? ` No email on file for ${noEmail.join(", ")} — type it in their email.` : ""}`
-            : "Pick the trade and who to send it to."}
+            ? `Next, each sub's email opens for you to review and send, with a link to ${files.size ? `the plans (${files.size} file${files.size === 1 ? "" : "s"})` : "send their bid (no plans picked)"}.${noEmail.length ? ` No email on file for ${noEmail.join(", ")} — type it in their email.` : ""}`
+            : "Select the trade and the recipients."}
         </span>
       </div>
     </form>

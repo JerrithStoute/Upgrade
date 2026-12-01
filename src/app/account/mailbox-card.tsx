@@ -5,19 +5,19 @@ import { PROVIDERS, providerOf } from "@/lib/mailbox";
 import { disconnectMailbox, sendMailboxTest } from "./mailbox-actions";
 
 const SAID: Record<string, { ok: boolean; text: string }> = {
-  connected: { ok: true, text: "Connected. Send a test to check it." },
-  tested: { ok: true, text: "Test sent. Look for it in your inbox and your Sent folder." },
-  disconnected: { ok: true, text: "Disconnected. Emails go from the program again." },
-  denied: { ok: false, text: "Permission wasn't given, so nothing was connected." },
-  "no-send-gmail": { ok: false, text: "The “Send email on your behalf” box was left unticked at Google. Connect again and leave it ticked." },
-  "no-send-outlook": { ok: false, text: "Microsoft wasn't allowed to let the program send email for you. Connect again and accept." },
-  "needs-admin": { ok: false, text: "Your company's Microsoft 365 only lets its IT person allow apps. Ask them to approve The Builder Station, then connect again." },
-  expired: { ok: false, text: "That took too long. Click Connect again." },
-  failed: { ok: false, text: "Couldn't connect. Try again in a minute." },
-  "test-failed": { ok: false, text: "The test didn't go out. Reconnect and try again." },
-  "not-set-up-gmail": { ok: false, text: "Gmail isn't set up on this server yet (GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET)." },
-  "not-set-up-outlook": { ok: false, text: "Outlook isn't set up on this server yet (MICROSOFT_CLIENT_ID and MICROSOFT_CLIENT_SECRET)." },
-  "not-allowed": { ok: false, text: "Only your team can connect an email." },
+  connected: { ok: true, text: "Connected. Send a test email to verify the connection." },
+  tested: { ok: true, text: "Test email sent. Check your inbox and your Sent folder." },
+  disconnected: { ok: true, text: "Disconnected. Emails are now sent from the program." },
+  denied: { ok: false, text: "Permission was not granted, so no account was connected." },
+  "no-send-gmail": { ok: false, text: "The “Send email on your behalf” option was not selected in Google. Connect again and leave it selected." },
+  "no-send-outlook": { ok: false, text: "Permission to send email on your behalf was not granted in Microsoft. Connect again and accept." },
+  "needs-admin": { ok: false, text: "Your company's Microsoft 365 requires an administrator to approve apps. Ask your administrator to approve The Builder Station, then connect again." },
+  expired: { ok: false, text: "The request timed out. Click Connect again." },
+  failed: { ok: false, text: "The connection failed. Try again in a minute." },
+  "test-failed": { ok: false, text: "The test email could not be sent. Reconnect and try again." },
+  "not-set-up-gmail": { ok: false, text: "Gmail is not configured on this server (GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET)." },
+  "not-set-up-outlook": { ok: false, text: "Outlook is not configured on this server (MICROSOFT_CLIENT_ID and MICROSOFT_CLIENT_SECRET)." },
+  "not-allowed": { ok: false, text: "Only team members can connect an email account." },
 };
 
 const btn = "inline-flex h-7 items-center rounded-md border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50";
@@ -36,7 +36,7 @@ export async function MailboxCard({ userId, email, company, said }: { userId: st
           <h2 className="flex items-center gap-2 font-semibold text-slate-900">
             <AtSign className="h-4 w-4 text-slate-400" /> My email
           </h2>
-          <p className="text-xs text-slate-500">Emails you send go out from your own address.</p>
+          <p className="text-xs text-slate-500">Emails you send are sent from your own address.</p>
         </div>
         {box && !box.brokenAt ? <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">Connected</span> : null}
       </div>
@@ -46,7 +46,7 @@ export async function MailboxCard({ userId, email, company, said }: { userId: st
         <>
           {box.brokenAt ? (
             <div className="flex flex-wrap items-center gap-3 bg-amber-50 px-5 py-2.5 text-sm text-amber-800">
-              <span className="flex-1">{p?.label} needs reconnecting. Until then your emails go from The Builder Station instead.</span>
+              <span className="flex-1">{p?.label} must be reconnected. Until then, your emails are sent from The Builder Station.</span>
               <a href={connect(box.provider)} className={primary}>
                 Reconnect
               </a>
@@ -56,8 +56,8 @@ export async function MailboxCard({ userId, email, company, said }: { userId: st
             <Row label="Sends from">
               {box.email} <span className="text-slate-500">· {p?.label}</span>
             </Row>
-            <Row label="Used for">Bids, POs, and emails to clients and subs you send</Row>
-            <Row label="Sent folder">Copies land in your {p?.label} {box.provider === "outlook" ? "Sent Items" : "Sent"}{box.lastSentAt ? ` · last sent ${fmtDateTime(box.lastSentAt)}` : ""}</Row>
+            <Row label="Used for">Bids, POs, and emails you send to clients and subs</Row>
+            <Row label="Sent folder">Copies are saved in your {p?.label} {box.provider === "outlook" ? "Sent Items" : "Sent"}{box.lastSentAt ? ` · last sent ${fmtDateTime(box.lastSentAt)}` : ""}</Row>
           </dl>
           <div className="flex justify-end gap-2 border-t border-slate-100 px-5 py-2.5">
             <form action={sendMailboxTest}>
@@ -90,7 +90,7 @@ export async function MailboxCard({ userId, email, company, said }: { userId: st
             </Choice>
           </ul>
           <p className="border-t border-slate-100 bg-slate-50 px-5 py-2 text-xs text-slate-500">
-            Not connected: emails go from The Builder Station with {company} on them, and replies come to {email}.
+            Not connected: emails are sent from The Builder Station with {company} on them, and replies go to {email}.
           </p>
         </>
       )}

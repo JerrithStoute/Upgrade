@@ -108,7 +108,7 @@ export function OfferCalculator(p: Props) {
           <label className="flex items-start gap-2 text-sm text-slate-700">
             <input type="checkbox" checked={draws} onChange={(e) => setDraws(e.target.checked)} className="mt-0.5 h-4 w-4 rounded border-slate-300" />
             <span>
-              Count interest on the draws still to come
+              Include interest on remaining draws
               <span className="block text-xs text-slate-500">
                 {money(p.toFinish, true)} left to finish, drawn evenly until closing at {p.loanRate}%
               </span>
@@ -167,7 +167,7 @@ export function OfferCalculator(p: Props) {
             {has ? money(r.offer.profit, true) : "$—"}
           </p>
           <p className="text-sm text-slate-600">
-            {has ? `${pct(r.offer.margin)} of the price` : "Type an offer"}
+            {has ? `${pct(r.offer.margin)} of the price` : "Enter an offer"}
             {has && r.atList ? ` · ${money(r.offer.profit - r.atList.profit, true)} vs. full list price` : ""}
           </p>
         </div>
@@ -177,25 +177,25 @@ export function OfferCalculator(p: Props) {
             <p className="mb-1 font-semibold text-slate-900">The net sheet</p>
             {row("Offer", has ? money(parse(price)) : "—")}
             {(has ? r.offer.lines : []).map((l) => row(l.label, l.amount < 0 ? `+ ${money(-l.amount)}` : `− ${money(l.amount)}`, l.amount < 0 ? "text-emerald-700" : undefined))}
-            {row("You walk away with", has ? money(r.offer.net) : "—", "border-t border-slate-100 font-semibold text-slate-900")}
+            {row("Net proceeds", has ? money(r.offer.net) : "—", "border-t border-slate-100 font-semibold text-slate-900")}
             {row("The house (land, building, finish)", `− ${money(p.build)}`)}
             {row(`Carrying costs to ${closeLabel}`, `− ${money(r.carry)}`)}
-            {r.drawInterest ? row("Interest on draws still to come", `− ${money(r.drawInterest)}`) : null}
+            {r.drawInterest ? row("Interest on remaining draws", `− ${money(r.drawInterest)}`) : null}
             {row("Profit", has ? money(r.offer.profit) : "—", cn("border-t border-slate-100 font-semibold", has && r.offer.profit < 0 ? "text-rose-700" : "text-slate-900"))}
           </div>
 
           <div className="space-y-4">
             <div className="rounded-xl border border-slate-200 bg-white p-4 text-sm">
-              <p className="mb-1 font-semibold text-slate-900">What to counter at</p>
+              <p className="mb-1 font-semibold text-slate-900">Suggested counteroffer</p>
               <UnitInput label="To make" prefix="$" width="w-32" placeholder="profit" value={target} onChange={setTarget} />
               <p className="mt-2 text-lg font-semibold tabular-nums text-slate-900">{r.counter ? `Counter at ${money(Math.ceil(r.counter / 100) * 100, true)}` : "—"}</p>
-              <p className="text-xs text-slate-500">Same closing date, concessions and repairs — commissions and title grow with the price.</p>
+              <p className="text-xs text-slate-500">Same closing date, concessions and repairs. Commissions and title costs increase with the price.</p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-white p-4 text-sm">
               {row("Break-even price", r.breakEven ? money(Math.ceil(r.breakEven), true) : "—", "font-medium")}
               {p.listPrice ? row(`Profit at list (${money(p.listPrice, true)})`, r.atList ? money(r.atList.profit, true) : "—") : null}
-              {row("Carrying costs a day", money(p.perDay))}
-              {row("Each 30 days it doesn't close", `− ${money(p.perDay * 30, true)}`, "text-rose-700")}
+              {row("Carrying costs per day", money(p.perDay))}
+              {row("Each additional 30 days before closing", `− ${money(p.perDay * 30, true)}`, "text-rose-700")}
             </div>
           </div>
         </div>

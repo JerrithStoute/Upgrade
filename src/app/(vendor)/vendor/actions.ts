@@ -26,7 +26,7 @@ export const respondToPo = friendly(async function respondToPo(fd: FormData) {
   const user = await requireVendor();
   const po = await db.purchaseOrder.findFirst({ where: { id: str(fd, "id"), vendorId: user.vendorId } });
   if (!po) throw new Error("PO not found");
-  if (po.status !== "SENT") throw new Error("This PO isn't waiting for your answer");
+  if (po.status !== "SENT") throw new Error("This PO is not awaiting your response.");
   const accept = str(fd, "answer") === "accept";
   const note = strOrNull(fd, "note")?.slice(0, 1000) ?? null;
   await db.purchaseOrder.update({ where: { id: po.id }, data: { status: accept ? "ACCEPTED" : "DECLINED", respondedAt: new Date(), responseNote: note } });
@@ -51,11 +51,11 @@ export const uploadVendorBill = friendly(async function uploadVendorBill(fd: For
     where: { id: str(fd, "purchaseOrderId"), vendorId: user.vendorId, status: { in: ["SENT", "ACCEPTED"] } },
     include: { lines: true },
   });
-  if (!po) throw new Error("Pick the PO this bill is for");
+  if (!po) throw new Error("Select the PO this bill is for.");
   const amount = Math.round(Number(str(fd, "amount")) * 100) / 100;
-  if (!Number.isFinite(amount) || amount <= 0) throw new Error("Enter the bill's amount");
+  if (!Number.isFinite(amount) || amount <= 0) throw new Error("Enter the bill amount.");
   const file = fd.get("file");
-  if (!(file instanceof File) || file.size === 0) throw new Error("Attach your bill (PDF or photo)");
+  if (!(file instanceof File) || file.size === 0) throw new Error("Attach your bill (PDF or photo).");
   const byCode = new Map<string | null, number>();
   for (const l of po.lines) byCode.set(l.costCodeId, (byCode.get(l.costCodeId) ?? 0) + l.quantity * l.unitCost);
   const costCodeId = [...byCode.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
@@ -91,11 +91,11 @@ export const uploadVendorBill = friendly(async function uploadVendorBill(fd: For
 export const uploadVendorPaper = friendly(async function uploadVendorPaper(fd: FormData) {
   const user = await requireVendor();
   const type = await db.paperworkType.findUnique({ where: { id: str(fd, "typeId") } });
-  if (!type) throw new Error("Pick what you're sending");
+  if (!type) throw new Error("Select the document type.");
   const expiresAt = type.expires ? parseDateInput(fd.get("expiresAt")) : null;
-  if (type.expires && !expiresAt) throw new Error("When does it expire?");
+  if (type.expires && !expiresAt) throw new Error("Enter the expiration date.");
   const file = fd.get("file");
-  if (!(file instanceof File) || file.size === 0) throw new Error("Attach the file");
+  if (!(file instanceof File) || file.size === 0) throw new Error("Attach the file.");
   const meta = await saveUpload(file, `vendors/${user.vendorId}`);
   await db.vendorDoc.create({
     data: {
@@ -120,8 +120,8 @@ export const uploadVendorPaper = friendly(async function uploadVendorPaper(fd: F
 
 async function theirWarranty(id: string, vendorId: string) {
   const w = await db.warrantyRequest.findFirst({ where: { id, vendorId } });
-  if (!w) throw new Error("That warranty request isn't yours anymore");
-  if (!isOpen(w.status)) throw new Error("This one is already closed");
+  if (!w) throw new Error("This warranty request is no longer assigned to you.");
+  if (!isOpen(w.status)) throw new Error("This request is already closed.");
   return w;
 }
 
@@ -137,11 +137,11 @@ export const vendorWarrantyDay = friendly(async function vendorWarrantyDay(fd: F
   const user = await requireVendor();
   const w = await theirWarranty(str(fd, "id"), user.vendorId);
   const day = parseDateInput(fd.get("scheduledFor"));
-  if (!day) throw new Error("Pick the day you'll be there");
+  if (!day) throw new Error("Select the date you will be on site.");
   await db.warrantyRequest.update({ where: { id: w.id }, data: { scheduledFor: day, status: "SCHEDULED" } });
   const vendor = await db.vendor.findUnique({ where: { id: user.vendorId }, select: { name: true } });
   await logActivity({ projectId: w.projectId, userId: user.id, type: "warranty.updated", description: `Warranty ${warrantyNo(w.number)} scheduled by ${user.name} (${vendor?.name ?? "sub"}) for ${fmtDate(day)}` });
-  await emailWarrantyToTeam(w.id, { subject: `${vendor?.name ?? user.name} scheduled warranty ${warrantyNo(w.number)}`, lines: [`${user.name} at ${vendor?.name ?? "the sub"} will be there ${fmtDate(day, "EEEE, MMMM d")}.`] });
+  await emailWarrantyToTeam(w.id, { subject: `${vendor?.name ?? user.name} scheduled warranty ${warrantyNo(w.number)}`, lines: [`${user.name} at ${vendor?.name ?? "the sub"} will be on site ${fmtDate(day, "EEEE, MMMM d")}.`] });
   if (await notifyOn("warrantyFromSub")) await emailWarrantyToClient(w.id, null, "SCHEDULED");
   revalidateWarranty(w.projectId);
 });
@@ -152,7 +152,7 @@ export const vendorWarrantyNote = friendly(async function vendorWarrantyNote(fd:
   const w = await theirWarranty(str(fd, "id"), user.vendorId);
   const body = str(fd, "body").slice(0, 4000);
   const photos = photosFrom(fd);
-  if (!body && !photos.length) throw new Error("Write a note or add a photo");
+  if (!body && !photos.length) throw new Error("Enter a note or add a photo.");
   if (body) await db.warrantyNote.create({ data: { requestId: w.id, authorId: user.id, body, teamOnly: true } });
   const names = await saveWarrantyPhotos(w.id, w.projectId, photos, user.id);
   await emailWarrantyToTeam(w.id, {
@@ -167,11 +167,11 @@ export const vendorWarrantyDone = friendly(async function vendorWarrantyDone(fd:
   const user = await requireVendor();
   const w = await theirWarranty(str(fd, "id"), user.vendorId);
   const closeNote = str(fd, "closeNote").slice(0, 2000);
-  if (!closeNote) throw new Error("Say what you did");
+  if (!closeNote) throw new Error("Describe the work completed.");
   await saveWarrantyPhotos(w.id, w.projectId, photosFrom(fd), user.id);
   await db.warrantyRequest.update({ where: { id: w.id }, data: { status: "DONE", closeNote, closedAt: new Date() } });
   await logActivity({ projectId: w.projectId, userId: user.id, type: "warranty.closed", description: `Warranty ${warrantyNo(w.number)} marked done by ${user.name}: ${closeNote.slice(0, 200)}` });
-  await emailWarrantyToTeam(w.id, { subject: `Warranty ${warrantyNo(w.number)} done`, lines: [`${user.name} marked it done:`, closeNote.slice(0, 600), "If it isn't, reopen it on the request."] });
+  await emailWarrantyToTeam(w.id, { subject: `Warranty ${warrantyNo(w.number)} completed`, lines: [`${user.name} marked it complete:`, closeNote.slice(0, 600), "If the work is not complete, reopen the request."] });
   if (await notifyOn("warrantyFromSub")) await emailWarrantyToClient(w.id, null, "DONE");
   revalidateWarranty(w.projectId);
 });

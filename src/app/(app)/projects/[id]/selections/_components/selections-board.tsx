@@ -284,7 +284,7 @@ function Card({
       <div className="grid grid-cols-1 gap-4 p-5 md:grid-cols-[1fr_20rem]">
         <div className="space-y-3">
           <Box title="Specification information">
-            {c.specText ? <p className="whitespace-pre-line">{c.specText}</p> : <Empty>No spec text yet — add it in the estimate.</Empty>}
+            {c.specText ? <p className="whitespace-pre-line">{c.specText}</p> : <Empty>No specification text yet. Add it in the estimate.</Empty>}
           </Box>
           {c.clientNotes ? (
             <Box title="Client notes">
@@ -706,7 +706,7 @@ function ChoiceForm({
           ))
         ) : (
           <span>
-            Drop a PDF, spec sheet or picture here — or click to pick one. <span className="text-slate-400">(Any file up to 25 MB; PDFs and pictures open in the browser.)</span>
+            Drag a PDF, spec sheet or picture here, or click to select one. <span className="text-slate-400">(Any file up to 25 MB; PDFs and pictures open in the browser.)</span>
           </span>
         )}
         <input type="file" multiple hidden onChange={(e) => (addFiles(e.target.files), (e.target.value = ""))} />
@@ -831,7 +831,7 @@ function DeadlineFields({ v, tasks, onChange }: { v: DeadlineDraft; tasks: Task[
           />
           <span className="text-xs text-slate-500">days before</span>
           <select className="input !h-8 !w-64 !py-0 text-xs" value={v.taskId ?? ""} aria-label="Schedule item" onChange={(e) => onChange({ ...v, taskId: e.target.value || null })}>
-            <option value="">Pick a schedule item…</option>
+            <option value="">Select a schedule item…</option>
             {tasks.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.name} — {fmtDate(t.startDate, "MMM d, yyyy")}

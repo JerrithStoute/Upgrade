@@ -31,7 +31,7 @@ export default async function VendorPoPage({ params }: { params: Promise<{ poId:
           </Link>
           <h1 className="mt-1 flex flex-wrap items-center gap-2 text-xl font-semibold text-slate-900">
             PO-{po.number}
-            <Badge status={po.status}>{po.status === "SENT" ? "Waiting for your answer" : PO_STATUS_LABEL[po.status]}</Badge>
+            <Badge status={po.status}>{po.status === "SENT" ? "Awaiting your response" : PO_STATUS_LABEL[po.status]}</Badge>
           </h1>
           {po.respondedAt ? (
             <p className="text-xs text-slate-500">
@@ -57,8 +57,8 @@ export default async function VendorPoPage({ params }: { params: Promise<{ poId:
           <form action={respondToPo} className="space-y-2">
             <input type="hidden" name="id" value={po.id} />
             <input type="hidden" name="answer" value="accept" />
-            <p className="text-sm text-slate-700">Agree to do this work or supply this for {money(doc.total)}?</p>
-            <input name="note" className="input" placeholder="Note (optional) — e.g. can start the 14th" />
+            <p className="text-sm text-slate-700">Accept this work or supply order for {money(doc.total)}?</p>
+            <input name="note" className="input" placeholder="Note (optional), e.g. can start on the 14th" />
             <Button type="submit" variant="success">
               Accept PO
             </Button>
@@ -66,8 +66,8 @@ export default async function VendorPoPage({ params }: { params: Promise<{ poId:
           <form action={respondToPo} className="space-y-2">
             <input type="hidden" name="id" value={po.id} />
             <input type="hidden" name="answer" value="decline" />
-            <p className="text-sm text-slate-700">Can&apos;t do it as written? Tell us why.</p>
-            <input name="note" className="input" placeholder="Why (helps us fix it)" />
+            <p className="text-sm text-slate-700">Unable to accept as written? Tell us why.</p>
+            <input name="note" className="input" placeholder="Reason (helps us correct it)" />
             <Button type="submit" variant="secondary">
               Decline
             </Button>

@@ -79,12 +79,11 @@ export default async function BidPage({
       {saved ? <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-900">Prices saved.</p> : null}
       {attached ? (
         <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-900">
-          What they sent is on the bid — it&apos;s beside the prices. Type them in and save.
+          The vendor&apos;s quote is on the bid, shown beside the prices. Enter the prices and save.
         </p>
       ) : null}
       <p className="text-sm text-slate-600">
-        Quantities are as sent. Type in prices the vendor gave you by phone or on paper; leave a price blank if they didn&apos;t quote it. Quoted something else
-        on a line? Type it under <b>Substitute</b> — the price is for that. Compare and take bids on the Bids page.
+        Quantities are as sent. Enter prices the vendor gave you by phone or on paper; leave a price blank if it was not quoted. If the vendor quoted a different product on a line, enter it under <b>Substitute</b> ; the price applies to that product. Compare and take bids on the Bids page.
       </p>
       <div className={beside ? "grid items-start gap-4 xl:grid-cols-2" : ""}>
         <form action={saveBidPrices}>
@@ -169,7 +168,7 @@ export default async function BidPage({
                               rows={2}
                               defaultValue={l.note ?? ""}
                               className="input min-w-56 text-xs"
-                              placeholder="What's included — and what isn't"
+                              placeholder="Inclusions and exclusions"
                               aria-label={`What's included for ${l.name}`}
                             />
                           ) : l.note ? (

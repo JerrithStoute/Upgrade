@@ -8,8 +8,8 @@ export type DuplicateReason = "size" | "order" | "letters";
 
 export const REASON_LABELS: Record<DuplicateReason, string> = {
   size: "Same size, written differently",
-  order: "Same words, other order",
-  letters: "A letter or two off",
+  order: "Same words, different order",
+  letters: "Differs by one or two letters",
 };
 
 /** Lower-case, sizes in one form: `2x4 × 16'` and `2x4x16` → "2x4x16", quotes and inch/foot marks dropped. */

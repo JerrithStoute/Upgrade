@@ -23,7 +23,7 @@ const emailOk = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length 
 /** Creates (or replaces) the invitation for `email` and emails it. `from` is who's inviting. */
 export async function invite(input: InviteInput, from: { id: string; name: string }) {
   const email = input.email.trim().toLowerCase();
-  if (!emailOk(email)) throw new Error("That email doesn't look right");
+  if (!emailOk(email)) throw new Error("Enter a valid email address.");
   // An email signs in to one company, so it can't be someone's login already — anywhere.
   if (await systemDb.user.findUnique({ where: { email }, select: { id: true } })) throw new Error(`${email} already has a login`);
   const company = await db.company.findFirstOrThrow({ select: { name: true } });
@@ -51,7 +51,7 @@ export async function invite(input: InviteInput, from: { id: string; name: strin
 /** Sends a waiting invitation again, with a fresh link (the old link stops working). */
 export async function resendInvite(id: string, from: { id: string; name: string }) {
   const row = await db.invite.findFirst({ where: { id, acceptedAt: null } });
-  if (!row) throw new Error("That invitation isn't waiting any more");
+  if (!row) throw new Error("This invitation is no longer pending");
   const company = await db.company.findFirstOrThrow({ select: { name: true } });
   const token = randomToken();
   await db.invite.update({ where: { id }, data: { tokenHash: hashToken(token), expiresAt: new Date(Date.now() + LINK_LIFE.INVITE), invitedById: from.id } });

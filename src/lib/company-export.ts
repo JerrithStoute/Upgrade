@@ -66,7 +66,7 @@ export async function companyExport(companyId: string) {
       "",
       "spreadsheets/   One CSV file per list (projects, estimates, invoices…). Opens in Excel.",
       "files/          Every uploaded file, sorted by project and vendor.",
-      "all-data.json   Everything in one file — the same format as a backup, for moving to another system.",
+      "all-data.json All data in one file, in the same format as a backup, for moving to another system.",
       "",
     ].join("\r\n"),
     { name: "README.txt" },
@@ -103,7 +103,7 @@ export async function companyExport(companyId: string) {
         missing.push(f.as);
       }
     }
-    if (missing.length) zip.append(`These files were listed but couldn't be found:\r\n${missing.join("\r\n")}\r\n`, { name: "files/MISSING.txt" });
+    if (missing.length) zip.append(`These files were listed but could not be found: ${missing.join("\r\n")}`, { name: "files/MISSING.txt" });
     await zip.finalize();
   })().catch((err) => zip.destroy(err));
 

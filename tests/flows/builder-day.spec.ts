@@ -86,7 +86,7 @@ test("adds a lead, edits it right on its page, logs a call, and finds it by typi
   await main.getByRole("button", { name: "Add", exact: true }).click();
   await expect(main.getByText("Called about a garage")).toBeVisible();
   await page.goto("/leads?view=list");
-  await page.getByPlaceholder(/Type a name/).fill("555-0177");
+  await page.getByPlaceholder(/Search by name/).fill("555-0177");
   await expect(page.locator("#lead-list tr[data-find]:visible")).toHaveCount(1);
 });
 
@@ -133,14 +133,14 @@ test("edits the job's details right on its Overview", async () => {
 
 test("finds that job on the Projects list by typing the client's name", async () => {
   await page.goto("/projects");
-  await page.getByPlaceholder(/Type a job/).fill("casey flowers");
+  await page.getByPlaceholder(/Search by job/).fill("casey flowers");
   await expect(page.getByText("1 match")).toBeVisible();
   await expect(page.locator("#project-list tr[data-find]:visible").first()).toContainText("Flowers Residence");
 });
 
 test("uploads a plan, adds a takeoff from the new-takeoff panel, renames the plan from Edit and deletes it", async () => {
   await page.goto(`${job}/plans`);
-  await expect(page.getByText("Drop plan files here, or click to choose")).toBeVisible();
+  await expect(page.getByText("Drag plan files here, or click to select")).toBeVisible();
   const pdf = Buffer.from("%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF");
   await page.getByLabel("Choose plan files").setInputFiles({ name: "Flow plans.pdf", mimeType: "application/pdf", buffer: pdf });
   await expect(page.getByRole("link", { name: "Measure" })).toBeVisible();
@@ -180,7 +180,7 @@ test("uploads a plan, adds a takeoff from the new-takeoff panel, renames the pla
   await page.getByRole("button", { name: /^Flow plank/ }).click();
   page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Remove…" }).click();
-  await expect(page.getByText(/^Nothing yet/)).toBeVisible();
+  await expect(page.getByText(/^No items yet/)).toBeVisible();
   await edit.getByRole("button", { name: "Save", exact: true }).first().click();
   await expect(page.getByText('Saved "Flow LVP"')).toBeVisible();
 
@@ -319,7 +319,7 @@ test("drops a file on the Files tab, finds it, makes it internal and deletes it"
     dt.items.add(new File(["%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF"], "Flow permit.pdf", { type: "application/pdf" }));
     return dt;
   });
-  const zone = page.getByRole("button", { name: "Drop files here, or click to choose" });
+  const zone = page.getByRole("button", { name: "Drag files here, or click to browse" });
   await zone.dispatchEvent("dragover", { dataTransfer: drop });
   await zone.dispatchEvent("drop", { dataTransfer: drop });
   const row = page.locator("li", { hasText: "Flow permit.pdf" });
@@ -349,7 +349,7 @@ test("marks up a saved photo, sees the original, and undoes the markup", async (
     dt.items.add(new File([blob], "Flow photo.png", { type: "image/png" }));
     return dt;
   });
-  const zone = page.getByRole("button", { name: "Drop files here, or click to choose" });
+  const zone = page.getByRole("button", { name: "Drag files here, or click to browse" });
   await zone.dispatchEvent("drop", { dataTransfer: drop });
   const row = page.locator("li", { hasText: "Flow photo" });
   await expect(row).toBeVisible();
@@ -388,7 +388,7 @@ test("starts an internal conversation, replies, finds it and deletes it", async 
 
 test("opens the Bids tab with its sections in order", async () => {
   await page.goto(`${job}/bids`);
-  for (const name of ["What to send, and who to", "Send to subs", "Sent", "Compare and take"])
+  for (const name of ["What to send and to whom", "Send to subs", "Sent", "Compare and take"])
     await expect(page.getByText(name, { exact: true }).first()).toBeVisible();
 });
 
@@ -896,6 +896,17 @@ test("schedules a task, opens Delay this job and Templates from the toolbar, the
   await expect(page.getByText("No schedule yet.", { exact: false })).toBeVisible();
 });
 
+test("turns the job's schedule off and back on", async () => {
+  await page.goto(`${job}/schedule`);
+  await page.getByRole("button", { name: "Turn off the schedule for this job" }).click();
+  await expect(page.getByText("The schedule is off for this job")).toBeVisible();
+  await page.goto(job);
+  await expect(page.getByText("Upcoming tasks")).toHaveCount(0);
+  await page.goto(`${job}/schedule`);
+  await page.getByRole("button", { name: "Turn on the schedule" }).click();
+  await expect(page.getByText("Start from a template", { exact: true })).toBeVisible();
+});
+
 test("adds a sub from a schedule task without leaving, and drops their W-9 on their page", async () => {
   await page.goto(`${job}/schedule?add=1`);
   await page.locator("[name=name]").fill("Frame the house");
@@ -922,7 +933,7 @@ test("adds a sub from a schedule task without leaving, and drops their W-9 on th
   await gl.getByLabel("General liability expires").fill("2030-06-30");
   await gl.getByLabel("Or a file already on this vendor").selectOption({ label: "w9.pdf" });
   await gl.getByRole("button", { name: "Save" }).click();
-  await expect(gl.getByText("Good till Jun 30, 2030")).toBeVisible();
+  await expect(gl.getByText("Valid until Jun 30, 2030")).toBeVisible();
   // A sub you don't need it from: one click.
   const wc = page.locator("li").filter({ hasText: /^Workers' comp/ });
   await wc.getByLabel("Need it").uncheck();
@@ -977,7 +988,7 @@ test("reports a problem", async () => {
   await page.getByRole("button", { name: /Report a problem/ }).click();
   await page.getByLabel("What happened").fill("Workflow test — please ignore.");
   await page.getByRole("dialog").getByRole("button", { name: "Send" }).click();
-  await expect(page.getByText("Thanks — it's sent.")).toBeVisible();
+  await expect(page.getByText("Thank you. Your report has been sent.")).toBeVisible();
   await page.getByRole("dialog").getByRole("button", { name: "Close" }).last().click();
 });
 

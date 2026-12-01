@@ -20,7 +20,7 @@ export default async function InvitePage({ searchParams }: { searchParams: Promi
   const company = invite ? await systemDb.company.findUnique({ where: { id: invite.companyId }, select: { name: true } }) : null;
   if (!invite || !company || invite.acceptedAt || invite.expiresAt < new Date())
     return (
-      <AuthCard title="That invitation doesn't work any more" intro="Invitations work once, for 7 days. Ask whoever invited you to send a new one.">
+      <AuthCard title="This invitation is no longer valid" intro="Invitations can be used once and expire after 7 days. Ask the person who invited you to send a new one.">
         <Link href="/login" className="font-medium text-blue-700 hover:underline">
           Go to sign in
         </Link>
@@ -30,7 +30,7 @@ export default async function InvitePage({ searchParams }: { searchParams: Promi
   // A client or sub sees their builder's logo, not The Builder Station's.
   const brand = invite.kind === "CLIENT" || invite.kind === "VENDOR" ? await brandForCompany(invite.companyId) : null;
   return (
-    <AuthCard brand={brand} title={`Join ${company.name}`} intro={`You're invited to ${what}. Choose a password to get started.`}>
+    <AuthCard brand={brand} title={`Join ${company.name}`} intro={`You have been invited to ${what}. Choose a password to get started.`}>
       <InviteForm token={token} email={invite.email} name={invite.name ?? ""} builder={brand ? company.name : null} />
     </AuthCard>
   );

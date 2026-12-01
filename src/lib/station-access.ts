@@ -17,4 +17,4 @@ export function readPurpose(fd: FormData): string | null {
   return ACCESS_PURPOSES.find((p) => p.key === key)?.label ?? null;
 }
 
-export const PURPOSE_NEEDED = "Pick why you're opening this builder's data — the Terms allow only these reasons, and it goes in the log";
+export const PURPOSE_NEEDED = "Select the reason for opening this builder's data. The Terms allow only these reasons, and access is logged.";

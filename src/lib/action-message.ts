@@ -5,6 +5,6 @@
  */
 export function actionMessage(e: unknown, fallback: string): string {
   const m = e instanceof Error ? e.message : "";
-  if (!m || /Minified React error|Server Components render|omitted in production|digest/i.test(m)) return `${fallback} — nothing was changed. Try again; if it keeps happening, let us know.`;
+  if (!m || /Minified React error|Server Components render|omitted in production|digest/i.test(m)) return `${fallback}. No changes were made. Please try again. If the problem continues, contact support.`;
   return m;
 }

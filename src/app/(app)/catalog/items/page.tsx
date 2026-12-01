@@ -134,8 +134,7 @@ function ItemForm({
       <details className="group" open={sized}>
         <summary className="cursor-pointer list-none text-xs font-medium text-blue-700 hover:underline [&::-webkit-details-marker]:hidden">Size and length…</summary>
         <p className="mt-1 text-xs text-slate-500">
-          Doors and windows: in the <strong>Doors</strong> or <strong>Windows</strong> category with a width and height, so they can be picked on the plan. Trim: the length one
-          piece comes in, so it&apos;s ordered in whole sticks.
+          Doors and windows: in the <strong>Doors</strong> or <strong>Windows</strong> category with a width and height, so they can be selected on the plan. Trim: the length of one piece, so it&apos;s ordered in whole sticks.
         </p>
         <div className="mt-1.5 grid gap-2 sm:grid-cols-3 md:grid-cols-5">
           <label>
@@ -275,7 +274,7 @@ export default async function ItemListPage({
           <span className="flex items-center gap-2">
             <Link
               href="/catalog/items/vendor"
-              title="Send part of the Item List to a vendor for prices — yours never print"
+              title="Send part of the Item List to a vendor for pricing. Your prices are never printed."
               className="inline-flex h-7 items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
             >
               <Truck className="h-3.5 w-3.5" /> For a vendor…
@@ -291,12 +290,12 @@ export default async function ItemListPage({
         </header>
         <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-100 px-4 py-2">
           {missing || noCode ? attention(listHref({ noCode: !noCode }), noCode, "No cost code", missing, "Items with no cost code") : null}
-          {unpricedCount || noPrice ? attention(listHref({ noPrice: !noPrice }), noPrice, "Needs a price", unpricedCount, "Items still at $0 — give them your price") : null}
+          {unpricedCount || noPrice ? attention(listHref({ noPrice: !noPrice }), noPrice, "Needs a price", unpricedCount, "Items still at $0. Enter your price.") : null}
           {duplicates
-            ? attention("/catalog/items/duplicates", false, "Possible duplicates", duplicates, "Items that could be the same thing under two names — merge them, or mark them not the same")
+            ? attention("/catalog/items/duplicates", false, "Possible duplicates", duplicates, "Items that may be the same item under two names. Merge them, or mark them as not the same.")
             : null}
           {staleById.size || toRecheck
-            ? attention(listHref({ recheck: !toRecheck }), toRecheck, "Price to recheck", staleById.size, "Prices past their cost code's recheck time — check them with your supplier")
+            ? attention(listHref({ recheck: !toRecheck }), toRecheck, "Price to recheck", staleById.size, "Prices past their cost code's recheck period. Confirm them with your supplier.")
             : null}
           <FilterChip href={listHref({ category: null })} active={!category} label="All" count={all.length} />
           {categories.map((c) => (
@@ -309,16 +308,14 @@ export default async function ItemListPage({
           </div>
         ) : null}
         <p className="border-b border-slate-100 px-4 py-2 text-xs text-slate-500">
-          A price changed here goes to every job (items kept at &ldquo;This job only&rdquo; keep theirs). Sent and approved estimates don&apos;t change, and what each job
-          was bid at is kept in its Files → Bid snapshots.
-          Items typed into a takeoff that aren&apos;t here yet are added by themselves.
+          A price changed here applies to every job (items set to “This job only” keep their own price). Sent and approved estimates don&apos;t change, and each job&apos;s bid prices are kept in its Files → Bid snapshots. Items entered in a takeoff that aren&apos;t on this list are added automatically.
         </p>
 
         {items.length === 0 ? (
           <EmptyState
             icon={BookOpen}
             title={all.length ? "No matching items" : "No items yet"}
-            description="Add items here, or type a new item into a takeoff assembly and it will be saved to this list."
+            description="Add items here, or enter a new item in a takeoff assembly to save it to this list."
           />
         ) : (
           <div id="item-list">

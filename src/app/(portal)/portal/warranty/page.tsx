@@ -32,7 +32,7 @@ export default async function PortalWarrantyPage({ searchParams }: { searchParam
     return (
       <>
         <PortalPageHeader title="Warranty" projects={finished} project={null} />
-        <EmptyState icon={ShieldCheck} title="Your warranty starts when your home is finished" description="Once it is, this is where you tell us about anything that needs fixing." />
+        <EmptyState icon={ShieldCheck} title="Your warranty starts when your home is finished" description="Once it starts, you can report anything that needs fixing here." />
       </>
     );
   }
@@ -111,15 +111,15 @@ export default async function PortalWarrantyPage({ searchParams }: { searchParam
                     <input id="r-location" name="location" className="input" maxLength={120} placeholder="Kitchen" />
                   </Field>
                 </div>
-                <Field label="Tell us more" htmlFor="r-description" hint="When it started, what you've noticed, the best times to come by.">
+                <Field label="Tell us more" htmlFor="r-description" hint="When it started, what you've noticed, and the best times to visit.">
                   <textarea id="r-description" name="description" className="input" rows={4} />
                 </Field>
                 <PhotoInput id="r-photos" />
                 <label className="flex items-start gap-2 text-sm text-slate-700">
                   <input type="checkbox" name="urgent" className="mt-0.5 h-4 w-4 rounded border-slate-300" />
                   <span>
-                    It&apos;s urgent — water leaking, no heat or no power, or something unsafe.
-                    <span className="block text-xs text-slate-500">For an emergency, call us too{manager?.phone ? ` at ${manager.phone}` : ""}.</span>
+                    Urgent: water leak, no heat or power, or a safety hazard.
+                    <span className="block text-xs text-slate-500">For emergencies, also call us{manager?.phone ? ` at ${manager.phone}` : ""}.</span>
                   </span>
                 </label>
                 <SubmitButton pendingText="Sending…" className="w-full justify-center sm:w-auto">
@@ -137,7 +137,7 @@ export default async function PortalWarrantyPage({ searchParams }: { searchParam
                   const live = isOpen(r.status);
                   const visit = r.status === "SCHEDULED" && r.scheduledFor;
                   const line = visit
-                    ? `Someone comes ${fmtDate(r.scheduledFor, "EEE, MMM d")}`
+                    ? `Visit scheduled ${fmtDate(r.scheduledFor, "EEE, MMM d")}`
                     : live
                       ? `Reported ${fmtDate(r.createdAt, "MMM d")}`
                       : `${r.status === "DONE" ? "Done" : "Closed"} ${fmtDate(r.closedAt, "MMM d")}`;
@@ -164,9 +164,9 @@ export default async function PortalWarrantyPage({ searchParams }: { searchParam
                             {warrantyNo(r.number)} · reported {fmtDate(r.createdAt, "MMM d, yyyy")}
                           </p>
                           {visit ? (
-                            <p className="rounded-md bg-blue-50 px-3 py-2 text-sm font-medium text-blue-900">Someone will be there {fmtDate(r.scheduledFor, "EEEE, MMMM d")}.</p>
+                            <p className="rounded-md bg-blue-50 px-3 py-2 text-sm font-medium text-blue-900">Visit scheduled for {fmtDate(r.scheduledFor, "EEEE, MMMM d")}.</p>
                           ) : r.status === "NEW" ? (
-                            <p className="text-sm text-slate-600">We have it, and we&apos;ll let you know when it&apos;s scheduled.</p>
+                            <p className="text-sm text-slate-600">Request received. We&apos;ll let you know when it&apos;s scheduled.</p>
                           ) : (
                             <div className={cn("rounded-md px-3 py-2 text-sm", r.status === "DONE" ? "bg-emerald-50 text-emerald-900" : "bg-slate-100 text-slate-700")}>
                               <p className="font-medium">

@@ -31,7 +31,7 @@ export function ClientViewButton({ projectId, className }: { projectId: string; 
       type="button"
       disabled={busy}
       className={cn(buttonClasses("secondary", "sm"), className)}
-      title={`See ${label} exactly as your client does (look only)`}
+      title={`View ${label} exactly as your client sees it (view only)`}
       onClick={() => start(() => openClientView(projectId, page))}
     >
       <Eye className="h-3.5 w-3.5" /> {busy ? "Opening…" : "Client view"}

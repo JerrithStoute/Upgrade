@@ -211,6 +211,6 @@ export function invoiceBody(inv: InvoiceOut, customerId: string, itemId: string 
 export function taxProblem(inv: InvoiceOut) {
   const tax = inv.items.filter((i) => i.isTax).reduce((n, i) => n + i.quantity * i.unitPrice, 0);
   return Math.abs(tax) > 0.004
-    ? "This invoice has sales tax on it, and QuickBooks works out its own sales tax, so it wasn't sent there. Enter it in QuickBooks with its tax. (Next time, leave the tax off here and add it in QuickBooks.)"
+    ? "This invoice includes sales tax, which QuickBooks calculates itself, so it was not sent. Enter it in QuickBooks with its tax. In the future, leave the tax off here and add it in QuickBooks."
     : null;
 }

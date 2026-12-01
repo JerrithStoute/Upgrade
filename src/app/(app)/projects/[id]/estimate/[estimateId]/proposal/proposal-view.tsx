@@ -93,7 +93,7 @@ export function ProposalView({
       if (!r.ok) setMsg(r.error);
       else {
         setDirty(false);
-        setMsg(scope === "default" ? "Saved as your default for every proposal." : scope === "reset" ? "Back to your default." : "Saved for this estimate.");
+        setMsg(scope === "default" ? "Saved as your default for every proposal." : scope === "reset" ? "Reset to your default." : "Saved for this estimate.");
         router.refresh();
       }
     });
@@ -197,7 +197,7 @@ export function ProposalView({
           </div>
         </Group>
         <Group title="Sales tax">
-          <p className="text-xs text-slate-500">The tax you pay (Tax column on the estimate) is in the total either way.</p>
+          <p className="text-xs text-slate-500">The tax you pay (Tax column on the estimate) is included in the total in either case.</p>
           <Radio name="tax" label="Built into the prices" checked={!o.tax.on} onChange={() => set((p) => ({ ...p, tax: { ...p.tax, on: false } }))} />
           <Radio name="tax" label="Its own line (prices before tax)" checked={o.tax.on} onChange={() => set((p) => ({ ...p, tax: { ...p.tax, on: true } }))} />
           <div className={cn("pl-5", !o.tax.on && "opacity-50")}>
@@ -226,7 +226,7 @@ export function ProposalView({
             />
             days
           </label>
-          <p className="text-xs text-slate-500">Shows &ldquo;Pricing good through (date)&rdquo; at the top. Leave it empty to leave it off.</p>
+          <p className="text-xs text-slate-500">Shows “Pricing good through (date)” at the top. Leave blank to hide it.</p>
         </Group>
         <Group title="Payment schedule">
           <Check label="Show the payment schedule" checked={o.payments.show} onChange={(v) => set((p) => ({ ...p, payments: { ...p.payments, show: v } }))} />
@@ -234,7 +234,7 @@ export function ProposalView({
         </Group>
         <Group title="Terms & conditions">
           <Check label="Show the terms" checked={o.terms} onChange={(v) => set((p) => ({ ...p, terms: v }))} />
-          <p className="text-xs text-slate-500">From the estimate&apos;s Terms box. A short line on its own above a paragraph prints as its heading.</p>
+          <p className="text-xs text-slate-500">From the estimate&apos;s Terms box. A short separate line above a paragraph prints as its heading.</p>
         </Group>
         <Group title="Signatures">
           <label className="block text-sm text-slate-700">
@@ -415,8 +415,7 @@ export function ProposalPaper({
           </div>
           <SectionTitle>Attachment A · Allowances</SectionTitle>
           <p className="text-sm leading-relaxed text-slate-700">
-            An allowance is a budget set for something you&apos;ll pick out yourself — fixtures, cabinets, countertops and the like. The amounts below are already included in the
-            proposal total.
+            An allowance is a budget for items you will select yourself, such as fixtures, cabinets and countertops. The amounts below are already included in the proposal total.
           </p>
           <div className="mt-4 grid grid-cols-[1fr_auto] gap-x-6 text-sm sm:grid-cols-[1fr_auto_auto]">
             <Th>Item</Th>
@@ -434,8 +433,7 @@ export function ProposalPaper({
           </div>
           <h3 className="mt-6 text-sm font-semibold">How allowances work</h3>
           <p className="mt-1 text-sm leading-relaxed text-slate-700">
-            When you make your selections, what you pick is compared to its allowance. If it costs less, the difference is credited to you; if it costs more, the difference is billed by
-            change order. Either way, you see it and approve it first.
+            When you make your selections, each one is compared to its allowance. If it costs less, the difference is credited to you; if it costs more, the difference is billed by change order. In either case, you review and approve the change first.
           </p>
           <DocFooter left={head.footer} right={`${kind} ${head.number} · Attachment A`} />
         </section>
@@ -517,7 +515,7 @@ function EditableText({ field, text, edit, children }: { field: "intro" | "terms
           aria-label={field === "intro" ? "Introduction" : "Terms & conditions"}
           onChange={(e) => setValue(e.target.value)}
         />
-        {field === "terms" ? <p className="text-xs text-slate-500">A short line on its own above a paragraph prints as its heading.</p> : null}
+        {field === "terms" ? <p className="text-xs text-slate-500">A short separate line above a paragraph prints as its heading.</p> : null}
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" className={buttonClasses("primary", "sm")} disabled={busy} onClick={() => save(value, "estimate")}>
             Save for this estimate
@@ -610,7 +608,7 @@ function PaymentRows({ rows, total, onChange }: { rows: ProposalOptions["payment
         </button>
       ) : null}
       <p className={cn("text-xs", s.pctTotal === 100 ? "text-slate-500" : "text-amber-700")}>
-        {s.pctTotal === 100 ? `Adds up to 100% — ${money(total)}.` : `Adds up to ${num(s.pctTotal, 2)}%, not 100%.`}
+        {s.pctTotal === 100 ? `Adds up to 100%: ${money(total)}.` : `Adds up to ${num(s.pctTotal, 2)}%, not 100%.`}
       </p>
     </div>
   );
@@ -702,7 +700,7 @@ export function CoverPicker({ projectId, url }: { projectId: string; url: string
       ) : (
         <ImagePlus className="mx-auto mb-1 h-6 w-6 text-slate-400" />
       )}
-      <p className="text-xs text-slate-500">{url ? "Drop a new picture to replace it" : "Drop a picture here (e.g. a rendering of the front elevation)"}</p>
+      <p className="text-xs text-slate-500">{url ? "Drag a new picture here to replace it" : "Drag a picture here (e.g. a rendering of the front elevation)"}</p>
       <div className="mt-1.5 flex justify-center gap-1.5">
         <button type="button" className={buttonClasses("secondary", "sm")} onClick={() => input.current?.click()} disabled={busy}>
           {url ? "Change" : "Choose a picture"}
@@ -909,8 +907,8 @@ function Photos({ specId, photos, edit }: { specId: string; photos: DocPhoto[]; 
               className="no-print absolute right-1 top-1 rounded bg-white/90 px-1.5 text-xs text-rose-700 shadow ring-1 ring-slate-200 hover:bg-white"
               onClick={() => save(ids.filter((x) => x !== p.id))}
               disabled={busy}
-              aria-label="Take this picture off the proposal"
-              title="Take it off the proposal (it stays in the job's files)"
+              aria-label="Remove this picture from the proposal"
+              title="Remove from the proposal (it stays in the job's files)"
             >
               ✕
             </button>
@@ -932,7 +930,7 @@ function Photos({ specId, photos, edit }: { specId: string; photos: DocPhoto[]; 
                 <button type="button" className={buttonClasses("secondary", "sm")} onClick={() => input.current?.click()} disabled={busy}>
                   Upload a picture
                 </button>
-                <span className="text-xs text-slate-500">or pick one of this job&apos;s photos your client can see:</span>
+                <span className="text-xs text-slate-500">or select one of this job&apos;s client-visible photos:</span>
                 <button type="button" className="ml-auto text-xs text-slate-500 hover:text-slate-800" onClick={() => setOpen(false)}>
                   Close
                 </button>
@@ -948,7 +946,7 @@ function Photos({ specId, photos, edit }: { specId: string; photos: DocPhoto[]; 
                   ))}
                 </div>
               ) : (
-                <p className="mt-2 text-xs text-slate-500">No photos on this job yet — upload one above.</p>
+                <p className="mt-2 text-xs text-slate-500">No photos on this job yet. Upload one above.</p>
               )}
               {busy ? <p className="mt-1 text-xs text-slate-500">Saving…</p> : null}
             </div>

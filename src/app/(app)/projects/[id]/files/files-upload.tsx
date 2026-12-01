@@ -69,7 +69,7 @@ export function FilesUpload({
         const set = (p: Partial<Item>) => setItems((list) => list.map((x, j) => (j === i ? { ...x, ...p } : x)));
         try {
           const started = i === 0 ? first : await startDirect(projectId, "file", file);
-          if (!started.direct) throw new Error(`“${file.name}” couldn't be sent`);
+          if (!started.direct) throw new Error(`“${file.name}” could not be sent.`);
           await putFile(started.url, file, (progress) => set({ progress }));
           tickets.push(started.ticket);
           set({ status: "done", progress: 100 });
@@ -89,7 +89,7 @@ export function FilesUpload({
       router.refresh();
     } catch (err) {
       setItems([]);
-      setNote({ text: actionMessage(err, "The files didn't upload"), bad: true });
+      setNote({ text: actionMessage(err, "The files could not be uploaded."), bad: true });
     }
   };
 
@@ -98,7 +98,7 @@ export function FilesUpload({
       <div
         role="button"
         tabIndex={0}
-        aria-label="Drop files here, or click to choose"
+        aria-label="Drag files here, or click to browse"
         onClick={() => input.current?.click()}
         onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && input.current?.click()}
         onDragOver={(e) => {
@@ -119,8 +119,8 @@ export function FilesUpload({
         )}
       >
         {busy ? <Loader2 className="h-5 w-5 animate-spin text-blue-600" /> : <Upload className={cn("h-5 w-5", dragging ? "text-blue-600" : "text-slate-400")} />}
-        <p className="text-sm font-medium text-slate-800">{busy ? "Uploading…" : "Drop files here, or click to choose"}</p>
-        <div className="text-xs text-slate-500">They upload right away. {typesNote}</div>
+        <p className="text-sm font-medium text-slate-800">{busy ? "Uploading…" : "Drag files here, or click to browse"}</p>
+        <div className="text-xs text-slate-500">Files upload immediately. {typesNote}</div>
         <input
           ref={input}
           id="up-files"

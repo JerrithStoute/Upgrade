@@ -177,11 +177,11 @@ export default async function BillPage({ params, searchParams }: { params: Promi
       ) : null}
       {fromQb ? (
         <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">
-          This bill comes from QuickBooks, where it&apos;s kept. Change it, pay it or delete it there — this follows on the next update (every 15 minutes).
+          This bill comes from QuickBooks. Change, pay or delete it there; changes appear here on the next update (every 15 minutes).
         </p>
       ) : !mayDecide ? (
         <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">
-          {bill.status === "PENDING" ? "Waiting for someone who can approve bills (an admin can allow it in Directory → Team)." : "Only people who can approve bills change its status."}
+          {bill.status === "PENDING" ? "Waiting for someone who can approve bills (an admin can allow it in Directory → Team)." : "Only people who can approve bills can change its status."}
         </p>
       ) : null}
 

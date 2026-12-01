@@ -44,7 +44,7 @@ export default async function EstimateTemplatePage({ params, searchParams }: { p
             aria-label="Description (internal)"
             className="input !h-7 !w-auto min-w-0 flex-1 !py-0 text-xs"
             defaultValue={template.description ?? ""}
-            placeholder="What it's for (only your team sees it)"
+            placeholder="Purpose (visible to your team only)"
           />
           <SubmitButton size="sm" className={small}>
             Save
@@ -105,7 +105,7 @@ export default async function EstimateTemplatePage({ params, searchParams }: { p
               <span className="w-28 shrink-0 pt-1.5">Terms</span>
               <textarea name="terms" rows={2} className="input min-w-0 flex-1 text-xs" defaultValue={template.terms ?? ""} />
             </label>
-            <p className="pl-[7.5rem] text-xs text-slate-500">The proposal&apos;s opening paragraph and terms for jobs started from this template. Leave one empty to use your standard one (Settings → Proposals).</p>
+            <p className="pl-[7.5rem] text-xs text-slate-500">The proposal&apos;s opening paragraph and terms for jobs started from this template. Leave either one empty to use your default (Settings → Proposals).</p>
             <SubmitButton size="sm" className={small}>
               Save
             </SubmitButton>
@@ -125,7 +125,7 @@ export default async function EstimateTemplatePage({ params, searchParams }: { p
             ))}
           </dl>
         )}
-        <p className="border-t border-slate-100 px-4 py-2 text-xs text-slate-500">Copied into a job when the template is picked; later changes here don&apos;t change jobs already made.</p>
+        <p className="border-t border-slate-100 px-4 py-2 text-xs text-slate-500">Copied into a job when the template is selected. Later changes here don&apos;t affect existing jobs.</p>
       </section>
 
       <EstimateSheet

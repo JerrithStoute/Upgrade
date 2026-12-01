@@ -42,7 +42,7 @@ export function JobVendors({ projectId, vendors: initial, picked }: { projectId:
         setTicked((cur) => new Set(cur).add(v.id));
         setAdding(null);
       } catch (e) {
-        setError(actionMessage(e, "It wasn't saved — try again"));
+        setError(actionMessage(e, "Changes could not be saved. Please try again."));
       }
     });
   const save = () =>
@@ -65,7 +65,7 @@ export function JobVendors({ projectId, vendors: initial, picked }: { projectId:
       <header className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-2.5">
         <div className="min-w-0">
           <h2 className="text-sm font-semibold text-slate-900">Subs on this job</h2>
-          <p className="text-xs text-slate-500">They see where it is in their portal: the address, a map, and directions.</p>
+          <p className="text-xs text-slate-500">The portal shows them the job location: the address, a map and directions.</p>
         </div>
         {!editing ? (
           <button type="button" className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-blue-700 hover:underline" onClick={() => setEditing(true)}>
@@ -107,7 +107,7 @@ export function JobVendors({ projectId, vendors: initial, picked }: { projectId:
               ))}
             </div>
           ) : (
-            <p className="text-sm text-slate-500">No subs or vendors yet — add one below.</p>
+            <p className="text-sm text-slate-500">No subs or vendors yet. Add one below.</p>
           )}
           {adding === null ? (
             <button type="button" className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:underline" onClick={() => setAdding("")}>
@@ -165,7 +165,7 @@ export function JobVendors({ projectId, vendors: initial, picked }: { projectId:
           ))}
         </ul>
       ) : (
-        <p className="px-4 py-2.5 text-sm text-slate-500">None yet — click Edit to pick who sees this job.</p>
+        <p className="px-4 py-2.5 text-sm text-slate-500">None yet. Click Edit to select who can see this job.</p>
       )}
     </section>
   );

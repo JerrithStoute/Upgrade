@@ -62,7 +62,7 @@ export default async function PortalChangeOrdersPage({ searchParams }: { searchP
             </div>
             {pending.length ? (
               <p className="mt-1.5 text-xs font-medium text-amber-700">
-                {pending.length} waiting on you · {money(sum(pending.map((r) => r.total)))}
+                {pending.length} awaiting your approval · {money(sum(pending.map((r) => r.total)))}
               </p>
             ) : null}
           </section>

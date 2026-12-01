@@ -35,8 +35,7 @@ export default async function DailyLogsPage({ params }: { params: Promise<{ id: 
         </Link>
       </header>
       <p className="border-b border-slate-100 px-4 py-2 text-xs text-slate-500">
-        Each day on site: weather, crew, hours, work done, issues and photos. The client sees them in their portal unless a log is internal. Need a photo you can&apos;t find
-        here? Check the{" "}
+        Record weather, crew, hours, work completed, issues and photos for each day on site. Clients see logs in their portal unless a log is marked internal. For photos not shown here, check the{" "}
         <Link href={`/projects/${project.id}/files?folder=Photos`} className="font-medium text-blue-700 hover:underline">
           Photos folder
         </Link>

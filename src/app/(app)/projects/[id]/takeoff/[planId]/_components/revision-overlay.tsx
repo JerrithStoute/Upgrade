@@ -154,7 +154,7 @@ export function RevisionOverlay({
       />
       {state !== "ready" ? (
         <div className="pointer-events-none absolute left-1/2 top-16 z-10 -translate-x-1/2 rounded-md bg-white/90 px-3 py-1.5 text-xs text-slate-600 shadow">
-          {state === "error" ? "Couldn't draw the comparison" : "Comparing with the previous revision…"}
+          {state === "error" ? "Could not draw the comparison" : "Comparing with the previous revision…"}
         </div>
       ) : null}
     </>

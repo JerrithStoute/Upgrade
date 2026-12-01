@@ -46,7 +46,7 @@ export function BrandingForm({ color, style, logoUrl, companyName }: { color: st
     if (!f) return setPreview(null);
     const kind = await sniffImage(f);
     if (kind !== "ok") return clear(kind);
-    if (f.size > 10 * 1024 * 1024) return clear(`That picture is ${(f.size / 1024 / 1024).toFixed(1)} MB — use one under 10 MB.`);
+    if (f.size > 10 * 1024 * 1024) return clear(`This image is ${(f.size / 1024 / 1024).toFixed(1)} MB. Use an image under 10 MB.`);
     // Open it in the crop & stretch editor; what's saved is the edited PNG.
     if (input) input.value = "";
     setPreview(null);
@@ -97,7 +97,7 @@ export function BrandingForm({ color, style, logoUrl, companyName }: { color: st
       if (file) void take.current(file);
       else
         setLogoError(
-          "That came from a web page, email or document, not a saved file. Save the logo to your computer first, then drag the file in from File Explorer (or click the box to choose it).",
+          "This image came from a web page, email or document, not a saved file. Save the logo to your computer first, then drag the file in from File Explorer (or click the box to select it).",
         );
     };
     window.addEventListener("dragenter", enter);
@@ -136,7 +136,7 @@ export function BrandingForm({ color, style, logoUrl, companyName }: { color: st
           <button
             type="button"
             onClick={() => fileInput.current?.click()}
-            title="Drop a logo here, or click to choose one"
+            title="Drag a logo here, or click to select one"
             className={cn(
               "grid place-items-center rounded-lg border-2 border-dashed transition-colors",
               // Empty: a drop area. With a logo: the box hugs the logo's own shape.
@@ -145,7 +145,7 @@ export function BrandingForm({ color, style, logoUrl, companyName }: { color: st
             )}
           >
             {dragging ? (
-              <span className="text-sm font-medium text-blue-700">Drop it here</span>
+              <span className="text-sm font-medium text-blue-700">Release to add</span>
             ) : shownLogo ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={shownLogo} alt="Logo preview" className="block max-h-24 max-w-full" />
@@ -153,7 +153,7 @@ export function BrandingForm({ color, style, logoUrl, companyName }: { color: st
               <span className="flex flex-col items-center gap-1 text-xs text-slate-500">
                 <ImageUp className="h-5 w-5 text-slate-400" />
                 Drag your logo here
-                <span className="text-slate-400">or click to choose</span>
+                <span className="text-slate-400">or click to select</span>
               </span>
             )}
           </button>
@@ -177,12 +177,12 @@ export function BrandingForm({ color, style, logoUrl, companyName }: { color: st
                 Remove the logo
               </label>
             ) : null}
-            <p className="text-xs text-slate-500">Drag a file onto the box, or use the button. PNG, JPG or WebP — you can crop and stretch it before saving.</p>
+            <p className="text-xs text-slate-500">Drag a file onto the box, or use the button. PNG, JPG or WebP. You can crop and stretch it before saving.</p>
             {logoError ? <p className="text-xs font-medium text-rose-600">{logoError}</p> : null}
             {preview && !logoError && !editing ? (
               // Still a deliberate click — just right where you're looking.
               <div className="flex flex-wrap items-center gap-2 rounded-md bg-amber-50 px-2.5 py-1.5 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-200">
-                Not saved yet — your logo won&apos;t change until you save.
+                Not saved. Your logo will not change until you save.
                 <SubmitButton size="sm" pendingText="Saving…">
                   Save branding
                 </SubmitButton>
@@ -229,13 +229,13 @@ export function BrandingForm({ color, style, logoUrl, companyName }: { color: st
           </label>
         </div>
         {shades[700] !== hex.toLowerCase() ? (
-          <p className="mt-1 text-xs text-slate-500">That color is light, so buttons use a darker version of it to keep their text readable.</p>
+          <p className="mt-1 text-xs text-slate-500">This color is light, so buttons use a darker shade to keep text readable.</p>
         ) : null}
       </div>
 
       <div>
         <p className="label">Highlight color</p>
-        <p className="mb-2 text-xs text-slate-600">The marker on the menu item you&apos;re on, the tab you&apos;re on, and the box you&apos;re typing in.</p>
+        <p className="mb-2 text-xs text-slate-600">The marker on the current menu item, the current tab, and the active input box.</p>
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -361,7 +361,7 @@ export function BrandingForm({ color, style, logoUrl, companyName }: { color: st
           <input type="range" min={0} max={PLAN_DIM_MAX} step={5} value={planDim} onChange={(e) => setPlanDim(Number(e.target.value))} aria-label="Dim plan sheets" className="w-48" />
           <span className="tabular-nums">{planDim ? `Dimmed ${planDim}%` : "Full brightness"}</span>
         </div>
-        <p className="mt-1 text-xs text-slate-600">A white plan sheet can glare. Your takeoff lines on top stay full strength; printing isn&apos;t affected.</p>
+        <p className="mt-1 text-xs text-slate-600">A white plan sheet can cause glare. Takeoff lines stay at full strength, and printing is not affected.</p>
       </div>
 
       {/* Preview, drawn with the picked colors */}
@@ -398,7 +398,7 @@ export function BrandingForm({ color, style, logoUrl, companyName }: { color: st
           </div>
           <div className="space-y-3 rounded-lg p-3" style={{ background: pal?.white ?? "#ffffff" }}>
             <span className="block border-b-2 pb-1 text-sm font-medium" style={{ borderColor: marker, color: pal?.slate[900] ?? "#0f172a" }}>
-              The tab you&apos;re on
+              Current tab
             </span>
             <span className="inline-block rounded-md px-3 py-1.5 text-sm font-medium text-white shadow-sm" style={{ background: shades[700] }}>
               Save estimate
@@ -441,12 +441,12 @@ async function sniffImage(f: File): Promise<string> {
   const name = f.name.toLowerCase();
   const head = ascii(0, 32).toLowerCase();
   const save = "Open it and save (or export) it as a PNG or JPG, then try again.";
-  if (head.includes("<svg") || head.includes("<?xml") || name.endsWith(".svg")) return `That's an SVG file, which can't be used for safety reasons. ${save}`;
-  if (ascii(0, 3) === "GIF") return `That's a GIF. ${save}`;
-  if (ascii(0, 2) === "BM") return `That's a BMP image. ${save}`;
-  if (ascii(4, 8) === "ftyp") return `That's an iPhone-style photo (HEIC/AVIF). ${save}`;
-  if (ascii(0, 4) === "%PDF") return `That's a PDF. ${save}`;
-  if (b[0] === 0 && b[1] === 0 && b[2] === 1 && b[3] === 0) return `That's an icon (.ico) file. ${save}`;
-  if ((b[0] === 0x49 && b[1] === 0x49) || (b[0] === 0x4d && b[1] === 0x4d)) return `That's a TIFF image. ${save}`;
+  if (head.includes("<svg") || head.includes("<?xml") || name.endsWith(".svg")) return `SVG files cannot be used for security reasons. ${save}`;
+  if (ascii(0, 3) === "GIF") return `GIF files are not supported. ${save}`;
+  if (ascii(0, 2) === "BM") return `BMP images are not supported. ${save}`;
+  if (ascii(4, 8) === "ftyp") return `iPhone-format photos (HEIC/AVIF) are not supported. ${save}`;
+  if (ascii(0, 4) === "%PDF") return `PDF files are not supported. ${save}`;
+  if (b[0] === 0 && b[1] === 0 && b[2] === 1 && b[3] === 0) return `Icon (.ico) files are not supported. ${save}`;
+  if ((b[0] === 0x49 && b[1] === 0x49) || (b[0] === 0x4d && b[1] === 0x4d)) return `TIFF images are not supported. ${save}`;
   return `“${f.name}” isn't a PNG, JPG or WebP image. ${save}`;
 }

@@ -25,7 +25,7 @@ export default async function VendorItemListPage() {
     <div className="space-y-4">
       <div className="no-print flex flex-wrap items-center gap-2">
         <h1 className="text-xl font-semibold text-slate-900">For a vendor</h1>
-        <span className="text-xs text-slate-500">Pick items to get prices on; your prices never print.</span>
+        <span className="text-xs text-slate-500">Select items to request prices for. Your prices are never printed.</span>
       </div>
       <VendorList storageKey="vendorlist:items" title="Price request" from={companyLines(company)} groups={groups} emptyText="The Item List is empty." logoUrl={brand.logoUrl} />
     </div>

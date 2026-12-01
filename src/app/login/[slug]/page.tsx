@@ -26,7 +26,7 @@ export default async function BuilderLoginPage({ params, searchParams }: { param
   if (!brand) redirect(next ? `/login?next=${encodeURIComponent(next)}` : "/login");
   return (
     <AuthCard brand={brand} title="Sign in" intro={`Sign in to ${brand.name}.`}>
-      {paused ? <p className="mb-4 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">This account is paused for now. Contact {brand.name}.</p> : null}
+      {paused ? <p className="mb-4 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">This account is paused. Contact {brand.name}.</p> : null}
       <LoginForm next={next} robotKey={robotCheckKey()} forgotHref={`/forgot?b=${brand.slug}`} />
     </AuthCard>
   );

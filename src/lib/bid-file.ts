@@ -77,7 +77,7 @@ export async function bidWorkbook(
     ws.getCell("A6").font = { bold: true };
   }
   ws.getCell("A7").value =
-    "Fill in your price per unit in the yellow column (beams: a price per beam), then save this file and send it back. (Total fills itself in. Quoting a different product? Note it under Substitute.)";
+    "Enter your price per unit in the yellow column (for beams, the price per beam), then save this file and send it back. Totals calculate automatically. To quote a different product, note it under Substitute.";
   ws.getCell("A7").font = { italic: true, color: { argb: "FF475569" } };
 
   const head = ws.getRow(9);
@@ -145,7 +145,7 @@ export async function bidWorkbook(
     r += 3;
     const head2 = ws.getRow(r++);
     head2.getCell(COLS.code).value = "Price list — other lengths";
-    head2.getCell(COLS.item).value = "No quantity — just your price per board, so we can order the lengths that cost least.";
+    head2.getCell(COLS.item).value = "No quantity needed. Enter your price per board so we can order the lowest-cost lengths.";
     head2.font = { bold: true };
     head2.getCell(COLS.item).font = { italic: true, color: { argb: "FF475569" } };
     for (const l of ladder) {
@@ -199,7 +199,7 @@ export async function readBidWorkbook(data: Buffer): Promise<{ bidId: string | n
   try {
     await wb.xlsx.load(data as unknown as ArrayBuffer);
   } catch {
-    throw new Error("That file isn't an Excel workbook (.xlsx). Ask the vendor to send back the file you sent them.");
+    throw new Error("This file is not an Excel workbook (.xlsx). Ask the vendor to return the file that was sent to them.");
   }
   const meta = wb.getWorksheet(META_SHEET);
   const bidId = meta && cellText(meta.getCell("A1").value) === "bid" ? cellText(meta.getCell("B1").value) || null : null;

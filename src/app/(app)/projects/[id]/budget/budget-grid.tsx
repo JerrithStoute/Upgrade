@@ -110,7 +110,7 @@ export function BudgetGrid({
         await setDone(projectId, key, value);
       } catch (e) {
         setDoneState((m) => new Map(m).set(key, !value));
-        setError(e instanceof Error ? e.message : "That didn't save. Try again.");
+        setError(e instanceof Error ? e.message : "Changes could not be saved. Please try again.");
       }
     });
   }
@@ -306,7 +306,7 @@ export function BudgetGrid({
           </div>
         ) : null}
         {rows.length === 0 ? (
-          <p className="px-5 py-8 text-center text-sm text-slate-500">Nothing here yet. Approve an estimate, or add a bill or expense, and it fills in.</p>
+          <p className="px-5 py-8 text-center text-sm text-slate-500">No budget yet. Approve an estimate or add a bill or expense to start.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[960px] text-sm tabular-nums">
@@ -327,7 +327,7 @@ export function BudgetGrid({
                       {h}
                     </th>
                   ))}
-                  <th className="w-14 px-2 py-2 text-center font-semibold" title="Checked: no more spending expected, so projected is what's spent. Never locks: later bills still land here.">
+                  <th className="w-14 px-2 py-2 text-center font-semibold" title="Checked: no more spending is expected, so projected equals spent. This never locks; later bills are still added here.">
                     Done
                   </th>
                   {(["Projected", "Over / under", "Price", "Invoiced"] as const).map((h) => (
@@ -433,7 +433,7 @@ export function BudgetGrid({
             <input
               type="checkbox"
               aria-label={`Done: ${name(r)}`}
-              title="Done: no more spending expected, so projected is what's spent. Never locks: later bills still land here."
+              title="Done: no more spending is expected, so projected equals spent. This never locks; later bills are still added here."
               checked={r.done}
               disabled={!canEdit}
               onChange={(e) => toggleDone(r.key, e.target.checked)}
@@ -469,7 +469,7 @@ export function BudgetGrid({
     if (p.kind === "expense")
       return (
         <>
-          {head("For this job", "Add expense", "A receipt or cost with no bill. It shows on the Budget right away.")}
+          {head("For this job", "Add expense", "A receipt or cost without a bill. It appears on the Budget immediately.")}
           <form action={addExpense} className="flex min-h-0 flex-1 flex-col">
             <input type="hidden" name="projectId" value={projectId} />
             <div className="flex-1 overflow-y-auto px-5 py-4 [&_.grid]:!grid-cols-2 [&_.grid>*]:!col-span-2 [&_.grid>*:nth-child(-n+2)]:!col-span-1">
@@ -487,7 +487,7 @@ export function BudgetGrid({
     if (p.kind === "po")
       return (
         <>
-          {head("For this job", "New purchase order", p.codes.length ? "Started from the lines you picked. Change anything." : undefined)}
+          {head("For this job", "New purchase order", p.codes.length ? "Created from the selected lines. Edit as needed." : undefined)}
           <div className="flex-1 overflow-y-auto px-5 py-4">
             <NewPoForm projectId={projectId} vendors={poChoices!.vendors} budget={poChoices!.budget} awards={poChoices!.awards} picked={p.codes} />
           </div>
@@ -496,7 +496,7 @@ export function BudgetGrid({
     if (p.kind === "sort")
       return (
         <>
-          {head("Not sorted", "No cost code", "Open each one and give it a cost code; it moves to that line.")}
+          {head("Not sorted", "No cost code", "Open each one and assign a cost code to move it to that line.")}
           <div className="flex-1 overflow-y-auto">
             {unsorted?.src.spent.length ? (
               <>
@@ -561,7 +561,7 @@ export function BudgetGrid({
       });
       return (
         <>
-          {head(where, `${LABEL[p.key]} ${value}`, "By cost code. Click one to see what makes it up.")}
+          {head(where, `${LABEL[p.key]} ${value}`, "By cost code. Click one to see its details.")}
           <div className="flex-1 overflow-y-auto">
             <table className="w-full text-sm tabular-nums">
               <tbody>
@@ -611,8 +611,8 @@ export function BudgetGrid({
         </>
       );
     const notes: Record<string, string> = {
-      budget: "Where this number came from: the estimate's lines and change orders, at cost.",
-      committed: "What you've agreed to pay: a bid you took, or a PO you sent.",
+      budget: "Source: the estimate's lines and change orders, at cost.",
+      committed: "Committed costs: bids taken and POs sent.",
       spent: "Every bill, receipt, crew week and inventory pull on this cost code. Click one to open it.",
       price: "What the client pays for this cost code.",
       invoiced: "Invoices that billed this cost code.",

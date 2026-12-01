@@ -17,7 +17,7 @@ export function PredecessorsField({ name, options, initial, idPrefix }: { name: 
   return (
     <div className="space-y-1.5">
       <input type="hidden" name={name} value={JSON.stringify(rows.filter((r) => r.id))} />
-      {rows.length === 0 ? <p className="text-xs text-slate-500">Starts on its own — nothing it waits on.</p> : null}
+      {rows.length === 0 ? <p className="text-xs text-slate-500">Starts independently; it does not wait on another task.</p> : null}
       {rows.map((r, i) => (
         <div key={i} className="flex items-center gap-2">
           <select

@@ -33,7 +33,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
     <div className="space-y-4">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h1 className="text-xl font-semibold text-slate-900">Inventory</h1>
-        <p className="text-xs text-slate-500">Your stored materials. Pull them to a job, or return leftovers, from the job&apos;s Material list.</p>
+        <p className="text-xs text-slate-500">Materials in storage. To pull materials to a job or return leftovers, use the job&apos;s Material list.</p>
       </div>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         <Tile label="Worth" value={money(value, true)} hint="On hand × average cost" />
@@ -60,7 +60,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
               </Link>
             </div>
             <form action={addInventory} className="flex flex-wrap items-center gap-1.5">
-              <input name="item" required autoFocus list="inventory-item-list" className={cn(box, "min-w-[12rem] flex-[2]")} placeholder="Item (Item List, or type one)" aria-label="Item" />
+              <input name="item" required autoFocus list="inventory-item-list" className={cn(box, "min-w-[12rem] flex-[2]")} placeholder="Item (from the Item List, or enter a new one)" aria-label="Item" />
               <datalist id="inventory-item-list">
                 {itemList.map((i) => (
                   <option key={i.name} value={i.name}>
@@ -80,7 +80,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
         ) : null}
 
         {items.length === 0 ? (
-          <p className="px-4 py-6 text-center text-sm text-slate-500">Nothing in inventory yet. Add what&apos;s on your shelves, or return a job&apos;s leftovers from its Material list.</p>
+          <p className="px-4 py-6 text-center text-sm text-slate-500">No inventory yet. Add materials you have in stock, or return a job&apos;s leftovers from its Material list.</p>
         ) : (
           <div id="inventory-list" className="@container">
             <div className="overflow-x-auto" data-find-group>
@@ -155,7 +155,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
                                   </tbody>
                                 </table>
                               ) : (
-                                <p className="pl-5 text-xs text-slate-500">No moves yet.</p>
+                                <p className="pl-5 text-xs text-slate-500">No activity yet.</p>
                               )}
                             </div>
                           </td>
@@ -167,7 +167,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
                             <div className="sticky left-0 flex w-[100cqw] max-w-full flex-wrap items-center gap-1.5 px-4 pb-2.5">
                               <form action={recountInventory} className="flex flex-wrap items-center gap-1.5">
                                 <input type="hidden" name="id" value={i.id} />
-                                <span className="text-xs text-slate-500">On the shelf now:</span>
+                                <span className="text-xs text-slate-500">On hand:</span>
                                 <input
                                   name="count"
                                   type="number"
@@ -190,7 +190,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
                               <ConfirmForm
                                 action={removeInventoryItem}
                                 hidden={{ id: i.id }}
-                                message={`Remove ${i.label} from inventory${i.onHand > 1e-9 ? ` (${num(i.onHand)} ${i.unit} on hand)` : ""}? Its history goes too. Jobs it was pulled to keep their cost.`}
+                                message={`Remove ${i.label} from inventory${i.onHand > 1e-9 ? ` (${num(i.onHand)} ${i.unit} on hand)` : ""}? Its history will also be removed. Jobs it was pulled to keep their cost.`}
                                 variant="ghost"
                                 className="ml-auto"
                               >

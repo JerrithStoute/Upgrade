@@ -104,7 +104,7 @@ export function ComparePanel({
             <div className="mt-2 rounded-md bg-amber-50 p-2 text-xs text-amber-900">
               {step === "old" ? (
                 <p>
-                  <strong>Click a point on the red (old) drawing</strong> — a wall corner or grid line crossing{pairsDone ? " (a second one, far from the first)" : ""}.
+                  <strong>Click a point on the red (old) drawing</strong> , such as a wall corner or grid line intersection{pairsDone ? " (a second one, far from the first)" : ""}.
                 </p>
               ) : (
                 <p>
@@ -124,7 +124,7 @@ export function ComparePanel({
             </div>
           ) : (
             <p className="mt-2 text-xs text-slate-600">
-              Red and blue doubled lines everywhere? The new sheet is shifted:{" "}
+              If red and blue lines appear doubled throughout, the new sheet is shifted:{" "}
               <button type="button" className="font-medium text-blue-700 hover:underline" onClick={onAlign}>
                 Line them up
               </button>
@@ -156,12 +156,12 @@ export function ComparePanel({
                 ))}
               </ul>
             ) : (
-              <p className="mt-1 text-xs text-slate-500">Nothing measured on this sheet sits on a change.</p>
+              <p className="mt-1 text-xs text-slate-500">No measurements on this sheet are on a change.</p>
             )}
           </div>
         </>
       ) : (
-        <p className="text-xs text-slate-500">Pick the old sheet this one replaces.</p>
+        <p className="text-xs text-slate-500">Select the old sheet this one replaces.</p>
       )}
     </div>
   );
@@ -206,7 +206,7 @@ export function BringForwardPanel({
         <p className="text-slate-600">Rev {prevRevision} has no measurements to bring forward.</p>
       ) : (
         <>
-          <p className="mb-2 text-xs text-slate-600">Each old sheet&apos;s measurements move to the new sheet you pick (lined up, if you lined them up in Compare).</p>
+          <p className="mb-2 text-xs text-slate-600">Each old sheet&apos;s measurements move to the new sheet you select (aligned, if you aligned them in Compare).</p>
           <ul className="max-h-64 space-y-1.5 overflow-y-auto">
             {measured.map((s) => (
               <li key={s.id} className="flex items-center gap-2 text-xs">
@@ -239,7 +239,7 @@ export function BringForwardPanel({
               {skipped} measurement(s) on sheets left behind stay with Rev {prevRevision} and still count.
             </p>
           ) : null}
-          <p className="mt-2 text-xs text-slate-500">Afterward Rev {prevRevision} is kept only for comparing.</p>
+          <p className="mt-2 text-xs text-slate-500">Afterward Rev {prevRevision} is kept for comparison only.</p>
           <div className="mt-3 flex items-center gap-2">
             <button
               type="button"

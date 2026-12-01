@@ -26,11 +26,11 @@ const cleanName = (s: string) => s.replace(/\s+/g, " ").trim().slice(0, 60);
 export const addPaperType = friendly(async function addPaperType(fd: FormData) {
   const user = await requireEdit("lists");
   const name = cleanName(str(fd, "name"));
-  if (!name) throw new Error("Name it — Contractor agreement, Business license…");
+  if (!name) throw new Error("Enter a name (for example, Contractor agreement or Business license).");
   const types = await paperTypes();
   const had = types.find((t) => t.name.toLowerCase() === name.toLowerCase());
-  if (had) throw new Error(`You already have ${had.name}`);
-  if (types.length >= MAX_TYPES) throw new Error(`That's ${MAX_TYPES} kinds already — take one off first`);
+  if (had) throw new Error(`${had.name} already exists.`);
+  if (types.length >= MAX_TYPES) throw new Error(`The limit of ${MAX_TYPES} paperwork types has been reached. Remove one first.`);
   const coverage = str(fd, "coverage") === "1";
   await db.paperworkType.create({
     data: {
@@ -50,10 +50,10 @@ export const savePaperType = friendly(async function savePaperType(fd: FormData)
   await requireEdit("lists");
   const types = await paperTypes();
   const type = types.find((t) => t.id === str(fd, "id"));
-  if (!type) throw new Error("That kind isn't there any more — reload the page");
+  if (!type) throw new Error("This paperwork type no longer exists. Reload the page.");
   const name = cleanName(str(fd, "name")) || type.name;
   const clash = types.find((t) => t.id !== type.id && t.name.toLowerCase() === name.toLowerCase());
-  if (clash) throw new Error(`You already have ${clash.name}`);
+  if (clash) throw new Error(`${clash.name} already exists.`);
   await db.paperworkType.update({
     where: { id: type.id },
     // Insurance always expires; a W-9 never does.
@@ -67,7 +67,7 @@ export const deletePaperType = friendly(async function deletePaperType(fd: FormD
   const user = await requireEdit("lists");
   const type = await db.paperworkType.findUnique({ where: { id: str(fd, "id") }, include: { docs: { select: { storagePath: true } } } });
   if (!type) return done("Removed");
-  if (type.kind === "W9") throw new Error(`${type.name} is built in — untick "New vendors need it" instead, and untick it on any vendor you don't need it from`);
+  if (type.kind === "W9") throw new Error(`${type.name} is built in and can't be removed. Untick "New vendors need it" instead, and untick it on any vendor that doesn't need it.`);
   await db.paperworkType.delete({ where: { id: type.id } });
   // (A certificate still on another line stays.)
   for (const d of type.docs) if (d.storagePath && !(await db.vendorDoc.count({ where: { storagePath: d.storagePath } }))) await deleteUpload(d.storagePath);
@@ -81,5 +81,5 @@ export const setPaperworkOwner = friendly(async function setPaperworkOwner(fd: F
   const who = readWho(JSON.stringify(fd.getAll("to").map(String))).filter((w) => !w.startsWith("role:"));
   const company = await db.company.findFirst({ select: { id: true } });
   if (company) await db.company.update({ where: { id: company.id }, data: { paperworkOwner: JSON.stringify(who) } });
-  done("Saved who handles paperwork");
+  done("Paperwork contacts saved.");
 });

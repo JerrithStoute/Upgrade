@@ -210,10 +210,10 @@ export function CostCodeTable({ groups, divisions }: { groups: { division: strin
       <p className="border-t border-slate-100 px-4 py-2 text-xs text-slate-500">
         {picked.length > 1 ? (
           <span className="font-medium text-blue-800">
-            {picked.length} rows ticked — a group or recheck time changed on any of them goes into all {picked.length}.{" "}
+            {picked.length} rows selected. A group or recheck time changed on any of them applies to all {picked.length}.{" "}
           </span>
         ) : null}
-        Change any box right in its row — it saves when you click away. Tick several rows to give them the same group or recheck time.
+        Edit any box directly in its row. Changes save when you click away. Select several rows to assign the same group or recheck time.
       </p>
     </>
   );

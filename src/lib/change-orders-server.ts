@@ -72,7 +72,7 @@ export async function applyDecline(coId: string, who: { id: string | null; name:
   for (const id of new Set(co.items.map((i) => i.selectionId).filter((x): x is string => !!x))) {
     if (co.ifDeclined === "CLEAR") {
       await db.selection.update({ where: { id }, data: { status: "PENDING", chosenOptionId: null, chosenAt: null, approvedAt: null } });
-      await noteChange(id, who, `Change order #${co.number} declined — choice cleared`);
-    } else await noteChange(id, who, `Change order #${co.number} declined — choice kept`);
+      await noteChange(id, who, `Change order #${co.number} declined. Choice cleared.`);
+    } else await noteChange(id, who, `Change order #${co.number} declined. Choice kept.`);
   }
 }

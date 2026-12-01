@@ -10,10 +10,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ token: s
   const { token, fileId } = await params;
   const found = await bidForLink(token);
   const file = found?.plans.find((f) => f.id === fileId);
-  if (!file) return new Response("This link doesn't work any more", { status: 404 });
+  if (!file) return new Response("This link is no longer valid", { status: 404 });
   try {
     return await fileResponse(file.storagePath, { name: file.name, mimeType: file.mimeType, inline: !/[?&]download=1\b/.test(req.url) });
   } catch {
-    return new Response("That file isn't there any more — ask the builder to send it again", { status: 404 });
+    return new Response("This file is no longer available. Ask the builder to send it again.", { status: 404 });
   }
 }

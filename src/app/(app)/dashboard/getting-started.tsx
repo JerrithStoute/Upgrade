@@ -41,19 +41,19 @@ export async function GettingStarted({ isAdmin }: { isAdmin: boolean }) {
   if (projects.length > 2) return null;
   const job = projects[0]?.id;
   const steps = [
-    { done: !!company?.logoPath, label: "Add your logo", hint: "It goes on proposals, invoices and the client portal.", href: "/settings/company" },
-    { done: people > 1 || invites > 0, label: "Invite your team", hint: "Each person gets their own sign-in.", href: "/team" },
+    { done: !!company?.logoPath, label: "Add your logo", hint: "Appears on proposals, invoices and the client portal.", href: "/settings/company" },
+    { done: people > 1 || invites > 0, label: "Invite your team", hint: "Each person has their own sign-in.", href: "/team" },
     { done: clients > 0, label: "Add your first client", hint: "Clients can follow their job in the portal.", href: "/clients/new" },
-    { done: projects.length > 0, label: "Create your first job", hint: "Pick the client, address and kind of job.", href: "/projects/new" },
-    { done: plans > 0, label: "Upload plans", hint: "PDF plan sets — then measure right on them.", href: job ? `/projects/${job}/plans` : "/projects" },
-    { done: shapes > 0, label: "Draw your first takeoff", hint: "Walls, floors, roofs — materials add themselves.", href: job ? `/projects/${job}/takeoff` : "/projects" },
+    { done: projects.length > 0, label: "Create your first job", hint: "Select the client, address and job type.", href: "/projects/new" },
+    { done: plans > 0, label: "Upload plans", hint: "Upload PDF plan sets, then measure directly on them.", href: job ? `/projects/${job}/plans` : "/projects" },
+    { done: shapes > 0, label: "Draw your first takeoff", hint: "Walls, floors, roofs. Materials are added automatically.", href: job ? `/projects/${job}/takeoff` : "/projects" },
     // Only for a company with cost codes — which code each kind goes under is theirs to pick.
     ...(costCodes > 0
       ? [
           {
             done: codedKinds >= MATERIAL_KINDS.length,
             label: "Choose cost codes for your materials",
-            hint: "Where framing lumber, sheathing, drywall and trim go on your estimates — from your own list.",
+            hint: "Where framing lumber, sheathing, drywall and trim appear on your estimates, using your own list.",
             href: "/catalog/items?setup=1#program-items",
           },
         ]
@@ -61,7 +61,7 @@ export async function GettingStarted({ isAdmin }: { isAdmin: boolean }) {
     {
       done: items > 0 && unpriced === 0,
       label: "Price your items",
-      hint: unpriced ? `${unpriced} item${unpriced === 1 ? "" : "s"} still at $0 — your yard's prices go here.` : "Your Item List prices every takeoff.",
+      hint: unpriced ? `${unpriced} item${unpriced === 1 ? "" : "s"} still at $0. Enter your supplier's prices here.` : "Your Item List prices every takeoff.",
       href: "/catalog/items?unpriced=1",
     },
     ...(costCodes > 0
@@ -69,7 +69,7 @@ export async function GettingStarted({ isAdmin }: { isAdmin: boolean }) {
           {
             done: rechecked > 0,
             label: "Set how often to recheck prices",
-            hint: "On each cost code: lumber every few weeks, windows every 6 months… Old prices get flagged before you bid with them.",
+            hint: "Set per cost code: lumber every few weeks, windows every 6 months, etc. Outdated prices are flagged before you use them in a bid.",
             href: "/settings/cost-codes",
           },
         ]
@@ -81,7 +81,7 @@ export async function GettingStarted({ isAdmin }: { isAdmin: boolean }) {
     <Card>
       <CardHeader
         title="Getting started"
-        description={`${steps.length - left} of ${steps.length} done — take them in any order.`}
+        description={`${steps.length - left} of ${steps.length} complete. Complete them in any order.`}
         actions={
           <form action={hideGettingStarted}>
             <button type="submit" className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700" title="Hide this" aria-label="Hide getting started">
@@ -98,7 +98,7 @@ export async function GettingStarted({ isAdmin }: { isAdmin: boolean }) {
             <Link href={`/projects/${sample.id}`} className="font-medium text-blue-700 hover:underline">
               Explore the sample job
             </Link>
-            <span className="text-xs text-slate-500">A made-up house with everything filled in — try anything.</span>
+            <span className="text-xs text-slate-500">A sample house with all data filled in. Try any feature.</span>
           </>
         ) : (
           <form action={addSample} className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -106,7 +106,7 @@ export async function GettingStarted({ isAdmin }: { isAdmin: boolean }) {
             <button type="submit" className="font-medium text-blue-700 hover:underline">
               Add a sample job
             </button>
-            <span className="text-xs text-slate-500">A made-up house to explore, with everything filled in. Remove it any time.</span>
+            <span className="text-xs text-slate-500">A sample house to explore, with all data filled in. Remove it at any time.</span>
           </form>
         )}
       </div>

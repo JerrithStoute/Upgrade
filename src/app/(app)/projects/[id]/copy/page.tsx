@@ -41,7 +41,7 @@ export default async function CopyJobPage({ params }: { params: Promise<{ id: st
       <Card>
         <CardHeader
           title={project.isTemplate ? "Start a job from this plan" : "Copy this job"}
-          description={`A new job from #${project.number} ${project.name} — for another lot. It's its own job: changing it never changes this one.`}
+          description={`Create a new job from #${project.number} ${project.name} for another lot. The copy is a separate job; changes to it never affect this one.`}
         />
         <CardBody>
           <form action={copyThisJob} className="space-y-5">
@@ -75,7 +75,7 @@ export default async function CopyJobPage({ params }: { params: Promise<{ id: st
                 plans > 0,
                 "Plans & takeoff",
                 plans
-                  ? `${plans} plan set${plans === 1 ? "" : "s"} (${sheets} sheet${sheets === 1 ? "" : "s"}, each with its scale), ${takeoffs} takeoff${takeoffs === 1 ? "" : "s"}, ${shapes} measured shape${shapes === 1 ? "" : "s"} — where they were — and the door & window lists and substitutions. Lines are worked out again at today's prices.`
+                  ? `${plans} plan set${plans === 1 ? "" : "s"} (${sheets} sheet${sheets === 1 ? "" : "s"}, each with its scale), ${takeoffs} takeoff${takeoffs === 1 ? "" : "s"}, ${shapes} measured shape${shapes === 1 ? "" : "s"} in their original positions, and the door & window lists and substitutions. Lines are recalculated at current prices.`
                   : "This job has no plans yet.",
                 "takeoff",
                 plans === 0 && takeoffs === 0,
@@ -83,12 +83,12 @@ export default async function CopyJobPage({ params }: { params: Promise<{ id: st
               {what(
                 !!estimate,
                 "Estimate",
-                estimate ? `Version ${estimate.version} (${estimate._count.items} line${estimate._count.items === 1 ? "" : "s"}), as a new draft — tied to the copied takeoffs, so it follows them.` : "This job has no estimate yet.",
+                estimate ? `Version ${estimate.version} (${estimate._count.items} line${estimate._count.items === 1 ? "" : "s"}), as a new draft linked to the copied takeoffs, so it updates with them.` : "This job has no estimate yet.",
                 "estimate",
                 !estimate,
               )}
               <div className="space-y-1.5">
-                {what(tasks > 0, "Schedule", tasks ? `${tasks} task${tasks === 1 ? "" : "s"} and what waits on what, laid out again from the start date below.` : "This job has no schedule yet.", "schedule", tasks === 0)}
+                {what(tasks > 0, "Schedule", tasks ? `${tasks} task${tasks === 1 ? "" : "s"} and their dependencies, rescheduled from the start date below.` : "This job has no schedule yet.", "schedule", tasks === 0)}
                 {tasks ? (
                   <label className="ml-6 flex items-center gap-2 text-xs text-slate-600">
                     Starts
@@ -97,7 +97,7 @@ export default async function CopyJobPage({ params }: { params: Promise<{ id: st
                 ) : null}
               </div>
               <p className="text-xs text-slate-500">
-                Never copied: selections, bids, POs, bills, invoices, change orders, daily logs, time, messages, photos and other files — they belong to this job.
+                Not copied: selections, bids, POs, bills, invoices, change orders, daily logs, time, messages, photos and other files. These stay with this job.
               </p>
             </fieldset>
 
@@ -105,7 +105,7 @@ export default async function CopyJobPage({ params }: { params: Promise<{ id: st
               <input type="checkbox" name="isTemplate" className="mt-0.5 h-4 w-4 rounded border-slate-300" />
               <span>
                 <b>Keep the copy as a plan template</b>
-                <span className="block text-xs text-slate-500">Not a real job: off the job lists, no client or address — kept to start new jobs from (Projects → Plan templates).</span>
+                <span className="block text-xs text-slate-500">This is not an active job. It has no client or address, does not appear on job lists, and is used to start new jobs (Projects → Plan templates).</span>
               </span>
             </label>
 

@@ -13,17 +13,17 @@ import { failures, recordFailure } from "@/lib/rate-limit";
 export async function reportProblem(form: FormData): Promise<{ ok: true } | { ok: false; error: string }> {
   const me = await requireStaff();
   const message = String(form.get("message") ?? "").trim();
-  if (!message) return { ok: false, error: "Say what happened — a sentence is plenty." };
-  if (message.length > 4000) return { ok: false, error: "That's a lot — could you shorten it a little?" };
+  if (!message) return { ok: false, error: "Describe what happened. One sentence is enough." };
+  if (message.length > 4000) return { ok: false, error: "The description is too long. Please shorten it." };
   // (Plenty for anyone; a stuck button can't send a hundred.)
-  if ((await failures(`problems.report:${me.id}`)) >= 20) return { ok: false, error: "That's a lot of reports in an hour — try again a little later, or email support@thebuilderstation.com." };
+  if ((await failures(`problems.report:${me.id}`)) >= 20) return { ok: false, error: "Too many reports in the last hour. Try again later, or email support@thebuilderstation.com." };
   await recordFailure(`problems.report:${me.id}`, 60 * 60 * 1000);
 
   // A picture: made smaller (and a JPEG), whatever it was.
   let screenshot: Buffer | null = null;
   const file = form.get("picture");
   if (file instanceof File && file.size > 0) {
-    if (file.size > 15 * 1024 * 1024) return { ok: false, error: "That picture is over 15 MB — try a screenshot instead." };
+    if (file.size > 15 * 1024 * 1024) return { ok: false, error: "The image is larger than 15 MB. Try a screenshot instead." };
     try {
       screenshot = await sharp(Buffer.from(await file.arrayBuffer()))
         .rotate()
@@ -31,7 +31,7 @@ export async function reportProblem(form: FormData): Promise<{ ok: true } | { ok
         .jpeg({ quality: 75 })
         .toBuffer();
     } catch {
-      return { ok: false, error: "That file isn't a picture we can read — a screenshot (PNG or JPG) works." };
+      return { ok: false, error: "This file type is not supported. Use a PNG or JPG screenshot." };
     }
   }
 

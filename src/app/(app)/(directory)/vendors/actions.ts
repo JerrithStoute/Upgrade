@@ -20,7 +20,7 @@ import { findOrAddVendor, importVendorRows, renameVendorEverywhere } from "@/lib
 const PATH = "/vendors";
 
 type Result = { ok: true } | { ok: false; error: string };
-const fail = (e: unknown): Result => ({ ok: false, error: e instanceof Error ? e.message : "That didn't save — try again" });
+const fail = (e: unknown): Result => ({ ok: false, error: e instanceof Error ? e.message : "Changes could not be saved. Please try again." });
 
 async function vendorFields(fd: FormData, id?: string) {
   const name = cleanVendorName(str(fd, "name"));
@@ -28,7 +28,7 @@ async function vendorFields(fd: FormData, id?: string) {
   const clash = (await db.vendor.findMany({ select: { id: true, name: true } })).find((v) => vendorKey(v.name) === vendorKey(name) && v.id !== id);
   if (clash) throw new Error(`"${clash.name}" is already a vendor`);
   const email = strOrNull(fd, "email");
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("That email doesn't look right");
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Enter a valid email address.");
   // Cost codes they usually bid (picked for them when you send to vendors).
   const picked = fd.getAll("costCode").map(String).filter(Boolean);
   const known = new Set((await db.costCode.findMany({ where: { id: { in: picked.filter((c) => c !== "none") } }, select: { id: true } })).map((c) => c.id));
@@ -102,7 +102,7 @@ async function fileRows(file: File): Promise<string[][]> {
     });
     return rows;
   }
-  if (/\.xls$/i.test(file.name)) throw new Error("Old .xls files can't be read — save it as .xlsx or CSV, or copy the rows and paste them.");
+  if (/\.xls$/i.test(file.name)) throw new Error(".xls files are not supported. Save the file as .xlsx or CSV, or copy and paste the rows.");
   // (A byte-order mark from Excel's "CSV UTF-8" is dropped.)
   return data
     .toString("utf8")
@@ -158,7 +158,7 @@ export const setBidMessage = friendly(async function setBidMessage(fd: FormData)
 /** The bits of a paper that are typed: its expiry (for a kind that expires), and a policy's carrier and number. */
 function paperFields(fd: FormData, expires: boolean) {
   const expiresAt = expires ? parseDateInput(fd.get("expiresAt")) : null;
-  if (expires && str(fd, "expiresAt") && !expiresAt) throw new Error("That date doesn't look right");
+  if (expires && str(fd, "expiresAt") && !expiresAt) throw new Error("Enter a valid date.");
   return { expiresAt, carrier: strOrNull(fd, "carrier")?.slice(0, 120) ?? null, number: strOrNull(fd, "number")?.slice(0, 60) ?? null };
 }
 
@@ -173,7 +173,7 @@ export async function addVendorDoc(fd: FormData): Promise<Result> {
       db.vendor.findUnique({ where: { id: str(fd, "vendorId") }, select: { id: true, name: true } }),
       db.paperworkType.findUnique({ where: { id: str(fd, "typeId") } }),
     ]);
-    if (!vendor || !type) throw new Error("That vendor or paper isn't there any more — reload the page");
+    if (!vendor || !type) throw new Error("This vendor or paperwork item no longer exists. Reload the page.");
     const fields = paperFields(fd, type.expires);
     const file = fd.get("file");
     const same = str(fd, "sameAs")
@@ -181,7 +181,7 @@ export async function addVendorDoc(fd: FormData): Promise<Result> {
       : null;
     const meta = file instanceof File && file.size > 0 ? await saveUpload(file, `vendors/${vendor.id}`) : null;
     const stored = meta ? { fileName: meta.name, storagePath: meta.storagePath, mimeType: meta.mimeType } : same?.storagePath ? same : null;
-    if (!stored && !fields.number && !fields.expiresAt) throw new Error(type.expires ? "Type its expiry date, or add the file" : "Pick a file");
+    if (!stored && !fields.number && !fields.expiresAt) throw new Error(type.expires ? "Enter the expiry date or add the file." : "Select a file.");
     await db.vendorDoc.create({ data: { vendorId: vendor.id, typeId: type.id, confirmed: true, ...fields, ...(stored ?? {}) } });
     await logActivity({ userId: user.id, type: "vendor.paperwork", description: `${type.name} added for ${vendor.name}` });
     revalidateVendor(vendor.id);
@@ -196,7 +196,7 @@ export async function updateVendorDoc(fd: FormData): Promise<Result> {
   try {
     await requireEdit("lists");
     const doc = await db.vendorDoc.findUnique({ where: { id: str(fd, "id") }, select: { id: true, vendorId: true, type: { select: { expires: true } } } });
-    if (!doc) throw new Error("That paper isn't there any more — reload the page");
+    if (!doc) throw new Error("This paperwork item no longer exists. Reload the page.");
     await db.vendorDoc.update({ where: { id: doc.id }, data: paperFields(fd, doc.type.expires) });
     revalidateVendor(doc.vendorId);
     return { ok: true };
@@ -210,7 +210,7 @@ export async function confirmVendorDoc(input: { id: string }): Promise<Result> {
   try {
     await requireEdit("lists");
     const doc = await db.vendorDoc.findUnique({ where: { id: input.id }, select: { id: true, vendorId: true } });
-    if (!doc) throw new Error("That paper isn't there any more — reload the page");
+    if (!doc) throw new Error("This paperwork item no longer exists. Reload the page.");
     await db.vendorDoc.update({ where: { id: doc.id }, data: { confirmed: true } });
     revalidateVendor(doc.vendorId);
     return { ok: true };
@@ -241,7 +241,7 @@ export async function setVendorNeed(input: { vendorId: string; typeId: string; o
     const types = await paperTypes();
     const vendor = await db.vendor.findUnique({ where: { id: input.vendorId }, select: { id: true, paperwork: true, createdAt: true } });
     if (!vendor) throw new Error("Vendor not found");
-    if (!types.some((t) => t.id === input.typeId)) throw new Error("That paper isn't on your list any more — reload the page");
+    if (!types.some((t) => t.id === input.typeId)) throw new Error("This paperwork item is no longer on your list. Reload the page.");
     const had = readNeeds(vendor.paperwork, types, vendor.createdAt);
     const ids = input.on ? [...Object.keys(had), input.typeId] : Object.keys(had).filter((id) => id !== input.typeId);
     await db.vendor.update({ where: { id: vendor.id }, data: { paperwork: JSON.stringify(setNeeds(had, ids, new Date())) } });
@@ -260,12 +260,12 @@ export async function addPaperKindFor(input: { vendorId: string; name: string; e
   try {
     const user = await requireEdit("lists");
     const name = input.name.replace(/\s+/g, " ").trim().slice(0, 60);
-    if (!name) throw new Error(input.coverage ? "Name the coverage — Builder's risk, Pollution…" : "Name it — Contractor agreement, Lien waiver…");
+    if (!name) throw new Error(input.coverage ? "Enter a coverage name (for example, Builder's risk or Pollution)." : "Enter a name (for example, Contractor agreement or Lien waiver).");
     const types = await paperTypes();
     const had = types.find((t) => t.name.toLowerCase() === name.toLowerCase());
     const vendor = await db.vendor.findUnique({ where: { id: input.vendorId }, select: { id: true, paperwork: true, createdAt: true } });
     if (!vendor) throw new Error("Vendor not found");
-    if (!had && types.length >= 30) throw new Error("That's 30 kinds already — take one off in Paperwork settings first");
+    if (!had && types.length >= 30) throw new Error("The limit of 30 paperwork types has been reached. Remove one in Paperwork settings first.");
     const group = types.filter((t) => (input.coverage ? t.kind === "INSURANCE" : t.kind !== "INSURANCE"));
     const type =
       had ??
@@ -319,7 +319,7 @@ export const updateVendorLogin = friendly(async function updateVendorLogin(fd: F
   const user = await db.user.findUnique({ where: { id: str(fd, "id") } });
   if (!user || user.role !== "VENDOR" || !user.vendorId) throw new Error("Login not found");
   if (str(fd, "reset") === "1") {
-    if (!user.active) throw new Error("Turn the login on first");
+    if (!user.active) throw new Error("Turn on the login first.");
     await sendResetEmail(user);
   }
   if (str(fd, "toggle") === "1") {
@@ -353,7 +353,7 @@ export const deleteVendorLogin = friendly(async function deleteVendorLogin(fd: F
 export async function quickVendor(input: { name: string; contact?: string; phone?: string; email?: string }) {
   const user = await requireStaff();
   if (!(["lists", "field", "purchasing", "estimates"] as const).some((a) => allows(user.access, a, 2)))
-    return { ok: false as const, error: "Your position can't add vendors — an admin can allow it in Directory → Team" };
+    return { ok: false as const, error: "Your position does not have permission to add vendors. An admin can allow it in Directory → Team." };
   const r = await findOrAddVendor(input);
   if (!r.ok) return r;
   if (r.added) await logActivity({ userId: user.id, type: "vendor.created", description: `Added vendor ${r.vendor.name}` });

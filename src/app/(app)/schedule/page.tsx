@@ -18,7 +18,7 @@ export default async function GlobalSchedulePage() {
   const windowEnd = addDays(weekStart, 27);
 
   const projects = await db.project.findMany({
-    where: { status: { in: ["CONTRACTED", "IN_PROGRESS", "ON_HOLD"] }, isTemplate: false },
+    where: { status: { in: ["CONTRACTED", "IN_PROGRESS", "ON_HOLD"] }, isTemplate: false, scheduleOn: true },
     orderBy: [{ status: "asc" }, { number: "asc" }],
     include: {
       tasks: {
@@ -126,7 +126,7 @@ export default async function GlobalSchedulePage() {
         </Card>
 
         {projects.length === 0 ? (
-          <EmptyState icon={CalendarRange} title="No active projects" description="Projects that are contracted, in progress or on hold show up here." />
+          <EmptyState icon={CalendarRange} title="No active projects" description="Projects that are contracted, in progress or on hold appear here." />
         ) : (
           projects.map((p) => (
             <Card key={p.id}>

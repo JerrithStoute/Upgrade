@@ -26,10 +26,10 @@ function revalidate(id?: string) {
 function leadFields(fd: FormData) {
   const firstName = str(fd, "firstName");
   const company = strOrNull(fd, "company");
-  if (!firstName && !company) throw new Error("Give the lead a name");
+  if (!firstName && !company) throw new Error("Enter a name for the lead.");
   const email = strOrNull(fd, "email");
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-    throw new Error(`"${email}" doesn't look like an email — it needs an @ and a dot, like name@gmail.com. Fix it or leave it blank.`);
+    throw new Error(`"${email}" is not a valid email address (example: name@gmail.com). Correct it or leave it blank.`);
   const jobType = str(fd, "jobType");
   const value = str(fd, "value") === "" ? null : Number(str(fd, "value").replace(/[$,]/g, ""));
   return {
@@ -113,16 +113,16 @@ export async function moveLead(id: string, stage: string, lostReason?: string): 
 
   if (stage === "LOST") {
     const reason = (lostReason ?? "").trim();
-    if (!reason) return { ok: false, error: "Why was it lost?" };
+    if (!reason) return { ok: false, error: "Enter the reason the lead was lost." };
     await db.lead.update({ where: { id }, data: { stage: "LOST", stageAt: now, lostAt: now, lostReason: reason.slice(0, 200) } });
-    await logLead(id, "STAGE", `Lost — ${reason}`, user.id);
+    await logLead(id, "STAGE", `Lost: ${reason}`, user.id);
   } else {
-    if (lead.projectId && (stage === "INQUIRY" || stage === "MEETING")) return { ok: false, error: "It's a job now — it can't go back before Estimate" };
+    if (lead.projectId && (stage === "INQUIRY" || stage === "MEETING")) return { ok: false, error: "This lead is now a job and cannot move back before Estimate." };
     let projectId = lead.projectId;
     if (!projectId && (stage === "ESTIMATE" || stage === "PROPOSAL" || stage === "WON")) {
       const p = await leadToJob(id, user.id);
       projectId = p.id;
-      note = `It's job #${p.number} now — estimate it there.`;
+      note = `This lead is now job #${p.number}. Create the estimate there.`;
     }
     if (projectId) {
       const status = { ESTIMATE: "ESTIMATING", PROPOSAL: "PROPOSAL_SENT", WON: "CONTRACTED" }[stage]!;
@@ -132,13 +132,13 @@ export async function moveLead(id: string, stage: string, lostReason?: string): 
       where: { id },
       data: { stage, stageAt: now, lostAt: null, lostReason: null, ...(stage === "WON" && !lead.wonAt ? { wonAt: now } : {}) },
     });
-    await logLead(id, "STAGE", lead.stage === "LOST" ? `Reopened — ${stageLabel(stage)}` : `Moved to ${stageLabel(stage)}`, user.id);
+    await logLead(id, "STAGE", lead.stage === "LOST" ? `Reopened: ${stageLabel(stage)}` : `Moved to ${stageLabel(stage)}`, user.id);
     // The job may say otherwise (an estimate already sent): it wins.
     await syncLeadStages();
   }
   revalidate(id);
   const after = await db.lead.findUnique({ where: { id }, select: { stage: true } });
-  if (after && after.stage !== stage && stage !== "LOST") note = `Its job puts it at ${stageLabel(after.stage)}.`;
+  if (after && after.stage !== stage && stage !== "LOST") note = `Its job places it at ${stageLabel(after.stage)}.`;
   return { ok: true, stage: after?.stage ?? stage, note };
 }
 
@@ -155,7 +155,7 @@ export const addLeadEntry = friendly(async function addLeadEntry(fd: FormData) {
   const user = await requireEdit("leads");
   const id = str(fd, "id");
   const text = str(fd, "text");
-  if (!text) throw new Error("Type what happened");
+  if (!text) throw new Error("Enter what happened.");
   const kind = ["CALL", "EMAIL", "MEETING", "NOTE"].includes(str(fd, "kind")) ? str(fd, "kind") : "NOTE";
   await logLead(id, kind, text.slice(0, 4000), user.id);
   revalidate(id);
@@ -195,7 +195,7 @@ export const setMeeting = friendly(async function setMeeting(fd: FormData) {
   const id = str(fd, "id");
   const lead = await db.lead.findUniqueOrThrow({ where: { id } });
   const day = parseDateInput(fd.get("date"));
-  if (!day) throw new Error("What day?");
+  if (!day) throw new Error("Select a date.");
   const time = str(fd, "time");
   const [h, m] = time ? time.split(":").map(Number) : [12, 0];
   const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h || 0, m || 0);
@@ -223,7 +223,7 @@ export const deleteLead = friendly(async function deleteLead(fd: FormData) {
   const lead = await db.lead.findUnique({ where: { id: str(fd, "id") }, include: { project: { select: { isSpec: true } } } });
   if (!lead) redirect("/leads");
   // A spec house's lead can go (it isn't a sale); a client job's lead is marked lost instead.
-  if (lead.projectId && !lead.project?.isSpec) throw new Error("This lead is a job — mark it lost instead");
+  if (lead.projectId && !lead.project?.isSpec) throw new Error("This lead is now a job. Mark it lost instead.");
   await db.lead.delete({ where: { id: lead.id } });
   await logActivity({ userId: user.id, type: "lead.deleted", description: `Deleted lead ${leadName(lead)}` });
   revalidate();

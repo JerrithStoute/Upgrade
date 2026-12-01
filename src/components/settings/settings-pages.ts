@@ -41,32 +41,32 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     icon: Building2,
     pages: [
       { href: "/settings/company", label: "Company profile", about: "Name, address, logo and colors, time zone, backups", icon: Building2 },
-      { href: "/settings/security", label: "Security", about: "Two-step sign-in for everyone, client portal logins, the sign-in log", icon: Users },
-      { href: "/settings/notifications", label: "Email notifications", about: "Which emails the program sends by itself, and who gets them", icon: Bell },
+      { href: "/settings/security", label: "Security", about: "Two-step sign-in for all users, client portal logins, sign-in log", icon: Users },
+      { href: "/settings/notifications", label: "Email notifications", about: "Which emails are sent automatically, and to whom", icon: Bell },
     ],
   },
   {
     title: "Sales",
     icon: Megaphone,
-    pages: [{ href: "/settings/lead-sources", label: "Lead sources", about: "Where your leads come from", icon: Megaphone }],
+    pages: [{ href: "/settings/lead-sources", label: "Lead sources", about: "Lead sources", icon: Megaphone }],
   },
   {
     title: "Estimates & proposals",
     icon: Calculator,
     pages: [
       { href: "/settings/cost-codes", label: "Cost codes", about: "Your cost code library and its groups", icon: ListTree },
-      { href: "/settings/estimate-divisions", label: "Estimate divisions", about: "How cost codes file into divisions and categories", icon: Layers },
-      { href: "/settings/estimate-parameters", label: "Estimate parameters", about: "Job numbers your quantities use, like square feet", icon: Variable },
-      { href: "/settings/markup", label: "Markup, margin & tax", about: "The table new estimates start with, and allowance profit", icon: Percent },
-      { href: "/settings/proposals", label: "Proposal defaults", about: "What a new proposal shows, and how", icon: FileSignature },
+      { href: "/settings/estimate-divisions", label: "Estimate divisions", about: "How cost codes are grouped into divisions and categories", icon: Layers },
+      { href: "/settings/estimate-parameters", label: "Estimate parameters", about: "Job values used in quantities, such as square feet", icon: Variable },
+      { href: "/settings/markup", label: "Markup, margin & tax", about: "Default table for new estimates, and allowance profit", icon: Percent },
+      { href: "/settings/proposals", label: "Proposal defaults", about: "What a new proposal includes, and its layout", icon: FileSignature },
     ],
   },
   {
     title: "Jobs",
     icon: Briefcase,
     pages: [
-      { href: "/settings/schedule", label: "Work week & delays", about: "The days you work, and your delay reasons", icon: CalendarDays },
-      { href: "/settings/change-orders", label: "Change order defaults", about: "Wording, profit and terms a new change order starts with", icon: FilePen },
+      { href: "/settings/schedule", label: "Work week & delays", about: "Workdays and delay reasons", icon: CalendarDays },
+      { href: "/settings/change-orders", label: "Change order defaults", about: "Default wording, profit and terms for new change orders", icon: FilePen },
       { href: "/settings/time-clock", label: "Time clock", about: "Overtime, rounding, lunch, long shifts, job sites, pay", icon: Clock },
     ],
   },
@@ -74,7 +74,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     title: "Financials",
     icon: Wallet,
     pages: [
-      { href: "/settings/invoices", label: "Invoices", about: "Invoice numbers, and what moves onto invoices by itself", icon: Receipt },
+      { href: "/settings/invoices", label: "Invoices", about: "Invoice numbers, and what is added to invoices automatically", icon: Receipt },
     ],
   },
   {
@@ -91,20 +91,20 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
  */
 export const CATALOG_GROUPS: SettingsGroup[] = [
   {
-    title: "What you buy",
+    title: "Items you purchase",
     icon: Package,
     pages: [
-      { href: "/catalog/items", label: "Item List", about: "What you buy: prices, units, waste, cost codes", icon: Package },
-      { href: "/catalog/doors", label: "Doors", about: "What a door is described by: the parts you track, and their choices", icon: DoorOpen },
-      { href: "/catalog/windows", label: "Windows", about: "What a window is described by: the parts you track, and their choices", icon: AppWindow },
+      { href: "/catalog/items", label: "Item List", about: "Items you purchase: prices, units, waste, cost codes", icon: Package },
+      { href: "/catalog/doors", label: "Doors", about: "Door attributes: the parts you track and their options", icon: DoorOpen },
+      { href: "/catalog/windows", label: "Windows", about: "Window attributes: the parts you track and their options", icon: AppWindow },
     ],
   },
   {
     title: "Lumber",
     icon: Ruler,
     pages: [
-      { href: "/catalog/member-sizes", label: "Member sizes", about: "Lumber sizes and the lengths you buy", icon: Ruler },
-      { href: "/catalog/span-tables", label: "Span tables", about: "How far each size can span", icon: Table2 },
+      { href: "/catalog/member-sizes", label: "Member sizes", about: "Lumber sizes and the lengths you purchase", icon: Ruler },
+      { href: "/catalog/span-tables", label: "Span tables", about: "Maximum span for each size", icon: Table2 },
     ],
   },
   {
@@ -112,8 +112,8 @@ export const CATALOG_GROUPS: SettingsGroup[] = [
     icon: FileStack,
     pages: [
       { href: "/catalog/takeoff-templates", label: "Takeoff templates", about: "Your takeoff library", icon: Copy },
-      { href: "/catalog/estimate-templates", label: "Estimate templates", about: "Estimates to start new jobs from", icon: FileStack },
-      { href: "/catalog/schedule-templates", label: "Schedule templates", about: "Schedules to start new jobs from", icon: CalendarRange },
+      { href: "/catalog/estimate-templates", label: "Estimate templates", about: "Estimate templates for new jobs", icon: FileStack },
+      { href: "/catalog/schedule-templates", label: "Schedule templates", about: "Schedule templates for new jobs", icon: CalendarRange },
     ],
   },
 ];

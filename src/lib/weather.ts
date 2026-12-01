@@ -62,7 +62,7 @@ async function findGrid(p: Place): Promise<Grid> {
   const had = grids.get(key);
   if (had) return had;
   const props = obj(obj(await getJson(`https://api.weather.gov/points/${key}`, "application/geo+json")).properties);
-  if (typeof props.forecast !== "string" || typeof props.timeZone !== "string") throw new Error("The weather service doesn't cover that spot");
+  if (typeof props.forecast !== "string" || typeof props.timeZone !== "string") throw new Error("The weather service doesn't cover this location");
   let station: string | null = null;
   if (typeof props.observationStations === "string") {
     const stations = obj(await getJson(props.observationStations, "application/geo+json"));

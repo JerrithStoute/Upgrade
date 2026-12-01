@@ -368,7 +368,7 @@ export function PhotoEditor({ file, onSave, onCancel }: { file: File; onSave: (e
         {ready === "loading" ? <p className="absolute inset-0 grid place-items-center text-sm text-slate-400">Opening the photo…</p> : null}
         {ready === "failed" ? (
           <p className="absolute inset-0 grid place-items-center px-6 text-center text-sm text-slate-300">
-            This browser can&apos;t open this photo to mark it up (an iPhone HEIC photo on a PC can&apos;t be). It will upload as it is.
+            This browser cannot open this photo for markup (for example, an iPhone HEIC photo on a PC). It will be uploaded as is.
           </p>
         ) : null}
         <canvas
@@ -391,7 +391,7 @@ export function PhotoEditor({ file, onSave, onCancel }: { file: File; onSave: (e
               autoFocus
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder="Type the note"
+              placeholder="Enter the note"
               maxLength={120}
               className="min-w-0 flex-1 rounded-md bg-white px-3 py-2 text-base text-slate-900"
               aria-label="Note on the photo"
@@ -419,9 +419,9 @@ export function PhotoEditor({ file, onSave, onCancel }: { file: File; onSave: (e
       <div className="space-y-2 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
         <p className="text-center text-xs text-slate-400">
           {tool === "text"
-            ? "Tap where the note goes."
+            ? "Tap where the note should go."
             : tool === "crop"
-              ? "Drag a box around what to keep."
+              ? "Drag a box around the area to keep."
               : tool === "pen"
                 ? "Draw with your finger (or mouse)."
                 : `Drag to draw ${tool === "arrow" ? "an arrow — it points where you let go" : "a circle"}.`}

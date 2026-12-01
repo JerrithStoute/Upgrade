@@ -175,7 +175,7 @@ export function PendingItems({
             </span>
           ) : (
             <span className="inline-flex items-center gap-1 text-emerald-700">
-              <Plus className="h-3 w-3" /> New — added to the Item List when you save
+              <Plus className="h-3 w-3" /> New: added to the Item List when you save
             </span>
           )
         ) : (

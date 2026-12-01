@@ -18,7 +18,7 @@ export function PoDocument({ d, terms }: { d: PoDoc; terms?: React.ReactNode }) 
   const cell = "border-b border-slate-100 py-2.5";
   const status = PO_STATUS_LABEL[po.status] ?? po.status;
   const pill: DocPill = {
-    label: po.status === "SENT" ? "Sent · waiting on vendor" : `${status}${(po.status === "ACCEPTED" || po.status === "DECLINED") && po.respondedAt ? ` ${fmtDate(po.respondedAt)}` : ""}`,
+    label: po.status === "SENT" ? "Sent · awaiting vendor" : `${status}${(po.status === "ACCEPTED" || po.status === "DECLINED") && po.respondedAt ? ` ${fmtDate(po.respondedAt)}` : ""}`,
     tone: TONE[po.status] ?? "draft",
   };
   const accepted = po.status === "ACCEPTED" || po.status === "CLOSED";
@@ -83,7 +83,7 @@ export function PoDocument({ d, terms }: { d: PoDoc; terms?: React.ReactNode }) 
             {d.company.phone ? <p>Questions: {d.company.phone}</p> : null}
           </div>
           <div className="border-t border-slate-200 bg-[var(--doc-tint)] px-5 py-4 sm:border-l sm:border-t-0">
-            <p className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-slate-500">Send your bill to</p>
+            <p className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-slate-500">Send invoices to</p>
             <p className="mt-1 font-semibold text-slate-900">{d.company.name}</p>
             {d.company.billTo.map((l) => (
               <p key={l}>{l}</p>
@@ -91,7 +91,7 @@ export function PoDocument({ d, terms }: { d: PoDoc; terms?: React.ReactNode }) 
           </div>
         </div>
         <p className="mt-3 border-l-[3px] border-[var(--doc-accent)] bg-[var(--doc-tint)] px-4 py-2.5 text-[13px] font-semibold">
-          Put PO No. {po.number} on every delivery ticket and bill.
+          Include PO No. {po.number} on every delivery ticket and bill.
         </p>
       </section>
 

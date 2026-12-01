@@ -35,7 +35,7 @@ describe("quantity formulas", () => {
   });
 
   it("explains what's wrong instead of guessing", () => {
-    assert.deepEqual(toStoredFormula("=[Garage sq. ft.] * 2", params), { error: `There's no parameter called "Garage sq. ft."` });
+    assert.deepEqual(toStoredFormula("=[Garage sq. ft.] * 2", params), { error: 'There is no parameter named "Garage sq. ft."' });
     assert.ok("error" in toStoredFormula("=([Bathrooms] + 1", params));
     assert.ok("error" in toStoredFormula("=alert(1)", params));
     assert.ok("error" in toStoredFormula("=[Bathrooms] +", params));

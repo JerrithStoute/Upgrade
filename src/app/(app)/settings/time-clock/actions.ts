@@ -28,7 +28,7 @@ export const saveTimeRules = friendly(async function saveTimeRules(fd: FormData)
   const limit = (k: string, label: string) => {
     if (!on(`${k}On`)) return null;
     const v = num(fd, k);
-    if (!(v >= 1 && v <= 168)) throw new Error(`Put in the hours for ${label}`);
+    if (!(v >= 1 && v <= 168)) throw new Error(`Enter the hours for ${label}.`);
     return v;
   };
   const rules: TimeRules = timeRulesSchema.parse({
@@ -45,7 +45,7 @@ export const saveTimeRules = friendly(async function saveTimeRules(fd: FormData)
     longShiftHours: on("longShiftHoursOn") ? num(fd, "longShiftHours") : null,
     siteFeet: Math.round(num(fd, "siteFeet")),
   });
-  if (rules.dailyAfter != null && rules.doubleAfter != null && rules.doubleAfter <= rules.dailyAfter) throw new Error("Double time starts after daily overtime — make its hours higher");
+  if (rules.dailyAfter != null && rules.doubleAfter != null && rules.doubleAfter <= rules.dailyAfter) throw new Error("Double time must start after daily overtime. Enter a higher number of hours.");
   await db.company.updateMany({ data: { timeRules: JSON.stringify(rules) } });
   await logActivity({ userId: admin.id, type: "company.updated", description: "Changed the time clock settings" });
   const counts = (r: TimeRules) => JSON.stringify([r.weekStart, r.weeklyAfter, r.dailyAfter, r.doubleAfter, r.overtimeTimes, r.doubleTimes, r.rounding, r.lunchMinutes, r.lunchAfter]);
@@ -58,7 +58,7 @@ export const saveTimeRules = friendly(async function saveTimeRules(fd: FormData)
 export const saveTimePay = friendly(async function saveTimePay(fd: FormData) {
   const admin = await requireAdmin();
   const burden = num(fd, "laborBurden");
-  if (!(burden >= 0 && burden <= 200)) throw new Error("The burden is a percent of pay — usually between 10 and 40");
+  if (!(burden >= 0 && burden <= 200)) throw new Error("Labor burden is a percentage of pay, usually between 10 and 40.");
   const people = await db.user.findMany({ where: { role: { in: ["ADMIN", "STAFF", "SUB"] } }, select: { id: true } });
   for (const p of people) {
     if (!fd.has(`pay_${p.id}`)) continue;

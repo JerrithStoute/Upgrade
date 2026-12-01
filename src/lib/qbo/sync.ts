@@ -30,20 +30,20 @@ const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 export async function syncQboNow(): Promise<{ ok: true; summary: string } | { ok: false; error: string }> {
   const conn = await db.qboConnection.findFirst();
-  if (!conn) return { ok: false, error: "QuickBooks Online isn't connected." };
+  if (!conn) return { ok: false, error: "QuickBooks Online is not connected." };
   const done = await ifFirst(`qbo:${conn.companyId}`, 10 * 60_000, async () => {
     try {
       const summary = await syncOnce(conn);
       await db.qboConnection.update({ where: { id: conn.id }, data: { lastSyncAt: new Date(), lastError: null, lastSummary: summary } });
       return { ok: true as const, summary };
     } catch (e) {
-      const error = e instanceof QboError ? e.message : "The update stopped partway — it'll try again in a few minutes.";
+      const error = e instanceof QboError ? e.message : "The update did not finish. It will retry in a few minutes.";
       if (!(e instanceof QboError)) console.error("[quickbooks online] update failed:", e);
       await db.qboConnection.update({ where: { id: conn.id }, data: { lastError: error } });
       return { ok: false as const, error };
     }
   });
-  return done ?? { ok: false, error: "An update is already running — give it a minute." };
+  return done ?? { ok: false, error: "An update is already running. Please wait a minute." };
 }
 
 async function syncOnce(conn: NonNullable<Awaited<ReturnType<typeof db.qboConnection.findFirst>>>) {

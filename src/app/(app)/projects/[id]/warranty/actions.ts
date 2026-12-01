@@ -25,7 +25,7 @@ function revalidate(projectId: string) {
 
 async function ownRequest(id: string) {
   const w = await db.warrantyRequest.findUnique({ where: { id } });
-  if (!w) throw new Error("That warranty request isn't there anymore");
+  if (!w) throw new Error("This warranty request no longer exists.");
   return w;
 }
 
@@ -35,7 +35,7 @@ export const addWarranty = friendly(async function addWarranty(fd: FormData) {
   const project = await db.project.findUnique({ where: { id: str(fd, "projectId") }, select: { id: true } });
   if (!project) throw new Error("Job not found");
   const title = str(fd, "title").slice(0, 200);
-  if (!title) throw new Error("Say what needs fixing");
+  if (!title) throw new Error("Describe what needs to be fixed.");
   const row = await createWarranty({
     projectId: project.id,
     title,
@@ -55,12 +55,12 @@ export const addWarranty = friendly(async function addWarranty(fd: FormData) {
 export const assignWarranty = friendly(async function assignWarranty(fd: FormData) {
   const user = await requireEdit("field");
   const w = await ownRequest(str(fd, "id"));
-  if (!isOpen(w.status)) throw new Error("This one is closed — reopen it first");
+  if (!isOpen(w.status)) throw new Error("This request is closed. Reopen it first.");
   const vendorId = strOrNull(fd, "vendorId");
   const assigneeId = strOrNull(fd, "assigneeId");
-  if (vendorId && !(await db.vendor.findUnique({ where: { id: vendorId }, select: { id: true } }))) throw new Error("Pick a sub from the list");
+  if (vendorId && !(await db.vendor.findUnique({ where: { id: vendorId }, select: { id: true } }))) throw new Error("Select a sub from the list.");
   if (assigneeId && !(await db.user.findFirst({ where: { id: assigneeId, active: true, role: { in: ["ADMIN", "STAFF"] } }, select: { id: true } })))
-    throw new Error("Pick someone on your team from the list");
+    throw new Error("Select a team member from the list.");
   const scheduledFor = parseDateInput(fd.get("scheduledFor"));
   const status = scheduledFor ? "SCHEDULED" : "NEW";
   await db.warrantyRequest.update({ where: { id: w.id }, data: { vendorId, assigneeId, scheduledFor, status } });
@@ -82,7 +82,7 @@ export const closeWarranty = friendly(async function closeWarranty(fd: FormData)
   const w = await ownRequest(str(fd, "id"));
   const status = str(fd, "status") === "NOT_COVERED" ? "NOT_COVERED" : "DONE";
   const closeNote = strOrNull(fd, "closeNote")?.slice(0, 2000) ?? null;
-  if (status === "NOT_COVERED" && !closeNote) throw new Error("Say why it isn't covered — the client reads it");
+  if (status === "NOT_COVERED" && !closeNote) throw new Error("Enter the reason it isn't covered. The client can see this.");
   await db.warrantyRequest.update({ where: { id: w.id }, data: { status, closeNote, closedAt: new Date() } });
   await saveWarrantyPhotos(w.id, w.projectId, photosFrom(fd), user.id);
   if (fd.get("tellClient") === "on") await emailWarrantyToClient(w.id, user, status);
@@ -107,7 +107,7 @@ export const noteWarranty = friendly(async function noteWarranty(fd: FormData) {
   const w = await ownRequest(str(fd, "id"));
   const body = str(fd, "body").slice(0, 4000);
   const photos = photosFrom(fd);
-  if (!body && !photos.length) throw new Error("Write a note or add a photo");
+  if (!body && !photos.length) throw new Error("Enter a note or add a photo.");
   const teamOnly = fd.get("teamOnly") === "on";
   if (body) await db.warrantyNote.create({ data: { requestId: w.id, authorId: user.id, body, teamOnly } });
   await saveWarrantyPhotos(w.id, w.projectId, photos, user.id);
@@ -120,7 +120,7 @@ export const editWarranty = friendly(async function editWarranty(fd: FormData) {
   await requireEdit("field");
   const w = await ownRequest(str(fd, "id"));
   const title = str(fd, "title").slice(0, 200);
-  if (!title) throw new Error("Say what needs fixing");
+  if (!title) throw new Error("Describe what needs to be fixed.");
   await db.warrantyRequest.update({
     where: { id: w.id },
     data: { title, location: strOrNull(fd, "location")?.slice(0, 120) ?? null, description: strOrNull(fd, "description")?.slice(0, 4000) ?? null, urgent: fd.get("urgent") === "on" },

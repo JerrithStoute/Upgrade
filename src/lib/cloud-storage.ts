@@ -61,7 +61,7 @@ async function call(url: string, init: RequestInit & { headers?: Record<string, 
 async function fail(res: Response, what: string): Promise<never> {
   const body = await res.text().catch(() => "");
   const code = body.match(/<Code>([^<]*)<\/Code>/)?.[1] ?? "";
-  throw new Error(`Cloud storage couldn't ${what} (${res.status}${code ? ` ${code}` : ""})`);
+  throw new Error(`Cloud storage could not ${what} (${res.status}${code ? ` ${code}` : ""})`);
 }
 
 export const cloud = {

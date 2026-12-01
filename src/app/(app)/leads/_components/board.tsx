@@ -164,7 +164,7 @@ export function LeadBoard({ cards, lostCount }: { cards: BoardCard[]; lostCount:
           aria-label="Lost"
         >
           <p className="text-sm font-semibold text-slate-700">Lost</p>
-          <p className="text-xs text-slate-500">Drop a lead here</p>
+          <p className="text-xs text-slate-500">Drag a lead here</p>
           <Link href="/leads?view=list&stage=LOST" className="mt-2 text-xs font-medium text-blue-700 hover:underline">
             {lostCount} lost
           </Link>
@@ -176,7 +176,7 @@ export function LeadBoard({ cards, lostCount }: { cards: BoardCard[]; lostCount:
           <div className="fixed inset-0 z-40 bg-slate-900/20" onClick={() => setLost(null)} aria-hidden />
           <div role="dialog" aria-label="Why was it lost?" className="fixed left-1/2 top-1/3 z-50 w-[22rem] -translate-x-1/2 rounded-xl bg-white p-4 shadow-2xl">
             <div className="mb-2 flex items-start justify-between">
-              <p className="text-sm font-semibold text-slate-900">Why did you lose {lostCard.name}?</p>
+              <p className="text-sm font-semibold text-slate-900">Reason lost {lostCard.name}?</p>
               <button type="button" onClick={() => setLost(null)} className="rounded p-0.5 text-slate-400 hover:bg-slate-100" aria-label="Cancel">
                 <X className="h-4 w-4" />
               </button>
@@ -202,7 +202,7 @@ export function LeadBoard({ cards, lostCount }: { cards: BoardCard[]; lostCount:
                 move(lostCard.id, "LOST", other.trim());
               }}
             >
-              <input value={other} onChange={(e) => setOther(e.target.value)} className="input !h-8 text-sm" placeholder="Or type the reason" aria-label="Other reason" />
+              <input value={other} onChange={(e) => setOther(e.target.value)} className="input !h-8 text-sm" placeholder="Or enter the reason" aria-label="Other reason" />
               <Button type="submit" size="sm" variant="danger">
                 Lost
               </Button>

@@ -64,7 +64,7 @@ export function EditableHowToPay({ projectId, invoiceId, text, number, canEdit }
             placeholder={"By check\nPayable to … and where to mail it\n\nBy bank transfer (ACH)\nCall the office for our bank details."}
             onChange={(e) => setValue(e.target.value)}
           />
-          <p className="text-xs text-slate-500">Prints on every invoice. A short line on its own above a paragraph prints as its heading.</p>
+          <p className="text-xs text-slate-500">Prints on every invoice. A short separate line above a paragraph prints as its heading.</p>
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" className={buttonClasses("primary", "sm")} disabled={busy} onClick={save}>
               Save for every invoice
@@ -93,7 +93,7 @@ export function EditableHowToPay({ projectId, invoiceId, text, number, canEdit }
           <button type="button" className="font-medium text-blue-700 hover:underline" onClick={() => setOpen(true)}>
             + Add how to pay
           </button>
-          <span className="text-xs">Check payable to, bank transfer… It prints on every invoice. Only you see this box.</span>
+          <span className="text-xs">Check payable to, bank transfer, etc. This prints on every invoice. Only you see this box.</span>
         </div>
         <HowToPay text={null} number={number} />
       </>

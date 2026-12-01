@@ -17,13 +17,13 @@ export async function saveEstimateCategories(raw: unknown): Promise<{ ok: true }
   const names = new Set<string>();
   for (const c of cats) {
     const k = c.name.toLowerCase();
-    if (names.has(k)) return { ok: false, error: `"${c.name}" is in the list twice — give each division its own name.` };
+    if (names.has(k)) return { ok: false, error: `"${c.name}" appears twice in the list. Give each division a unique name.` };
     names.add(k);
   }
   const divisions = new Set<string>();
   for (const c of cats)
     for (const d of c.divisions) {
-      if (divisions.has(d)) return { ok: false, error: `"${d}" is in two divisions — a category can only be in one.` };
+      if (divisions.has(d)) return { ok: false, error: `"${d}" is in two divisions. A category can belong to only one division.` };
       divisions.add(d);
     }
   await db.$transaction(async (tx) => {

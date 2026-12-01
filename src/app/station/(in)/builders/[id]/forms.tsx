@@ -7,10 +7,10 @@ import { STATUS_LABEL, BUILDER_STATUSES, type BuilderStatus } from "@/lib/builde
 import { saveBuilderNotes, setBuilderStatus, type BuilderFormState } from "../actions";
 
 const WHAT: Record<BuilderStatus, string> = {
-  TRIAL: "Trying it out. Their admins see a note in the trial's last week, and after it ends.",
+  TRIAL: "Trial account. Their admins see a notice during the last week of the trial and after it ends.",
   ACTIVE: "A customer.",
-  FREE: "Free on purpose — a founding builder, a friend.",
-  PAUSED: "Nobody at this company can sign in — team, clients or vendors. Their data is kept; set it back to bring them back.",
+  FREE: "Complimentary account (for example, a founding builder).",
+  PAUSED: "No one at this company can sign in, including team, clients and vendors. Their data is kept; change the status to restore access.",
 };
 
 export function StatusForm({ companyId, status, trialEndsAt }: { companyId: string; status: BuilderStatus; trialEndsAt: string }) {
@@ -21,7 +21,7 @@ export function StatusForm({ companyId, status, trialEndsAt }: { companyId: stri
       action={action}
       className="space-y-3"
       onSubmit={(e) => {
-        if (pick === "PAUSED" && status !== "PAUSED" && !window.confirm("Pause this builder? Everyone at the company is signed out and can't sign back in.")) e.preventDefault();
+        if (pick === "PAUSED" && status !== "PAUSED" && !window.confirm("Pause this builder? Everyone at the company will be signed out and unable to sign back in.")) e.preventDefault();
       }}
     >
       <input type="hidden" name="companyId" value={companyId} />
@@ -53,7 +53,7 @@ export function NotesForm({ companyId, notes }: { companyId: string; notes: stri
   return (
     <form action={action} className="space-y-3">
       <input type="hidden" name="companyId" value={companyId} />
-      <textarea name="notes" rows={6} className="input" defaultValue={notes} placeholder="Calls, what they asked for, how they found us… Only the Station sees these." />
+      <textarea name="notes" rows={6} className="input" defaultValue={notes} placeholder="Calls, requests, referral source… Visible only to the Station." />
       <FormNote error={state?.error} ok={state?.ok} />
       <SubmitButton pendingText="Saving…">Save notes</SubmitButton>
     </form>

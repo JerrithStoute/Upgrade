@@ -71,7 +71,7 @@ function InstallSteps({ name, d }: { name: string; d: ReturnType<typeof useDevic
   if (d.standalone)
     return (
       <p className="flex items-center gap-2 text-sm text-emerald-700">
-        <Check className="h-4 w-4" /> You&apos;re using the app.
+        <Check className="h-4 w-4" /> You are using the app.
       </p>
     );
   if (d.canInstall)
@@ -107,7 +107,7 @@ function InstallSteps({ name, d }: { name: string; d: ReturnType<typeof useDevic
         <li>Open {name} from your home screen.</li>
       </ol>
     );
-  return <p className="text-sm text-slate-600">On your phone, open this site and come to this page — it shows how to put {name} on your home screen.</p>;
+  return <p className="text-sm text-slate-600">On your phone, open this site and go to this page for instructions on adding {name} on your home screen.</p>;
 }
 
 /** The "Phone app" card on the account page: install, notifications on this device, and which ones. */
@@ -129,7 +129,7 @@ export function PhoneAppCard({ name, publicKey, kinds }: { name: string; publicK
       try {
         const permission = await Notification.requestPermission();
         if (permission !== "granted") {
-          setNote(d.ios ? "Notifications are blocked — turn them on in Settings → Notifications → " + name + "." : "Notifications are blocked for this site — allow them in your browser's site settings, then try again.");
+          setNote(d.ios ? "Notifications are blocked. Turn them on in Settings → Notifications →" + name + "." : "Notifications are blocked for this site. Allow them in your browser's site settings, then try again.");
           return;
         }
         const reg = await navigator.serviceWorker.ready;
@@ -138,9 +138,9 @@ export function PhoneAppCard({ name, publicKey, kinds }: { name: string; publicK
         await savePushDevice(s.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } }, label);
         setSub(s);
         const { sent } = await sendTestPush();
-        setNote(sent ? "On — a test notification is on its way." : "On.");
+        setNote(sent ? "On. A test notification has been sent." : "On.");
       } catch {
-        setNote("Notifications couldn't be turned on here. Try again, or from the app on your home screen.");
+        setNote("Notifications could not be turned on. Try again, or use the app on your home screen.");
       }
     });
 
@@ -177,9 +177,9 @@ export function PhoneAppCard({ name, publicKey, kinds }: { name: string; publicK
             <Bell className="h-4 w-4 text-slate-400" /> Notifications
           </h3>
           {!d.ready ? null : d.ios && !d.standalone ? (
-            <p className="text-sm text-slate-600">On an iPhone, add the app to your home screen first (above), open it from there, and turn notifications on here.</p>
+            <p className="text-sm text-slate-600">On an iPhone, add the app to your home screen first (see above), open it from there, and then turn on notifications here.</p>
           ) : !d.pushable ? (
-            <p className="text-sm text-slate-600">This browser can&apos;t show notifications. Use the app on your phone, or Chrome, Edge or Safari.</p>
+            <p className="text-sm text-slate-600">This browser does not support notifications. Use the app on your phone, or Chrome, Edge or Safari.</p>
           ) : sub ? (
             <div className="flex flex-wrap items-center gap-3">
               <span className="flex items-center gap-1.5 text-sm text-emerald-700">
@@ -233,7 +233,7 @@ export function GetTheAppBanner({ name }: { name: string }) {
     <div className="mb-4 flex items-center gap-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2.5 text-sm text-blue-900">
       <Smartphone className="h-5 w-5 shrink-0" />
       <span className="min-w-0 flex-1">
-        Put <b>{name}</b> on your home screen — and get a buzz when something&apos;s waiting for you.
+        Put <b>{name}</b> on your home screen and receive notifications when something needs your attention.
       </span>
       {d.canInstall ? (
         <button type="button" onClick={() => void install()} className="shrink-0 rounded-md bg-blue-700 px-2.5 py-1.5 text-xs font-medium text-white">

@@ -133,7 +133,7 @@ export function LeadInfo({
           {field(
             "Source",
             <>
-              {input("source", "How they found you", { placeholder: "Pick or type", list: `lead-sources-${l.id}` })}
+              {input("source", "How they found you", { placeholder: "Select or type", list: `lead-sources-${l.id}` })}
               <datalist id={`lead-sources-${l.id}`}>
                 {sources.map((s) => (
                   <option key={s} value={s} />
@@ -153,7 +153,7 @@ export function LeadInfo({
           )}
           <label className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2 border-t border-slate-100 py-1 text-sm">
             <span className="pt-1 text-slate-500">Notes</span>
-            <textarea name="notes" rows={3} defaultValue={l.notes ?? ""} className="input text-sm" placeholder="Timeline, must-haves, how they heard of you…" />
+            <textarea name="notes" rows={3} defaultValue={l.notes ?? ""} className="input text-sm" placeholder="Timeline, must-haves, referral source…" />
           </label>
           {error ? (
             <p role="alert" className="py-1 text-sm text-rose-700">

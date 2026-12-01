@@ -157,10 +157,10 @@ export function netSheet(price: number, s: Sheet, closing: Date) {
     if (l.title && s.titleQuote != null) add(`${l.name} (quote)`, s.titleQuote);
     else add(l.kind === "PCT" ? `${l.name} (${l.value}%)` : l.name, l.kind === "PCT" ? (price * l.value) / 100 : l.value);
   }
-  add("Concessions / closing help", s.concessions);
+  add("Concessions / closing cost assistance", s.concessions);
   add("Repairs", s.repairs);
-  add("Property taxes, Jan 1 – closing (credit to buyer)", taxProration(s.annualTax, closing));
-  add("HOA dues paid ahead (buyer pays back)", -hoaCredit(s.hoaAnnual, s.hoaPaidThrough, closing));
+  add("Property taxes, Jan 1 – closing (credited to buyer)", taxProration(s.annualTax, closing));
+  add("Prepaid HOA dues (reimbursed by buyer)", -hoaCredit(s.hoaAnnual, s.hoaPaidThrough, closing));
   const selling = lines.reduce((n, l) => n + l.amount, 0);
   return { lines, selling, net: price - selling };
 }

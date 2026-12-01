@@ -161,7 +161,7 @@ export const importBid = friendly(async function importBid(fd: FormData) {
   // The id inside the file wins over the row it was uploaded on (it can't be put on the wrong bid).
   if (!bid)
     back(
-      `error=${encodeURIComponent(read.bidId ? "That file is a bid for a different job." : "Couldn't tell which bid that file is — upload it on its bid's row.")}`,
+      `error=${encodeURIComponent(read.bidId ? "That file is a bid for a different job." : "Could not determine which bid this file belongs to. Upload it on its bid's row.")}`,
     );
   const b = bid!;
   const byId = new Map(b.lines.map((l) => [l.id, l]));
@@ -392,15 +392,15 @@ export const requestSubBids = friendly(async function requestSubBids(fd: FormDat
   const back = (msg: string) => redirect(`${bidsPath(project.id)}?error=${encodeURIComponent(msg)}#subs`);
   const codeIds = Array.from(new Set(fd.getAll("code").map(String)));
   const vendorIds = Array.from(new Set(fd.getAll("vendor").map(String)));
-  if (!codeIds.length) back("Pick the trade (cost code) to bid");
-  if (!vendorIds.length) back("Pick at least one sub");
+  if (!codeIds.length) back("Select the trade (cost code) to bid.");
+  if (!vendorIds.length) back("Select at least one sub.");
   const [codes, vendors, files] = await Promise.all([
     db.costCode.findMany({ where: { id: { in: codeIds } }, orderBy: [{ sortOrder: "asc" }, { code: "asc" }] }),
     db.vendor.findMany({ where: { id: { in: vendorIds } } }),
     db.fileAsset.findMany({ where: { id: { in: fd.getAll("plan").map(String) }, projectId: project.id, folder: { in: PLAN_FOLDERS } }, select: { id: true } }),
   ]);
-  if (!codes.length) back("That cost code isn't on your list any more — reload and pick again");
-  if (!vendors.length) back("That sub isn't on your vendor list any more — reload and pick again");
+  if (!codes.length) back("This cost code is no longer on your list. Reload the page and select again.");
+  if (!vendors.length) back("This sub is no longer on your vendor list. Reload the page and select again.");
   // (Midday: the same date in every US time zone.)
   const due = /^\d{4}-\d{2}-\d{2}$/.test(str(fd, "due")) ? new Date(`${str(fd, "due")}T12:00:00Z`) : null;
   const note = str(fd, "note").slice(0, 2000) || null;
@@ -522,7 +522,7 @@ async function emailBid(
   how: SendHow = { attach: false, copyMe: true },
 ): Promise<Sent> {
   const to = mail.to.trim().toLowerCase();
-  if (!looksLikeEmail(to)) return { error: "Put in the vendor's email" };
+  if (!looksLikeEmail(to)) return { error: "Enter the vendor's email." };
   const [bid, company] = await Promise.all([
     db.bid.findFirst({
       where: { id: bidId, projectId: project.id },
@@ -530,7 +530,7 @@ async function emailBid(
     }),
     db.company.findFirst(),
   ]);
-  if (!bid) return { error: "That bid isn't here any more" };
+  if (!bid) return { error: "This bid no longer exists." };
   // A sub's bid: the plans are on its page (named in the email), nothing attached.
   const plans =
     bid.kind === "SUB"
@@ -591,7 +591,7 @@ async function emailBid(
     });
   } catch (e) {
     console.error("Bid email not sent:", e);
-    return { error: "The email didn't go out — try again in a minute, or use “Open in my email”." };
+    return { error: "The email could not be sent. Try again in a minute, or use “Open in my email”." };
   }
   await logActivity({ projectId: project.id, userId: user.id, type: "bid.emailed", description: `Emailed bid #${bid.number} (${bid.vendorName}) to ${to}` });
   return { ok: true, to, at: new Date().toISOString() };
@@ -608,7 +608,7 @@ export async function sendBidEmail(input: {
 }): Promise<Sent> {
   const user = await requireEdit("estimates", { costs: true });
   const project = await getProject(String(input.projectId));
-  if (!String(input.subject ?? "").trim() || !String(input.body ?? "").trim()) return { error: "Give the email a subject and a message" };
+  if (!String(input.subject ?? "").trim() || !String(input.body ?? "").trim()) return { error: "Enter a subject and a message." };
   const r = await emailBid(
     user,
     project,
@@ -668,7 +668,7 @@ export async function saveBidMessage(input: { projectId: string; bidId: string; 
   const project = await getProject(String(input.projectId));
   const bid = await db.bid.findFirst({ where: { id: String(input.bidId), projectId: project.id }, select: { notes: true } });
   const message = standardFromBody(String(input.body ?? "").slice(0, 20_000), bid?.notes ?? null);
-  if (!message) return { error: "Write your message first — what goes between the greeting and the job." };
+  if (!message) return { error: "Enter your message first. It appears between the greeting and the job details." };
   const company = await db.company.findFirst({ select: { id: true } });
   if (!company) return { error: "Set up your company first (Settings)." };
   await db.company.update({ where: { id: company.id }, data: { bidMessage: message } });
@@ -681,13 +681,13 @@ export async function saveBidMessage(input: { projectId: string; bidId: string; 
 export async function quickEditVendor(input: { id: string; name: string; contact: string; email: string; phone: string }) {
   await requireEdit("estimates", { costs: true });
   const name = cleanVendorName(input.name ?? "");
-  if (!name) return { ok: false as const, error: "Type the vendor's name" };
+  if (!name) return { ok: false as const, error: "Enter the vendor's name." };
   const email = (input.email ?? "").trim();
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false as const, error: "That email doesn't look right" };
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false as const, error: "Enter a valid email address." };
   const all = await db.vendor.findMany();
   const me = all.find((v) => v.id === String(input.id));
-  if (!me) return { ok: false as const, error: "That vendor isn't here any more" };
-  if (all.some((v) => v.id !== me.id && vendorKey(v.name) === vendorKey(name))) return { ok: false as const, error: `There's already a vendor called ${name}` };
+  if (!me) return { ok: false as const, error: "This vendor no longer exists." };
+  if (all.some((v) => v.id !== me.id && vendorKey(v.name) === vendorKey(name))) return { ok: false as const, error: `A vendor named ${name} already exists.` };
   const v = await db.vendor.update({
     where: { id: me.id },
     data: { name, email: email || null, phone: input.phone?.trim().slice(0, 60) || null, contact: input.contact?.trim().slice(0, 120) || null },

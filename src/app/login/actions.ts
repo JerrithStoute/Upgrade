@@ -65,7 +65,7 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
   await clearFailures(emailKey);
   if ((await systemDb.stationBuilder.findUnique({ where: { companyId: user.companyId }, select: { status: true } }))?.status === "PAUSED") return { error: PAUSED_MESSAGE };
   await upgradePasswordHash(user.id, password, user.passwordHash);
-  if (!user.emailVerifiedAt) return { error: `Confirm your email first — we sent a link to ${user.email} when you signed up.`, unconfirmed: user.email };
+  if (!user.emailVerifiedAt) return { error: `Confirm your email address first. A confirmation link was sent to ${user.email} when you signed up.`, unconfirmed: user.email };
   // Signed in now — or on to the authenticator code, when they use one.
   redirect(await afterFirstStep(user.id, next));
 }

@@ -61,7 +61,7 @@ export async function tellClient(
   if (!to.portal) {
     const link = from ? await inviteLink(clientId, to.emails[0], to.name, from) : null;
     button = link ? { label: "Set up your sign-in", url: link } : undefined;
-    after = link ? [`Choose a password, and you'll find it under ${mail.where}. The link works for 7 days.`] : [];
+    after = link ? [`Choose a password, and you'll find it under ${mail.where}. The link expires in 7 days.`] : [];
   }
   // (No portal sign-in yet: nobody to buzz — the push goes to sign-ins only.)
   return sendCompanyMail(to.emails, { subject: mail.subject, heading: mail.heading, lines: mail.lines, sections: mail.sections, button, after, replyTo: from?.email, sendAs: from?.id, push: mail.push, customer: to.portal });
@@ -257,7 +257,7 @@ export async function sendSelectionReminders(now: Date) {
       lines: [`These choices for ${jobs.join(" and ")} are due soon. Making them on time keeps your project on schedule.`],
       sections: [
         {
-          title: "Waiting on your choice",
+          title: "Awaiting your selection",
           items: list.map((x) => ({
             text: x.sel.title,
             note: `${jobs.length > 1 ? `${x.sel.project.name} · ` : ""}${x.daysLeft < 0 ? `was due ${fmtDate(x.sel.dueDate)}` : x.daysLeft === 0 ? "due today" : `due ${fmtDate(x.sel.dueDate)}`}`,

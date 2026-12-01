@@ -145,7 +145,7 @@ export async function saveCodeRulesFromForm(fd: FormData) {
 /** Renames a category (or merges it into another) everywhere: items and the "goes in" answers. */
 export async function renameCategory(from: string, to: string) {
   const name = to.trim().replace(/\s+/g, " ");
-  if (!name) throw new Error("Pick or type a category");
+  if (!name) throw new Error("Select or enter a category");
   const { count } = await db.materialItem.updateMany({ where: { category: from }, data: { category: name } });
   // Kinds filed there follow it — including ones still using the built-in name ("Windows" → "4500 Windows").
   const rules = await loadCodeRules();

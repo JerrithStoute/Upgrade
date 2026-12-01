@@ -35,9 +35,9 @@ export default async function VendorWarrantyPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-xl font-semibold text-slate-900">Warranty work</h1>
-        <p className="text-sm text-slate-500">Things to fix at finished homes. Call the homeowner, set the day you&apos;ll be there, and mark it done when it is.</p>
+        <p className="text-sm text-slate-500">Repairs needed at completed homes. Call the homeowner, set the date you will be on site, and mark the request complete when finished.</p>
       </div>
-      {open.length === 0 ? <EmptyState icon={ShieldCheck} title="No warranty work for you right now" /> : null}
+      {open.length === 0 ? <EmptyState icon={ShieldCheck} title="No warranty work assigned to you" /> : null}
       {open.map((r) => {
         const client = r.project.client;
         const where = [r.project.address, r.project.city, r.project.state].filter(Boolean).join(", ");
@@ -78,7 +78,7 @@ export default async function VendorWarrantyPage() {
               <div className="grid grid-cols-1 gap-4 border-t border-slate-100 pt-3 md:grid-cols-2">
                 <form action={vendorWarrantyDay} className="space-y-2">
                   <input type="hidden" name="id" value={r.id} />
-                  <Field label="The day you'll be there" htmlFor={`d-${r.id}`} hint="The homeowner and the builder are told.">
+                  <Field label="The day you'll be there" htmlFor={`d-${r.id}`} hint="The homeowner and the builder are notified.">
                     <input id={`d-${r.id}`} name="scheduledFor" type="date" className="input w-48" defaultValue={dateInput(r.scheduledFor)} required />
                   </Field>
                   <SubmitButton pendingText="Saving…" variant="secondary" size="sm">
@@ -99,7 +99,7 @@ export default async function VendorWarrantyPage() {
               <Collapsible summary="Add a note for the builder">
                 <form action={vendorWarrantyNote} className="space-y-2">
                   <input type="hidden" name="id" value={r.id} />
-                  <textarea name="body" className="input" rows={2} aria-label="Note" placeholder="Needs a part, back on Tuesday…" />
+                  <textarea name="body" className="input" rows={2} aria-label="Note" placeholder="Waiting on a part, returning Tuesday…" />
                   <PhotoInput id={`n-${r.id}`} />
                   <SubmitButton pendingText="Sending…" variant="secondary" size="sm">
                     Send

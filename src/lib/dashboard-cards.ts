@@ -11,15 +11,15 @@ export const DASHBOARD_CARDS: CardDef[] = [
   { key: "stats", title: "Key numbers", description: "Active jobs, contract value, receivables, your to-dos, client approvals" },
   { key: "projects", title: "Active projects", description: "Each job with its schedule progress" },
   { key: "sales", title: "Sales pipeline", description: "Open leads by stage, follow-ups due, win rate" },
-  { key: "vendors", title: "Subs & vendors", description: "Bills to approve, and subs missing paperwork or with insurance running out" },
-  { key: "attention", title: "Needs attention", description: "Overdue selections and to-dos, change orders waiting, late invoices" },
+  { key: "vendors", title: "Subs & vendors", description: "Bills to approve, and subs missing paperwork or with expiring insurance" },
+  { key: "attention", title: "Needs attention", description: "Overdue selections and to-dos, change orders awaiting approval, late invoices" },
   { key: "todos", title: "My to-dos", description: "Your open to-dos, soonest first" },
   { key: "schedule", title: "Upcoming schedule", description: "Tasks starting in the next 7 days" },
-  { key: "activity", title: "Recent activity", description: "What's happened lately across jobs" },
-  { key: "profit", title: "Job profit", description: "Where each active job is heading against its bid", reports: true },
+  { key: "activity", title: "Recent activity", description: "Recent activity across all jobs" },
+  { key: "profit", title: "Job profit", description: "Projected profit for each active job compared to its bid", reports: true },
   { key: "wip", title: "Over / under billing", description: "Billed ahead of or behind the work (WIP)", reports: true },
-  { key: "cash", title: "Cash next 30 days", description: "Money coming in and going out", reports: true },
-  { key: "aging", title: "What clients owe", description: "Unpaid invoices by how late they are", reports: true },
+  { key: "cash", title: "Cash next 30 days", description: "Expected incoming and outgoing cash", reports: true },
+  { key: "aging", title: "What clients owe", description: "Unpaid invoices by days overdue", reports: true },
 ];
 
 export const COLUMNS = 3;

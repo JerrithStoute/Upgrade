@@ -30,7 +30,7 @@ function tokenize(src: string): Token[] {
     if (/\s/.test(c)) i++;
     else if (/[0-9.]/.test(c)) {
       const m = /^(\d+\.?\d*|\.\d+)/.exec(src.slice(i));
-      if (!m) throw new Error(`"${c}" isn't a number`);
+      if (!m) throw new Error(`"${c}" is not a number`);
       out.push({ t: "num", v: Number(m[0]) });
       i += m[0].length;
     } else if (c === "[") {
@@ -44,7 +44,7 @@ function tokenize(src: string): Token[] {
     } else if (/[a-z]/i.test(c)) {
       const m = /^[a-z]+/i.exec(src.slice(i))!;
       const name = m[0].toLowerCase();
-      if (!FUNCTIONS[name]) throw new Error(`"${m[0]}" isn't something a formula can use`);
+      if (!FUNCTIONS[name]) throw new Error(`"${m[0]}" is not valid in a formula`);
       out.push({ t: "fn", v: name });
       i += m[0].length;
     } else throw new Error(`"${c}" can't be used in a formula`);
@@ -63,7 +63,7 @@ function evaluateTokens(tokens: Token[], ref: (r: string) => number): number {
   };
   const atom = (): number => {
     const tk = tokens[i++];
-    if (!tk) throw new Error("The formula ends too soon");
+    if (!tk) throw new Error("The formula is incomplete");
     if (tk.t === "num") return tk.v;
     if (tk.t === "ref") return ref(tk.v);
     if (tk.t === "fn") {
@@ -122,7 +122,7 @@ function evaluateTokens(tokens: Token[], ref: (r: string) => number): number {
   };
   const v = expr();
   if (i < tokens.length) throw new Error(`"${(tokens[i] as { v: unknown }).v}" is in the wrong place`);
-  if (!Number.isFinite(v)) throw new Error("The result isn't a number");
+  if (!Number.isFinite(v)) throw new Error("The result is not a number");
   return v;
 }
 
@@ -134,7 +134,7 @@ const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
  */
 export function toStoredFormula(typed: string, params: FormulaParam[]): { formula: string } | { error: string } {
   const body = typed.trim().replace(/^=/, "").trim();
-  if (!body) return { error: "Type a formula after the =" };
+  if (!body) return { error: "Enter a formula after the =" };
   const byName = new Map(params.map((p) => [norm(p.name), p.id]));
   let unknown: string | null = null;
   const stored = body.replace(/\[([^\]]*)\]/g, (_, name: string) => {
@@ -142,7 +142,7 @@ export function toStoredFormula(typed: string, params: FormulaParam[]): { formul
     if (!id) unknown ??= name;
     return `[#${id ?? "?"}]`;
   });
-  if (unknown !== null) return { error: `There's no parameter called "${unknown}"` };
+  if (unknown !== null) return { error: `There is no parameter named "${unknown}"` };
   try {
     evaluateTokens(tokenize(stored), () => 1);
   } catch (e) {

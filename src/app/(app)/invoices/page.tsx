@@ -45,7 +45,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
       </Suspense>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h1 className="text-xl font-semibold text-slate-900">Invoices</h1>
-        <p className="text-xs text-slate-500">Billing across all jobs. Make one from a job&apos;s Invoices tab.</p>
+        <p className="text-xs text-slate-500">Invoices across all jobs. Create one from a job&apos;s Invoices tab.</p>
       </div>
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -66,7 +66,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
         </header>
         {visible.length === 0 ? (
           <p className="px-4 py-6 text-center text-sm text-slate-500">
-            {statusFilter ? `No ${titleCase(statusFilter).toLowerCase()} invoices.` : "No invoices yet. Make one from a job's Invoices tab."}
+            {statusFilter ? `No ${titleCase(statusFilter).toLowerCase()} invoices.` : "No invoices yet. Create one from a job's Invoices tab."}
           </p>
         ) : (
           <div id="invoice-list">

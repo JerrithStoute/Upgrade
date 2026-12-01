@@ -98,7 +98,7 @@ export function TemplateEditor({ id, tasks: initial, staff }: { id: string; task
     <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
       <header className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-4 py-2.5">
         <span className="text-xs text-slate-500">
-          {tasks.length} task{tasks.length === 1 ? "" : "s"} · {tasks.reduce((n, t) => n + (t.isMilestone ? 0 : t.duration), 0)} workdays of work (before overlaps)
+          {tasks.length} task{tasks.length === 1 ? "" : "s"} · {tasks.reduce((n, t) => n + (t.isMilestone ? 0 : t.duration), 0)} workdays total (before overlaps)
         </span>
         <span className="ml-auto flex items-center gap-2">
           {error ? <span className="text-xs text-rose-700">{error}</span> : dirty ? <span className="text-xs text-amber-700">Not saved yet</span> : null}
@@ -108,8 +108,7 @@ export function TemplateEditor({ id, tasks: initial, staff }: { id: string; task
         </span>
       </header>
       <p className="border-b border-slate-100 px-4 py-2 text-xs text-slate-500">
-        On a job: Schedule → Start from a template. Each task goes as early as what it waits on allows, on your workdays (Settings → Schedule), holidays skipped. Drag the
-        number to move a task; point between two tasks for a + to put one there. Nothing saves until you click Save.
+        On a job, select Schedule → Start from a template. Each task is scheduled as early as its dependencies allow, on your workdays (Settings → Schedule), skipping holidays. Drag the number to move a task. Point between two tasks and click + to insert one. Changes are saved only when you click Save.
       </p>
 
       {/* The + rides in the left margin, outside the scrolling table, so it isn't cut off. */}

@@ -16,7 +16,7 @@ export default async function VendorHome() {
   const [waiting, tasks, bills, paper] = await Promise.all([
     db.purchaseOrder.findMany({ where: { vendorId: user.vendorId, status: "SENT" }, include: { lines: true, project: { select: { name: true } } }, orderBy: { sentAt: "asc" } }),
     db.scheduleTask.findMany({
-      where: { vendorId: user.vendorId, endDate: { gte: day }, percentComplete: { lt: 100 } },
+      where: { vendorId: user.vendorId, endDate: { gte: day }, percentComplete: { lt: 100 }, project: { scheduleOn: true } },
       include: { project: { select: { name: true } } },
       orderBy: { startDate: "asc" },
       take: 8,
@@ -34,17 +34,17 @@ export default async function VendorHome() {
         <Link href="/vendor/paperwork" className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 hover:bg-amber-100">
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
-            <strong>Paperwork we need:</strong> {warning}. Send it here →
+            <strong>Paperwork required:</strong> {warning}. Submit it here →
           </span>
         </Link>
       ) : needed.length ? (
         <p className="flex items-center gap-2 text-sm text-emerald-800">
-          <ShieldCheck className="h-4 w-4" /> Your paperwork is up to date with us.
+          <ShieldCheck className="h-4 w-4" /> Your paperwork is up to date.
         </p>
       ) : null}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
-          <CardHeader title="POs waiting for your answer" description={waiting.length ? "Look them over and accept or decline." : undefined} />
+          <CardHeader title="POs awaiting your response" description={waiting.length ? "Look them over and accept or decline." : undefined} />
           {waiting.length ? (
             <ul className="divide-y divide-slate-100">
               {waiting.map((po) => (
@@ -88,7 +88,7 @@ export default async function VendorHome() {
             </ul>
           ) : (
             <CardBody>
-              <p className="text-sm text-slate-500">Nothing scheduled for you right now.</p>
+              <p className="text-sm text-slate-500">Nothing scheduled for you.</p>
             </CardBody>
           )}
         </Card>

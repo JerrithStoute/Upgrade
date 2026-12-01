@@ -71,7 +71,7 @@ export function VendorInfo({ vendor: v, codes, canEdit, startEditing }: { vendor
           }}
         >
           {field("Name", "name")}
-          {field("Contact", "contact", { placeholder: "Who you call" })}
+          {field("Contact", "contact", { placeholder: "Contact name" })}
           {field("Phone", "phone", { type: "tel" })}
           {field("Email", "email", { type: "email" })}
           {field("Address", "address", { placeholder: "123 Main St, Beaumont TX" })}

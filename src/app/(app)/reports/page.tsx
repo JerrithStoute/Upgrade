@@ -38,7 +38,7 @@ export default async function JobProfitReport({ searchParams }: { searchParams: 
 
       <section className={reportCard}>
         <header className={reportHead}>
-          <ListFind listId="profit-list" placeholder="Find a job…" />
+          <ListFind listId="profit-list" placeholder="Search jobs…" />
           <span className="flex flex-wrap items-center gap-2">
             <Chips base="/reports" param="show" value={show} options={SHOW} />
             <PrintButton label="Print / PDF" small />
@@ -46,12 +46,11 @@ export default async function JobProfitReport({ searchParams }: { searchParams: 
         </header>
         <div className={reportNote}>
           <Explain>
-            <strong>Bid profit</strong> is the contract (approved estimate + approved change orders) minus what it was budgeted to cost. <strong>Heading for</strong> uses the budget —
-            or what&apos;s been spent, once that&apos;s more. <strong>Fade</strong> is the profit a job has lost against its bid.
+            <strong>Bid profit</strong> is the contract (approved estimate + approved change orders) minus what it was budgeted to cost. <strong>Heading for</strong> uses the budget, or the amount spent once it exceeds the budget. <strong>Fade</strong> is the profit a job has lost against its bid.
           </Explain>
         </div>
         {rows.length === 0 ? (
-          <p className="px-4 py-6 text-center text-sm text-slate-500">No jobs here. Jobs show once they&apos;re contracted.</p>
+          <p className="px-4 py-6 text-center text-sm text-slate-500">No jobs to show. Jobs appear here once they are contracted.</p>
         ) : (
           <div id="profit-list">
             <div className="overflow-x-auto print:overflow-visible" data-find-group>

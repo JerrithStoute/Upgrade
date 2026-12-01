@@ -102,7 +102,7 @@ describe("bid file", () => {
   });
 
   it("says so when the file isn't a workbook", async () => {
-    await assert.rejects(readBidWorkbook(Buffer.from("not a spreadsheet")), /isn't an Excel workbook/);
+    await assert.rejects(readBidWorkbook(Buffer.from("not a spreadsheet")), /is not an Excel workbook/);
   });
 
   it("reads prices however they were typed", () => {

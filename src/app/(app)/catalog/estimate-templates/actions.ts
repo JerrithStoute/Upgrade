@@ -92,7 +92,7 @@ export const deleteTemplate = friendly(async function deleteTemplate(formData: F
 export async function saveTemplate(templateId: string, raw: unknown): Promise<{ ok: true; learned: string[] } | { ok: false; error: string }> {
   await requireEdit("lists");
   const parsed = saveSheetInput.safeParse(raw);
-  if (!parsed.success) return { ok: false, error: "Some numbers on the sheet aren't valid — check the highlighted cells." };
+  if (!parsed.success) return { ok: false, error: "Some numbers on the sheet are invalid. Check the highlighted cells." };
   await loadTemplate(templateId);
   await db.$transaction(
     async (tx) => {
@@ -113,7 +113,7 @@ export async function saveTemplate(templateId: string, raw: unknown): Promise<{ 
 export async function saveTemplateValues(templateId: string, raw: unknown): Promise<{ ok: true } | { ok: false; error: string }> {
   await requireEdit("lists");
   const parsed = z.record(z.string(), z.number().finite().min(-1e9).max(1e9)).safeParse(raw);
-  if (!parsed.success) return { ok: false, error: "One of the numbers isn't valid." };
+  if (!parsed.success) return { ok: false, error: "One of the numbers is invalid." };
   const known = new Set((await db.estimateParameter.findMany({ select: { id: true } })).map((p) => p.id));
   const values = Object.fromEntries(Object.entries(parsed.data).filter(([id]) => known.has(id)));
   const t = await db.estimateTemplate.findUnique({ where: { id: templateId }, select: { id: true } });

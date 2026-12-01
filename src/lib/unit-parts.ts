@@ -217,10 +217,10 @@ export function withUsedChoices(parts: UnitPart[], used: Record<string, string>[
 /** A new choice on a part — or the one it already has by that name ("metal" when there's "Metal"). */
 export function withChoice(parts: UnitPart[], key: string, raw: string): { parts: UnitPart[]; value: string } | string {
   const p = parts.find((x) => x.key === key);
-  if (!p) return "That part isn't there any more — reload the page";
+  if (!p) return "This part no longer exists. Reload the page.";
   if (lockedChoices(p)) return `${p.name} has fixed choices`;
   const value = tidy(raw);
-  if (!value) return "Type the choice";
+  if (!value) return "Enter the choice";
   const had = p.choices.find((c) => same(c, value));
   if (had) return { parts, value: had };
   if (p.choices.length >= MAX_CHOICES) return `${p.name} has ${MAX_CHOICES} choices — take one off in the Catalog first`;
@@ -234,10 +234,10 @@ export function withChoice(parts: UnitPart[], key: string, raw: string): { parts
  */
 export function withPart(kind: UnitKind, parts: UnitPart[], raw: string, as: "pick" | "yesno"): { parts: UnitPart[]; key: string } | string {
   const name = tidy(raw);
-  if (!name) return "Type the detail's name";
+  if (!name) return "Enter the detail's name";
   const had = parts.find((p) => same(p.name, name) || same(p.key, name));
   if (had) return had.ask ? `${had.name} is there already` : { parts: parts.map((p) => (p === had ? { ...p, ask: true } : p)), key: had.key };
-  if (parts.filter((p) => !p.builtIn).length >= MAX_OWN_PARTS) return `You have ${MAX_OWN_PARTS} details of your own — take one off in the Catalog first`;
+  if (parts.filter((p) => !p.builtIn).length >= MAX_OWN_PARTS) return `You have ${MAX_OWN_PARTS} custom details. Remove one in the Catalog first.`;
   const next = cleanParts(kind, [...parts, ownPart(name, as)]);
   const added = next.find((p) => !p.builtIn && same(p.name, name));
   return added ? { parts: next, key: added.key } : `"${name}" can't be used as a detail's name`;
@@ -255,7 +255,7 @@ export function cleanValues(parts: UnitPart[], input: Record<string, unknown>): 
     if (!v) {
       if (p.kind === "yesno") out[p.key] = "No";
       else if (p.usual === "") continue;
-      else return `Pick the ${p.name.toLowerCase()}`;
+      else return `Select the ${p.name.toLowerCase()}`;
       continue;
     }
     const c = p.choices.find((x) => same(x, v));

@@ -55,11 +55,11 @@ export async function finishUpload(ticket: string, folder: string): Promise<Uplo
     if (payload.kind !== "upload") throw new Error();
     t = payload as unknown as typeof t;
   } catch {
-    throw new Error("That upload took too long — send the file again");
+    throw new Error("The upload timed out. Please upload the file again.");
   }
-  if (t.c !== (await currentCompanyId()) || t.f !== folder) throw new Error("That upload was for somewhere else");
+  if (t.c !== (await currentCompanyId()) || t.f !== folder) throw new Error("This upload is for a different location.");
   const size = await cloud.size(t.k);
-  if (size == null) throw new Error(`“${t.n}” didn't arrive — send it again`);
+  if (size == null) throw new Error(`“${t.n}” was not received. Please upload it again.`);
   const fail = async (message: string): Promise<never> => {
     await deleteUpload(t.k).catch(() => {});
     throw new Error(message);

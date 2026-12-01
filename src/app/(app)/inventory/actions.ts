@@ -19,7 +19,7 @@ function done(anchor?: string) {
 export const addInventory = friendly(async function addInventory(fd: FormData) {
   const user = await requireEdit("purchasing");
   const qty = Number(str(fd, "quantity"));
-  if (!Number.isFinite(qty) || qty <= 0) throw new Error("How many?");
+  if (!Number.isFinite(qty) || qty <= 0) throw new Error("Enter a quantity.");
   const item = await inventoryItemFor({ name: str(fd, "item"), unit: str(fd, "unit") });
   const typed = str(fd, "unitCost");
   const mat = item.materialItemId ? await db.materialItem.findUnique({ where: { id: item.materialItemId }, select: { unitCost: true } }) : null;
@@ -33,7 +33,7 @@ export const addInventory = friendly(async function addInventory(fd: FormData) {
 export const recountInventory = friendly(async function recountInventory(fd: FormData) {
   const user = await requireEdit("purchasing");
   const count = Number(str(fd, "count"));
-  if (!Number.isFinite(count)) throw new Error("Type the count");
+  if (!Number.isFinite(count)) throw new Error("Enter the count.");
   await recount(str(fd, "id"), count, user.id, strOrNull(fd, "note"));
   done(`inv-${str(fd, "id")}`);
 });

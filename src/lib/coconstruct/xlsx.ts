@@ -15,12 +15,12 @@ export function unzip(buf: Buffer): Map<string, Buffer> {
       eocd = i;
       break;
     }
-  if (eocd < 0) throw new Error("That isn't an Excel file (.xlsx)");
+  if (eocd < 0) throw new Error("This file is not an Excel file (.xlsx).");
   const count = buf.readUInt16LE(eocd + 10);
   let at = buf.readUInt32LE(eocd + 16);
   const out = new Map<string, Buffer>();
   for (let n = 0; n < count; n++) {
-    if (buf.readUInt32LE(at) !== 0x02014b50) throw new Error("The Excel file is damaged");
+    if (buf.readUInt32LE(at) !== 0x02014b50) throw new Error("The Excel file is damaged.");
     const method = buf.readUInt16LE(at + 10);
     const size = buf.readUInt32LE(at + 20);
     const nameLen = buf.readUInt16LE(at + 28);
@@ -59,7 +59,7 @@ export function readSheet(buf: Buffer): Row[] {
   const ss = files.get("xl/sharedStrings.xml");
   if (ss) for (const m of noPrefix(ss.toString("utf8")).matchAll(/<si>([\s\S]*?)<\/si>/g)) shared.push(texts(m[1]));
   const sheetName = [...files.keys()].filter((n) => /^xl\/worksheets\/[^/]+\.xml$/.test(n)).sort()[0];
-  if (!sheetName) throw new Error("That Excel file has no sheet in it");
+  if (!sheetName) throw new Error("The Excel file contains no sheets.");
   const xml = noPrefix(files.get(sheetName)!.toString("utf8"));
   const rows: Row[] = [];
   for (const r of xml.matchAll(/<row\b[^>]*?(?:\/>|>([\s\S]*?)<\/row>)/g)) {

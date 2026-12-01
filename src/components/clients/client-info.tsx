@@ -108,7 +108,7 @@ export function ClientInfo({ client: c, canEdit, startEditing }: { client: Clien
           {field("Source", input("source", { label: "Source", placeholder: "Referral, website, repeat client…" }))}
           <label className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2 border-t border-slate-100 py-1 text-sm">
             <span className="pt-1 text-slate-500">Notes</span>
-            <textarea name="notes" rows={2} defaultValue={c.notes ?? ""} className="input text-sm" placeholder="Gate codes, preferences, how they found you…" />
+            <textarea name="notes" rows={2} defaultValue={c.notes ?? ""} className="input text-sm" placeholder="Gate codes, preferences, referral source…" />
           </label>
           {error ? <p className="py-1 text-sm text-rose-700">{error}</p> : null}
           <div className="flex gap-1.5 border-t border-slate-100 pt-2">

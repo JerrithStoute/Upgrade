@@ -62,7 +62,7 @@ export default async function NewInvoicePage({ params }: { params: Promise<{ id:
             <div>
               <p className="label">Approved change orders not yet invoiced</p>
               {unbilledCOs.length === 0 ? (
-                <p className="text-sm text-slate-500">None — every approved change order has been billed.</p>
+                <p className="text-sm text-slate-500">None. Every approved change order has been billed.</p>
               ) : (
                 <ul className="space-y-1.5">
                   {unbilledCOs.map((co) => (
@@ -81,7 +81,7 @@ export default async function NewInvoicePage({ params }: { params: Promise<{ id:
             <Field
               label="Percent of contract"
               htmlFor="inv-pct"
-              hint={`Adds a "Progress draw (X%)" line. Contract value ${money(contract)} — 10% = ${money(contract * 0.1)}.`}
+              hint={`Adds a "Progress draw (X%)" line. Contract value: ${money(contract)} (10% = ${money(contract * 0.1)}).`}
               className="max-w-xs"
             >
               <div className="flex items-center gap-2">

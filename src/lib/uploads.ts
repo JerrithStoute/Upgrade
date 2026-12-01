@@ -53,7 +53,7 @@ function driver(): Driver {
   const kind = (process.env.STORAGE || "local").toLowerCase();
   if (kind === "local") return local;
   if (kind === "cloud") return cloud;
-  throw new Error(`File storage "${kind}" isn't set up yet`);
+  throw new Error(`File storage "${kind}" is not set up`);
 }
 
 export const MAX_BYTES = 25 * 1024 * 1024;
@@ -72,7 +72,7 @@ export async function newKey(folder: string, name: string) {
  */
 export async function saveUpload(file: File, folder: string, maxBytes = MAX_BYTES, kind: UploadKind = "document") {
   if (file.size === 0) throw new Error(`“${file.name}” is empty`);
-  if (file.size > maxBytes) throw new Error(`“${file.name}” is over the ${Math.round(maxBytes / (1024 * 1024))} MB limit`);
+  if (file.size > maxBytes) throw new Error(`“${file.name}” exceeds the ${Math.round(maxBytes / (1024 * 1024))} MB limit`);
   const bytes = Buffer.from(await file.arrayBuffer());
   const checked = checkUpload(bytes, file.name, kind);
   if ("error" in checked) throw new Error(checked.error);

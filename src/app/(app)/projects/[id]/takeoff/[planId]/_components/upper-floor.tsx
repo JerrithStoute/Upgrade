@@ -88,7 +88,7 @@ export function UpperFloorButton({
           type="button"
           disabled={busy}
           onClick={() => setOpen((o) => !o)}
-          title="Lay the floor above (2nd floor) over this sheet, to draw its floor joists here"
+          title="Overlay the floor above (2nd floor) on this sheet to draw its floor joists here"
           className={cn(
             "inline-flex h-8 items-center gap-1.5 border px-2.5 text-xs font-medium text-slate-600 hover:bg-slate-50",
             placed ? "rounded-r-md border-l-0 border-slate-300 bg-white px-1.5" : "rounded-md border-slate-300 bg-white",
@@ -111,10 +111,10 @@ export function UpperFloorButton({
               <button type="button" className={cn(item, "text-rose-700")} onClick={() => (setOpen(false), onRemove())}>
                 Take it off this sheet
               </button>
-              <p className="mt-1 border-t border-slate-100 px-2.5 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Or pick it again</p>
+              <p className="mt-1 border-t border-slate-100 px-2.5 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Or select it again</p>
             </>
           ) : (
-            <p className="px-2.5 pb-1 pt-0.5 text-xs text-slate-500">Where is the floor above drawn? Its walls need to be traced (Find walls does it in a click).</p>
+            <p className="px-2.5 pb-1 pt-0.5 text-xs text-slate-500">Where is the floor above drawn? Its walls must be traced first (use Find walls).</p>
           )}
           <button type="button" className={item} onClick={() => (setOpen(false), onPickHere())}>
             <span className="font-medium">On this sheet</span>
@@ -137,9 +137,9 @@ export function UpperFloorPlacing({ onTurn, onCancel }: { onTurn: () => void; on
   return (
     <div className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-lg bg-violet-700 px-3 py-2 text-xs text-white shadow-lg">
       <span>
-        <b>Move the floor above into place</b> — it snaps to this floor&apos;s walls. <b>Double-click</b> to set it.
+        <b>Move the floor above into place</b> . It snaps to this floor&apos;s walls. <b>Double-click</b> to set it.
       </span>
-      <button type="button" onClick={onTurn} className="inline-flex items-center gap-1 rounded bg-white/15 px-2 py-1 font-semibold hover:bg-white/25" title="Turn it a quarter turn (R)">
+      <button type="button" onClick={onTurn} className="inline-flex items-center gap-1 rounded bg-white/15 px-2 py-1 font-semibold hover:bg-white/25" title="Rotate 90° (R)">
         <RotateCw className="h-3.5 w-3.5" /> Turn
       </button>
       <button type="button" onClick={onCancel} className="rounded bg-white/15 px-2 py-1 font-semibold hover:bg-white/25">

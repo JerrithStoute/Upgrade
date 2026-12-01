@@ -46,7 +46,7 @@ export function MarkupPanel({
     setMsg(null);
     startSaving(async () => {
       const r = await saveDefault(rows);
-      setMsg(r.ok ? { ok: true, text: "Saved — new estimates and templates start with this table." } : { ok: false, text: r.error });
+      setMsg(r.ok ? { ok: true, text: "Saved. New estimates and templates will start with this table." } : { ok: false, text: r.error });
     });
   };
   const input = "h-8 w-full rounded-md border border-slate-300 bg-white px-2 text-sm disabled:bg-slate-50 disabled:text-slate-500";
@@ -150,7 +150,7 @@ export function MarkupPanel({
                     checked={r.kind !== "PROFIT" && r.inAllowance}
                     disabled={!!locked || r.kind === "PROFIT"}
                     aria-label="Include in allowance amounts"
-                    title={r.kind === "PROFIT" ? "Each allowance picks profit in or out itself" : "Include in the client's allowance amounts"}
+                    title={r.kind === "PROFIT" ? "Each allowance sets whether profit is included" : "Include in the client's allowance amounts"}
                     onChange={(e) => set(r.id, { inAllowance: e.target.checked })}
                   />
                 </td>
@@ -176,7 +176,7 @@ export function MarkupPanel({
             {rows.length === 0 ? (
               <tr>
                 <td colSpan={amounts ? 9 : 8} className="px-3 py-6 text-center text-sm text-slate-500">
-                  No rows — lines keep the markup % you type on them.
+                  No rows. Lines keep the markup % entered on them.
                 </td>
               </tr>
             ) : null}
@@ -190,14 +190,13 @@ export function MarkupPanel({
       )}
       <ul className="list-disc space-y-1 pl-5 text-xs text-slate-500">
         <li>
-          <b>Profit</b> rows fill each line&apos;s markup % (by cost type). Lines still at the table&apos;s % follow it when you change it; a line you changed by hand keeps yours.
+          <b>Profit</b> rows set each line&apos;s markup % (by cost type). Lines still at the table&apos;s % update when the table changes; lines changed manually keep their own %.
         </li>
         <li>
-          <b>Overhead</b> and <b>Other</b> rows add to the estimate total, a % of the cost of the lines they apply to — markup on cost, or margin of the selling price.
+          <b>Overhead</b> and <b>Other</b> rows add to the estimate total, a % of the cost of the lines they apply to: markup on cost, or margin on the selling price.
         </li>
         <li>
-          <b>Tax</b> is the sales tax you pay: lines of the cost type it applies to start taxed (tick or untick any line in the Tax column). It&apos;s part of each line&apos;s
-          cost, so profit is figured on cost with tax. The proposal shows it built into the prices or as its own line — your choice there.
+          <b>Tax</b> is the sales tax you pay. Lines of the cost type it applies to start as taxed (tick or untick any line in the Tax column). Tax is part of each line&apos;s cost, so profit is calculated on cost including tax. The proposal can show tax built into the prices or as a separate line; set this on the proposal.
         </li>
         <li>
           The cost code puts the amount in that line of the budget.{" "}

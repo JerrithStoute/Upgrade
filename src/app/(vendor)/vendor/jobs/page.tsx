@@ -23,10 +23,10 @@ export default async function VendorJobsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-xl font-semibold text-slate-900">Jobs</h1>
-        <p className="text-sm text-slate-500">Where each job is. Directions start from where you are, in your phone&apos;s maps app.</p>
+        <p className="text-sm text-slate-500">Job locations. Directions start from your current location in your phone&apos;s maps app.</p>
       </div>
       {jobs.length === 0 ? (
-        <EmptyState icon={MapPin} title="No jobs shared with you yet" description="Your builder picks which jobs you see here." />
+        <EmptyState icon={MapPin} title="No jobs shared with you yet" description="Your builder selects which jobs appear here." />
       ) : (
         <>
           {pinned.length ? <JobsMap className="h-80" pins={pinned.map((j) => ({ id: j.id, name: j.name, address: siteAddressOf(j), lat: j.siteLat!, lng: j.siteLng! }))} /> : null}
@@ -35,7 +35,7 @@ export default async function VendorJobsPage() {
               <li key={j.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                 <span className="min-w-0">
                   <span className="block font-medium text-slate-900">{j.name}</span>
-                  <span className="block text-sm text-slate-500">{siteAddressOf(j) || "Address not set yet — ask the builder"}</span>
+                  <span className="block text-sm text-slate-500">{siteAddressOf(j) || "Address not set. Contact the builder."}</span>
                 </span>
                 <Directions to={{ lat: j.siteLat, lng: j.siteLng, address: siteAddressOf(j) }} />
               </li>

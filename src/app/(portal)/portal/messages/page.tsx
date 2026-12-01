@@ -22,7 +22,7 @@ export default async function PortalMessagesPage({ searchParams }: { searchParam
     return (
       <>
         <PortalPageHeader title="Messages" projects={projects} project={null} />
-        <EmptyState icon={MessageSquare} title="No projects yet" description="You'll be able to message your team once your project is set up." />
+        <EmptyState icon={MessageSquare} title="No projects yet" description="Messaging will be available once your project is set up." />
       </>
     );
   }
@@ -107,7 +107,7 @@ export default async function PortalMessagesPage({ searchParams }: { searchParam
             </header>
             <form action={createThread} className="space-y-3 px-4 py-3">
               <input type="hidden" name="projectId" value={project.id} />
-              <input name="subject" className="input" required maxLength={200} placeholder="What's this about?" aria-label="Subject" />
+              <input name="subject" className="input" required maxLength={200} placeholder="Subject" aria-label="Subject" />
               <textarea name="body" className="input" rows={4} required placeholder="Your message" aria-label="Message" />
               <div className="flex items-center justify-end gap-3">
                 {threads.length ? (

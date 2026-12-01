@@ -28,7 +28,7 @@ import {
 import { TaskFields } from "./_components/task-form";
 import { vendorChoices } from "@/lib/paperwork-server";
 import { ScheduleReorder } from "./_components/schedule-reorder";
-import { startTask, deleteSchedule, createTask, updateTask, deleteTask, shiftTask, completeTask, delayJob, startFromTemplate, saveAsScheduleTemplate } from "./actions";
+import { setScheduleOn, startTask, deleteSchedule, createTask, updateTask, deleteTask, shiftTask, completeTask, delayJob, startFromTemplate, saveAsScheduleTemplate } from "./actions";
 import { addReminder } from "../../../schedule/actions";
 import { companyClock } from "@/lib/company-zone";
 
@@ -43,6 +43,24 @@ export default async function SchedulePage({
   const { id } = await params;
   const { task: taskId, view, delayed, insert, at, add, delay } = await searchParams;
   const project = await getProject(id);
+  if (!project.scheduleOn) {
+    const count = await db.scheduleTask.count({ where: { projectId: project.id } });
+    return (
+      <div className="mx-auto max-w-xl rounded-xl border border-slate-200 bg-white p-6 text-center">
+        <p className="text-sm font-semibold text-slate-900">The schedule is off for this job</p>
+        <p className="mt-1 text-sm text-slate-500">
+          {count
+            ? `Its ${count} task${count === 1 ? " is" : "s are"} saved but hidden from the calendar, the dashboard and the client portal.`
+            : "Its tasks are hidden from the calendar, the dashboard and the client portal."}
+        </p>
+        <form action={setScheduleOn} className="mt-4">
+          <input type="hidden" name="projectId" value={project.id} />
+          <input type="hidden" name="on" value="on" />
+          <SubmitButton size="sm">Turn on the schedule</SubmitButton>
+        </form>
+      </div>
+    );
+  }
   const [tasks, staff, links, delays, reasons, templates, cal, vendors] = await Promise.all([
     db.scheduleTask.findMany({
       where: { projectId: project.id },
@@ -111,14 +129,14 @@ export default async function SchedulePage({
             </SubmitButton>
           </>
         ) : (
-          <p className="text-xs text-slate-500">No schedule templates yet — save this job&apos;s schedule as one, or build one in Catalog → Schedule templates.</p>
+          <p className="text-xs text-slate-500">No schedule templates yet. Save this job&apos;s schedule as one, or build one in Catalog → Schedule templates.</p>
         )}
       </form>
       {tasks.length ? (
         <form action={saveAsScheduleTemplate} className="space-y-3">
           <input type="hidden" name="projectId" value={project.id} />
           <p className="text-sm font-medium text-slate-800">Save this schedule as a template</p>
-          <Field label="Name" htmlFor="tpl-name" hint="Lengths are kept in workdays, with what waits on what">
+          <Field label="Name" htmlFor="tpl-name" hint="Durations are saved in workdays, along with task dependencies">
             <input id="tpl-name" name="name" required className="input" placeholder="e.g. 2,400 sq ft one-story" />
           </Field>
           <SubmitButton size="xs" variant="secondary">
@@ -167,7 +185,7 @@ export default async function SchedulePage({
 
       {delayed !== undefined ? (
         <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs text-amber-900">
-          Job delayed — {delayed} task{delayed === "1" ? "" : "s"} moved out. It&apos;s in the delay log below.
+          Job delayed: {delayed} task{delayed === "1" ? "" : "s"} moved out. It&apos;s in the delay log below.
         </p>
       ) : null}
 
@@ -213,7 +231,7 @@ export default async function SchedulePage({
                 hidden={{ projectId: project.id }}
                 variant="ghost"
                 size="xs"
-                message={`Delete this job's whole schedule — all ${tasks.length} tasks, what waits on what, and the reminders tied to them? This can't be undone. (The delay log stays; selections keep their deadlines.)`}
+                message={`Delete this job's entire schedule, including all ${tasks.length} tasks, their dependencies and related reminders? This can't be undone. (The delay log is kept; selections keep their deadlines.)`}
               >
                 <span className="text-rose-600">Delete schedule…</span>
               </ConfirmForm>
@@ -224,7 +242,7 @@ export default async function SchedulePage({
       {/* Delay the job: everything not finished moves out from that day. */}
       {mayDelay && tasks.length && delay === "1" && !editing && !near && !adding ? (
         <div className="border-b border-slate-100 bg-blue-50/40 px-4 py-3">
-          <BoxHead title="Delay this job" note="Everything not finished moves out; finished tasks stay. Tasks under way that day finish later." closeHref={closeHref} />
+          <BoxHead title="Delay this job" note="All unfinished tasks move out; finished tasks stay. Tasks in progress that day finish later." closeHref={closeHref} />
           <form action={delayJob} className="space-y-2">
             <input type="hidden" name="projectId" value={project.id} />
             <FormGrid className="md:grid-cols-4">
@@ -252,13 +270,13 @@ export default async function SchedulePage({
             </FormGrid>
             {reasons.length === 0 ? (
               <p className="text-xs text-amber-700">
-                No delay reasons yet —{" "}
+                No delay reasons yet.{" "}
                 {user.role === "ADMIN" ? (
                   <Link href="/settings/schedule" className="font-medium underline">
                     add them in Settings → Schedule
                   </Link>
                 ) : (
-                  "an admin can add them in Settings → Schedule"
+                  "An admin can add them in Settings → Schedule"
                 )}
                 . Until then it&apos;s logged as &ldquo;Other&rdquo;.
               </p>
@@ -280,7 +298,7 @@ export default async function SchedulePage({
 
       {adding ? (
         <div className="border-b border-slate-100 bg-blue-50/40 px-4 py-3">
-          <BoxHead title={"Add a task"} note={"It goes at the end of its phase. To put it somewhere else, hover over a task and use Insert above / below — or drag it after."} closeHref={`${base}${isList ? "?view=list" : ""}`} />
+          <BoxHead title={"Add a task"} note={"The task is added at the end of its phase. To place it elsewhere, hover over a task and use Insert above / below, or drag it afterward."} closeHref={`${base}${isList ? "?view=list" : ""}`} />
           <div>
             <form action={createTask} className="space-y-3">
               <input type="hidden" name="projectId" value={project.id} />
@@ -305,7 +323,7 @@ export default async function SchedulePage({
 
       {near && nearDates ? (
         <div className="border-b border-slate-100 bg-blue-50/40 px-4 py-3">
-          <BoxHead title={`Insert a task ${above ? "above" : "below"} "${near.name}"`} note={above ? "It goes in just above it, starting when it does." : "It goes in just below it, starting the workday after it ends and waiting on it."} closeHref={`${base}${isList ? "?view=list" : ""}`} />
+          <BoxHead title={`Insert a task ${above ? "above" : "below"} "${near.name}"`} note={above ? "The new task is inserted above it and starts on the same day." : "The new task is inserted below it, starts the workday after it ends, and waits on it."} closeHref={`${base}${isList ? "?view=list" : ""}`} />
           <div>
             <form action={createTask} className="space-y-3">
               <input type="hidden" name="projectId" value={project.id} />
@@ -360,7 +378,7 @@ export default async function SchedulePage({
                 <input type="hidden" name="projectId" value={project.id} />
                 <input type="hidden" name="id" value={editing.id} />
                 <input type="hidden" name="days" value="1" />
-                <Button type="submit" variant="secondary" size="xs" title="Move this task one workday later — what waits on it moves too">
+                <Button type="submit" variant="secondary" size="xs" title="Move this task one workday later (dependent tasks move too)">
                   <ChevronRight className="h-3.5 w-3.5" /> +1 workday
                 </Button>
               </form>
@@ -368,7 +386,7 @@ export default async function SchedulePage({
                 <input type="hidden" name="projectId" value={project.id} />
                 <input type="hidden" name="id" value={editing.id} />
                 <input type="hidden" name="days" value={workWeek} />
-                <Button type="submit" variant="secondary" size="xs" title={`Move this task a work week (${workWeek} workdays) later — what waits on it moves too`}>
+                <Button type="submit" variant="secondary" size="xs" title={`Move this task a work week (${workWeek} workdays) later (dependent tasks move too)`}>
                   <ChevronsRight className="h-3.5 w-3.5" /> +1 week
                 </Button>
               </form>
@@ -376,7 +394,7 @@ export default async function SchedulePage({
                 <form action={startTask}>
                   <input type="hidden" name="projectId" value={project.id} />
                   <input type="hidden" name="id" value={editing.id} />
-                  <Button type="submit" variant="secondary" size="xs" title="It's under way — noted in today's daily log">
+                  <Button type="submit" variant="secondary" size="xs" title="In progress (noted in today's daily log)">
                     <Play className="h-3.5 w-3.5" /> Mark started
                   </Button>
                 </form>
@@ -617,6 +635,13 @@ export default async function SchedulePage({
           </Table>
         </section>
       ) : null}
+      {/* Not using a schedule on this job: hide it everywhere (nothing is deleted). */}
+      <form action={setScheduleOn} className="flex justify-end pt-2">
+        <input type="hidden" name="projectId" value={project.id} />
+        <button type="submit" className="text-xs text-slate-500 hover:text-slate-800 hover:underline" title="Hides this job's schedule from the calendar, the dashboard and the client portal. Nothing is deleted.">
+          Turn off the schedule for this job
+        </button>
+      </form>
     </div>
   );
 }

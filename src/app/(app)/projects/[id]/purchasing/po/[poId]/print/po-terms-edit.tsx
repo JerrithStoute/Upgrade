@@ -40,7 +40,7 @@ export function EditablePoTerms({ projectId, poId, text }: { projectId: string; 
             placeholder={"Pricing\nPrices on this order are firm. Any change needs our OK before delivery.\n\nDeliveries\nShort or damaged material must be noted on the ticket."}
             onChange={(e) => setValue(e.target.value)}
           />
-          <p className="text-xs text-slate-500">Prints on every PO. A short line on its own above a paragraph prints as its heading.</p>
+          <p className="text-xs text-slate-500">Prints on every PO. A short separate line above a paragraph prints as its heading.</p>
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" className={buttonClasses("primary", "sm")} disabled={busy} onClick={save}>
               Save for every PO
@@ -68,7 +68,7 @@ export function EditablePoTerms({ projectId, poId, text }: { projectId: string; 
         <button type="button" className="font-medium text-blue-700 hover:underline" onClick={() => setOpen(true)}>
           + Add PO terms
         </button>
-        <span className="text-xs">Pricing, deliveries, substitutions… They print on every PO. Only you see this box.</span>
+        <span className="text-xs">Pricing, deliveries, substitutions, etc. These print on every PO. Only you see this box.</span>
       </div>
     );
   return (

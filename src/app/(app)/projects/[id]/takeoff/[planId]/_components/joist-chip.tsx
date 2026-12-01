@@ -76,15 +76,15 @@ export function JoistChip({
               </button>
             ) : null}
             {onSplit ? (
-              <button type="button" className={`${btn} gap-0.5 border-l border-slate-200 pl-1.5`} disabled={busy} onClick={onSplit} title="These joists run through a wall as one board — break them on it again">
+              <button type="button" className={`${btn} gap-0.5 border-l border-slate-200 pl-1.5`} disabled={busy} onClick={onSplit} title="These joists run through this wall as one board. Click to break them at the wall again.">
                 <Scissors className="h-3.5 w-3.5" /> Break
               </button>
             ) : null}
           </>
         ) : chip.kind === "break" ? (
           chip.tooLong ? (
-            <span className="px-1 text-slate-500" title={`One board over this wall would be ${feetInches(chip.tooLong.needs)} — longer than the ${chip.tooLong.max}' you buy`}>
-              Can&apos;t run through — needs {feetInches(chip.tooLong.needs)}
+            <span className="px-1 text-slate-500" title={`One board over this wall would be ${feetInches(chip.tooLong.needs)}, longer than the ${chip.tooLong.max}' stock length`}>
+              Can&apos;t run through; requires {feetInches(chip.tooLong.needs)}
             </span>
           ) : (
             <button type="button" className={`${btn} px-1.5 font-medium text-slate-800`} disabled={busy} onClick={onRunThrough} title="One board over this wall instead of two lapped pieces">
@@ -92,7 +92,7 @@ export function JoistChip({
             </button>
           )
         ) : (
-          <button type="button" className={`${btn} px-1.5 font-medium text-slate-800`} disabled={busy} onClick={onBreak} title="Break the joists on this wall again (or double-click the wall)">
+          <button type="button" className={`${btn} px-1.5 font-medium text-slate-800`} disabled={busy} onClick={onBreak} title="Break the joists at this wall again (or double-click the wall)">
             Break here
           </button>
         )}

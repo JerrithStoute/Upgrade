@@ -24,10 +24,10 @@ async function sendSetup(by: { name: string }, user: { id: string; email: string
         subject: fresh ? "Your new Station sign-in link" : `${by.name} added you to The Builder Station`,
         heading: `Hi ${user.name.split(" ")[0]},`,
         lines: fresh
-          ? [`${by.name} sent you a new link to set your password for The Builder Station · Station. Your old password and phone code no longer work.`]
-          : [`${by.name} added you to the team that runs The Builder Station. Set a password, then a code from your phone — the Station has its own sign-in, apart from any builder's.`],
+          ? [`${by.name} sent you a new link to set your password for The Builder Station · Station. Your previous password and phone code no longer work.`]
+          : [`${by.name} added you to The Builder Station team. Set a password, then set up a code from your phone. The Station has its own sign-in, separate from any builder account.`],
         button: { label: "Set up my sign-in", url: link },
-        after: [`The link works for ${SETUP_DAYS} days.`],
+        after: [`The link expires in ${SETUP_DAYS} days.`],
       }),
     );
   } catch (err) {
@@ -39,7 +39,7 @@ async function sendSetup(by: { name: string }, user: { id: string; email: string
 
 export async function addStationPerson(_prev: TeamState, fd: FormData): Promise<TeamState> {
   const me = await stationOwner();
-  if (!me) return { error: "Only the owner adds people" };
+  if (!me) return { error: "Only the owner can add team members." };
   const name = String(fd.get("name") ?? "")
     .trim()
     .slice(0, 120);
@@ -47,9 +47,9 @@ export async function addStationPerson(_prev: TeamState, fd: FormData): Promise<
     .trim()
     .toLowerCase();
   const role = fd.get("role") === "OWNER" ? "OWNER" : "STAFF";
-  if (!name) return { error: "Put in their name" };
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Put in their email" };
-  if (await systemDb.stationUser.findUnique({ where: { email }, select: { id: true } })) return { error: `${email} is already on the team` };
+  if (!name) return { error: "Enter their name." };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Enter their email address." };
+  if (await systemDb.stationUser.findUnique({ where: { email }, select: { id: true } })) return { error: `${email} is already on the team.` };
   const user = await systemDb.stationUser.create({ data: { name, email, role } });
   await stationLog(me.id, "staff.added", `${me.name} added ${name} (${email}) as ${role === "OWNER" ? "an owner" : "staff"}`);
   revalidatePath("/station/team");
@@ -59,9 +59,9 @@ export async function addStationPerson(_prev: TeamState, fd: FormData): Promise<
 /** A new setup link: their password and phone code start over (and every sign-in they have ends). */
 export async function newSetupLink(_prev: TeamState, fd: FormData): Promise<TeamState> {
   const me = await stationOwner();
-  if (!me) return { error: "Only the owner does this" };
+  if (!me) return { error: "Only the owner can do this." };
   const id = String(fd.get("id") ?? "");
-  if (id === me.id) return { error: "That's you — another owner can send you one" };
+  if (id === me.id) return { error: "You cannot do this for your own account. Another owner can send you a link." };
   const user = await systemDb.stationUser.update({
     where: { id },
     data: { passwordHash: null, totpSecret: null, totpEnabledAt: null, backupCodes: null, sessionVersion: { increment: 1 }, active: true },

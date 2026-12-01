@@ -11,9 +11,9 @@ import { allNotifyOff, saveNotifyRule } from "./actions";
 export const metadata = { title: "Email notifications" };
 
 const GROUPS: { audience: Audience; title: string; note: string }[] = [
-  { audience: "team", title: "To your team", note: "Pick who gets each one: someone worked out each time (the job's manager…), whole positions, or people by name." },
-  { audience: "sub", title: "To your subs", note: "Nothing goes to a sub by itself unless you turn it on here." },
-  { audience: "client", title: "To your clients", note: "Reminders and updates to your clients, as things happen." },
+  { audience: "team", title: "To your team", note: "Select the recipients for each email: a role determined each time (such as the job's manager), whole positions, or specific people." },
+  { audience: "sub", title: "To your subs", note: "No emails are sent to subs unless you turn them on here." },
+  { audience: "client", title: "To your clients", note: "Reminders and updates sent to clients as events occur." },
 ];
 
 /**
@@ -46,17 +46,17 @@ export default async function NotificationSettingsPage({ searchParams }: { searc
     <div className="max-w-4xl space-y-5">
       {saved ? (
         <p className="flex items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">
-          <CheckCircle2 className="h-4 w-4" /> {saved === "all" ? "Every automatic email is off." : "Saved."}
+          <CheckCircle2 className="h-4 w-4" /> {saved === "all" ? "All automatic emails are off." : "Saved."}
         </p>
       ) : null}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="max-w-2xl text-sm text-slate-600">
-          Nothing is emailed by itself unless you turn it on. Emails you send with a button (a PO, a bid, a proposal) aren&apos;t here — they go when you send them.
-          {legacy ? " These are set the way they've been working so far — change any of them." : ""} Phone notifications follow the same choices.
+          No emails are sent automatically unless you turn them on. Emails sent with a button (a PO, a bid, a proposal) are not listed here; they are sent when you click the button.
+          {legacy ? "These reflect your current settings. You can change any of them." : ""} Phone notifications follow the same choices.
         </p>
         {anyOn ? (
-          <ConfirmForm action={allNotifyOff} message="Turn every automatic email off? You can turn each back on here." variant="secondary">
-            Turn them all off
+          <ConfirmForm action={allNotifyOff} message="Turn off all automatic emails? You can turn each one back on here." variant="secondary">
+            Turn all off
           </ConfirmForm>
         ) : null}
       </div>
@@ -93,7 +93,7 @@ export default async function NotificationSettingsPage({ searchParams }: { searc
                       </label>
                       {g.audience === "team" ? (
                         <div className="space-y-1">
-                          <p className="text-xs font-medium text-slate-600">Who gets it</p>
+                          <p className="text-xs font-medium text-slate-600">Recipients</p>
                           <WhoPicker idPrefix={d.key} roles={d.roles} positions={positions} people={people} value={rule.to} />
                         </div>
                       ) : null}

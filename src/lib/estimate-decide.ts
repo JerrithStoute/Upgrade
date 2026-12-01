@@ -16,7 +16,7 @@ import { takeBidSnapshot } from "./bid-snapshots";
 async function sentEstimate(clientId: string, id: string) {
   const est = await db.estimate.findFirst({ where: { id, project: { clientId } }, include: { items: true, project: { select: { id: true, status: true } } } });
   if (!est) throw new Error("Proposal not found");
-  if (est.status !== "SENT") throw new Error("This proposal isn't waiting for your answer");
+  if (est.status !== "SENT") throw new Error("This proposal is not awaiting your response");
   return est;
 }
 
@@ -33,7 +33,7 @@ export async function clientApprovesProposal(client: { id: string; clientId: str
   const expired = await proposalExpiredOn(est);
   if (expired) {
     const company = await db.company.findFirst({ select: { name: true } });
-    throw new Error(`This proposal's pricing expired ${fmtDate(new Date(`${expired}T12:00:00`), "MMM d, yyyy")} — ask ${company?.name ?? "your builder"} for an updated one.`);
+    throw new Error(`This proposal's pricing expired ${fmtDate(new Date(`${expired}T12:00:00`), "MMM d, yyyy")}. Contact ${company?.name ?? "your builder"} for an updated proposal.`);
   }
   const now = new Date();
   await db.estimate.update({ where: { id: est.id }, data: { status: "APPROVED", approvedAt: now, decidedAt: now, signedBy: signature.slice(0, 120), decisionNote: null } });

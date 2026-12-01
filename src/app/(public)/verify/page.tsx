@@ -10,14 +10,14 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
   const user = await peekLink(token, "VERIFY_EMAIL");
   if (!user)
     return (
-      <AuthCard title="That link doesn't work any more" intro="Confirmation links work once, for 3 days. Try signing in — we'll offer to send a new one.">
+      <AuthCard title="This link is no longer valid" intro="Confirmation links can be used once and expire after 3 days. Sign in to request a new one.">
         <Link href="/login" className="font-medium text-blue-700 hover:underline">
           Go to sign in
         </Link>
       </AuthCard>
     );
   return (
-    <AuthCard title="Confirm your email" intro={<>Hi {user.name.split(" ")[0]} — confirm that {user.email} is yours and you&apos;re in.</>}>
+    <AuthCard title="Confirm your email" intro={<>Hi {user.name.split(" ")[0]} . Confirm that {user.email} is your email address to finish signing up.</>}>
       <ConfirmForm token={token} />
     </AuthCard>
   );

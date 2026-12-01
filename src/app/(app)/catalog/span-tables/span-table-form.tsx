@@ -56,7 +56,7 @@ export function SpanTableForm({ action, values, sizes }: { action: (fd: FormData
         className={box}
         defaultValue={values?.overSize ?? ""}
         placeholder="TJI 210"
-        title="A specialty member (TJI, LVL…) for spans past the table — leave blank to be told instead"
+        title="A specialty member (TJI, LVL…) for spans beyond the table. Leave blank to be notified instead."
       />
     </label>
   );
@@ -98,7 +98,7 @@ export function SpanTableForm({ action, values, sizes }: { action: (fd: FormData
         <span className="inline-flex h-7 overflow-hidden rounded-md border border-slate-300 text-xs" role="group" aria-label="Kind of table">
           {(
             [
-              ["CUSTOM", "My own table", "Up to so many feet → this size"],
+              ["CUSTOM", "My own table", "Up to a set length → this size"],
               ["CODE", "Code spans", "IRC spans for the lumber you buy"],
             ] as const
           ).map(([key, label, hint], i) => (
@@ -207,8 +207,7 @@ export function SpanTableForm({ action, values, sizes }: { action: (fd: FormData
             </table>
           </div>
           <p className="text-xs text-slate-500">
-            Figured the way the IRC span tables are (No. 2 lumber, the loads above, the takeoff&apos;s spacing); the smallest size that spans it is used. Spot-check a few against
-            your code book; your local code or engineer has the last word. Rafter spans are measured level (plan view).
+            Calculated the same way as the IRC span tables (No. 2 lumber, the loads above, the takeoff&apos;s spacing); the smallest size that spans the distance is used. Spot-check a few against your code book; your local code or engineer has final authority. Rafter spans are measured horizontally (plan view).
           </p>
         </div>
       )}

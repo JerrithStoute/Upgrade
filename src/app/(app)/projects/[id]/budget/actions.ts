@@ -22,10 +22,10 @@ function revalidate(projectId: string) {
 async function loadExpense(projectId: string, id: string) {
   const expense = await db.expense.findFirst({ where: { id, projectId } });
   if (!expense) throw new Error("Expense not found");
-  if (expense.laborWeek) throw new Error("This is crew time from the time clock — fix the hours on Timesheets and the cost follows");
-  if (expense.carryingCostId) throw new Error("This is a carrying cost the program charges each month — change it on the job's Spec sale tab");
-  if (expense.fromInventory) throw new Error("This cost is material from your inventory — put it back or undo the return on the Material list's inventory screen");
-  if (expense.billId) throw new Error("This cost is from a vendor bill — change it on the bill (Purchasing)");
+  if (expense.laborWeek) throw new Error("This is crew time from the time clock. Correct the hours on Timesheets to update the cost.");
+  if (expense.carryingCostId) throw new Error("This is a monthly carrying cost. Change it on the job's Spec sale tab.");
+  if (expense.fromInventory) throw new Error("This cost is material from inventory. Return it or undo the return on the Material list's inventory screen.");
+  if (expense.billId) throw new Error("This cost is from a vendor bill. Change it on the bill (Purchasing).");
   return expense;
 }
 

@@ -101,7 +101,7 @@ export function MemberInfo({
             {m.role === "SUB" || isSelf ? (
               <span className="text-slate-500">{isSelf ? `${positionName} (you can't change your own)` : positionName}</span>
             ) : (
-              <select name="position" defaultValue={m.role === "ADMIN" ? "ADMIN" : `pos:${m.positionId ?? ""}`} className={box} title="A new position clears changes made for just this person">
+              <select name="position" defaultValue={m.role === "ADMIN" ? "ADMIN" : `pos:${m.positionId ?? ""}`} className={box} title="Selecting a new position clears changes made for this person only">
                 <option value="ADMIN">Admin (everything, including Settings)</option>
                 {positions.map((p) => (
                   <option key={p.id} value={`pos:${p.id}`}>
@@ -207,9 +207,9 @@ export function MemberAccess({
         ) : null}
       </header>
       {role === "ADMIN" ? (
-        <p className="px-4 py-3 text-sm text-slate-600">Admin: everything, including Settings and everyone&apos;s pay.</p>
+        <p className="px-4 py-3 text-sm text-slate-600">Admin: full access, including Settings and everyone&apos;s pay.</p>
       ) : role === "SUB" ? (
-        <p className="px-4 py-3 text-sm text-slate-600">Doesn&apos;t sign in — on the schedule and time clock only.</p>
+        <p className="px-4 py-3 text-sm text-slate-600">No sign-in. Appears on the schedule and time clock only.</p>
       ) : editing ? (
         <form
           className="space-y-3 px-4 py-3"
@@ -222,14 +222,14 @@ export function MemberAccess({
             save(() => saveMemberAccess(fd), () => setEditing(false));
           }}
         >
-          <p className="text-xs text-slate-500">Anything set differently here is for {first} only — the rest follows the position.</p>
+          <p className="text-xs text-slate-500">Settings changed here apply to {first} only. Everything else follows the position.</p>
           <AccessFields value={value} base={base} />
           {error ? <p className="text-sm text-rose-700">{error}</p> : null}
           <div className="flex flex-wrap gap-1.5">
             <button type="submit" disabled={busy} className={primary}>
               {busy ? "Saving…" : "Save"}
             </button>
-            <button type="submit" value="reset" disabled={busy} className={plain} title="Clear the changes: same access as the position">
+            <button type="submit" value="reset" disabled={busy} className={plain} title="Clear changes and use the position's access">
               Use the position&apos;s access
             </button>
             <button type="button" className={plain} onClick={() => setEditing(false)}>
@@ -239,7 +239,7 @@ export function MemberAccess({
         </form>
       ) : (
         <div className="divide-y divide-slate-100">
-          {changed ? <p className="bg-amber-50 px-4 py-1.5 text-xs text-amber-800">Changed for {first} — not the same as the position.</p> : null}
+          {changed ? <p className="bg-amber-50 px-4 py-1.5 text-xs text-amber-800">Changed for {first} (differs from the position).</p> : null}
           {AREAS.map((a) => (
             <div key={a.key} className="flex items-center justify-between gap-3 px-4 py-1.5 text-sm">
               <span className={cn(shown[a.key] === 0 ? "text-slate-400" : "text-slate-800")}>{a.label}</span>

@@ -40,7 +40,7 @@ export function ProjectForm({
       {project ? <input type="hidden" name="id" value={project.id} /> : null}
 
       <Card>
-        <CardHeader title="What kind of job?" />
+        <CardHeader title="Job type" />
         <CardBody>
           <JobKindPicker isSpec={project?.isSpec} type={project?.type} preset={kind} />
         </CardBody>
@@ -68,7 +68,7 @@ export function ProjectForm({
                 clients={clients.map((c) => ({ id: c.id, label: `${c.firstName} ${c.lastName}${c.company ? ` (${c.company})` : ""}` }))}
                 defaultValue={project?.clientId ?? defaultClientId}
               />
-              <p className="mt-1 text-xs text-slate-500">A spec home needs no client. A new one: pick &ldquo;+ New client…&rdquo; at the bottom of the list.</p>
+              <p className="mt-1 text-xs text-slate-500">A spec home does not need a client. To add a client, select “+ New client…” at the bottom of the list.</p>
             </Field>
             <Field label="Project manager" htmlFor="managerId">
               <select id="managerId" name="managerId" className="input" defaultValue={project?.managerId ?? defaultManagerId ?? ""}>
@@ -90,7 +90,7 @@ export function ProjectForm({
                   </label>
                 ))}
               </div>
-              <p className="mt-1 text-xs text-slate-500">Besides the project manager. Anyone whose position shows only their jobs sees this one too.</p>
+              <p className="mt-1 text-xs text-slate-500">In addition to the project manager. Anyone whose position is limited to their own jobs can also see this one.</p>
             </fieldset>
             <Field label="Description" htmlFor="description" className="md:col-span-2">
               <textarea id="description" name="description" rows={3} className="input" defaultValue={project?.description ?? ""} />

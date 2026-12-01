@@ -47,8 +47,8 @@ export default async function ProposalDefaultsPage({ searchParams }: { searchPar
 
   return (
     <form action={saveProposalDefaults} className="space-y-6">
-      {saved ? <p className="rounded-md bg-emerald-50 px-4 py-2 text-sm text-emerald-800">Saved — proposals that follow your defaults show it this way.</p> : null}
-      <p className="text-sm text-slate-500">Proposals follow these unless an estimate has its own (set beside the proposal, with &ldquo;Save for this estimate&rdquo;).</p>
+      {saved ? <p className="rounded-md bg-emerald-50 px-4 py-2 text-sm text-emerald-800">Saved. Proposals that use your defaults now appear this way.</p> : null}
+      <p className="text-sm text-slate-500">Proposals use these settings unless an estimate has its own (set beside the proposal with “Save for this estimate”).</p>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Group title="Page">
           <Field label="Heading" htmlFor="p-heading">
@@ -95,7 +95,7 @@ export default async function ProposalDefaultsPage({ searchParams }: { searchPar
         </Group>
 
         <Group title="Sales tax">
-          <p className="text-xs text-slate-500">The tax you pay (Tax column on the estimate) is in the total either way.</p>
+          <p className="text-xs text-slate-500">The tax you pay (Tax column on the estimate) is included in the total either way.</p>
           <Radio name="tax" value="BUILT_IN" label="Built into the prices" checked={!o.tax.on} />
           <Radio name="tax" value="LINE" label="Its own line (prices before tax)" checked={o.tax.on} />
           <Field label="Tax line name" htmlFor="p-tax-label">
@@ -104,7 +104,7 @@ export default async function ProposalDefaultsPage({ searchParams }: { searchPar
         </Group>
 
         <Group title="Pricing & signatures">
-          <Field label="Pricing good for (days)" htmlFor="p-valid" hint="Shows “Pricing good through (date)” at the top of the proposal. Leave it empty to leave it off.">
+          <Field label="Pricing good for (days)" htmlFor="p-valid" hint="Shows “Pricing good through (date)” at the top of the proposal. Leave blank to omit.">
             <input id="p-valid" name="validDays" type="number" min={0} max={365} className="input" defaultValue={o.validDays || ""} placeholder="—" />
           </Field>
           <Field label="Builder signs as" htmlFor="p-signer">
@@ -115,11 +115,11 @@ export default async function ProposalDefaultsPage({ searchParams }: { searchPar
 
         <Group title="Payment schedule">
           <Check name="paymentsShow" label="Show the payment schedule" checked={o.payments.show} />
-          <p className="text-xs text-slate-500">Each payment&apos;s name and % of the total — the proposal works out the dollar amounts. Leave a row blank to leave it off.</p>
+          <p className="text-xs text-slate-500">Each payment&apos;s name and % of the total. The proposal calculates the dollar amounts. Leave a row blank to omit it.</p>
           <div className="space-y-1.5">
             {payRows.map((r, i) => (
               <div key={i} className="flex items-center gap-2">
-                <input name="payLabel" className="input min-w-0 flex-1" defaultValue={r.label} placeholder="When it's due" aria-label={`Payment ${i + 1}`} />
+                <input name="payLabel" className="input min-w-0 flex-1" defaultValue={r.label} placeholder="Due date" aria-label={`Payment ${i + 1}`} />
                 <input name="payPct" className="input !w-20 text-right" inputMode="decimal" defaultValue={r.pct || ""} placeholder="%" aria-label={`Payment ${i + 1} percent`} />
                 <span className="text-sm text-slate-500">%</span>
               </div>
@@ -129,22 +129,20 @@ export default async function ProposalDefaultsPage({ searchParams }: { searchPar
 
         <Group title="Introduction & terms">
           <p className="text-xs text-slate-500">
-            Your standard wording. New estimates start with it (unless their estimate template has its own); change it on any proposal by clicking it. Proposals already made keep
-            their own.
+            Your standard wording. New estimates start with it unless their estimate template has its own. Click the text on any proposal to change it. Existing proposals keep their own wording.
           </p>
-          <Field label="Introduction" htmlFor="p-intro" hint="Opens the proposal, under the header: a thank-you and what it covers.">
+          <Field label="Introduction" htmlFor="p-intro" hint="Appears at the top of the proposal, below the header: a thank-you and a summary of the scope.">
             <textarea id="p-intro" name="proposalIntro" rows={4} className="input" defaultValue={company?.proposalIntro ?? ""} />
           </Field>
           <Check name="terms" label="Show the terms & conditions" checked={o.terms} />
-          <Field label="Terms & conditions" htmlFor="p-terms" hint="A short line on its own above a paragraph prints as its heading.">
+          <Field label="Terms & conditions" htmlFor="p-terms" hint="A short line by itself above a paragraph prints as a heading.">
             <textarea id="p-terms" name="proposalTerms" rows={8} className="input" defaultValue={company?.proposalTerms ?? ""} />
           </Field>
         </Group>
 
         <Group title="Material price escalation">
           <p className="text-xs text-slate-500">
-            When material prices rise more than this after a proposal, the estimate turns the price change red: past it, you may charge the increase if your contract allows it.
-            Each proposal&apos;s Material list is saved the day it&apos;s sent and the day it&apos;s signed (Files → Bid snapshots).
+            When material prices rise more than this after a proposal, the estimate shows the price change in red. Beyond this threshold, you may charge the increase if your contract allows it. Each proposal&apos;s Material list is saved on the day it is sent and the day it is signed (Files → Bid snapshots).
           </p>
           <Field label="Escalation trigger (%)" htmlFor="p-escalation">
             <input id="p-escalation" name="escalationPct" type="number" min={0} max={100} step="0.5" className="input !w-28" defaultValue={company?.escalationPct ?? 10} />
@@ -152,7 +150,7 @@ export default async function ProposalDefaultsPage({ searchParams }: { searchPar
           <p className="text-sm font-medium text-slate-700">Measure price increases from</p>
           <Radio name="escalationFrom" value="SENT" label="The day the proposal was sent" checked={company?.escalationFrom !== "SIGNED"} />
           <Radio name="escalationFrom" value="SIGNED" label="The day the contract was signed" checked={company?.escalationFrom === "SIGNED"} />
-          <p className="text-xs text-slate-500">Use what your contract says. Before it&apos;s signed, the estimate measures from the day it was sent either way.</p>
+          <p className="text-xs text-slate-500">Follow your contract terms. Before signing, the estimate measures from the date it was sent in either case.</p>
         </Group>
       </div>
       <SubmitButton>Save</SubmitButton>

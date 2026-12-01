@@ -38,7 +38,7 @@ export async function sendMail(mail: Mail) {
   if (mode() === "outbox") return toOutbox(mail);
   if (mode() === "resend") {
     const key = process.env.RESEND_API_KEY;
-    if (!key) throw new Error("Email isn't set up (RESEND_API_KEY)");
+    if (!key) throw new Error("Email is not set up (RESEND_API_KEY)");
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
@@ -53,7 +53,7 @@ export async function sendMail(mail: Mail) {
         ...(mail.bcc?.length ? { bcc: mail.bcc } : {}),
       }),
     });
-    if (!res.ok) throw new Error(`Couldn't send the email (${res.status})`);
+    if (!res.ok) throw new Error(`The email could not be sent (${res.status})`);
     return;
   }
   throw new Error(`Unknown MAIL setting "${mode()}"`);

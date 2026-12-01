@@ -398,7 +398,7 @@ export function WallOptionsFields({
             name="opt_basePieceFt"
             label="Baseboard stick (ft)"
             width="!w-11"
-            title="When the item is priced each: how long a stick is (a length in its name, like × 16', wins)"
+            title="For items priced each: the stick length (a length in the item name, such as × 16', takes priority)"
             value={o.basePieceFt}
             onChange={(v) => set("basePieceFt", Number(v) || 16)}
           />

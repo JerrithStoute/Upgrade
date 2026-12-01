@@ -37,7 +37,7 @@ export default async function SecuritySettingsPage() {
   return (
     <div className="max-w-5xl space-y-4">
       <p className="text-sm text-slate-600">
-        Your team — inviting people, positions and what each person sees — is in{" "}
+        Team settings (invitations, positions and permissions) are in{" "}
         <Link href="/team" className="font-medium text-blue-700 hover:underline">
           Directory → Team
         </Link>
@@ -52,8 +52,8 @@ export default async function SecuritySettingsPage() {
             </h2>
             <p className="text-xs text-slate-500">
               {company.requireTwoStep
-                ? "Required: everyone on the team signs in with a code from an authenticator app. Anyone without it sets it up at their next sign-in."
-                : "Optional: each person can turn it on under Your account. Require it to protect the whole company if a password leaks."}
+                ? "Required: everyone on the team signs in with a code from an authenticator app. Users who have not set it up are prompted at their next sign-in."
+                : "Optional: each user can turn it on under Your account. Require it to protect the company account if a password is compromised."}
             </p>
           </div>
           <form action={setRequireTwoStep}>
@@ -68,7 +68,7 @@ export default async function SecuritySettingsPage() {
       <section className={card}>
         <header className={head}>
           <h2 className="text-sm font-semibold text-slate-900">Client portal logins</h2>
-          <p className="text-xs text-slate-500">Made and managed from each client&apos;s page.</p>
+          <p className="text-xs text-slate-500">Created and managed from each client&apos;s page.</p>
         </header>
         {clients.length === 0 ? (
           <div className="p-4">
@@ -118,7 +118,7 @@ export default async function SecuritySettingsPage() {
       <section className={card}>
         <header className={head}>
           <h2 className="text-sm font-semibold text-slate-900">Security log</h2>
-          <p className="text-xs text-slate-500">Sign-ins, wrong passwords and codes, and changes to logins — the latest 100.</p>
+          <p className="text-xs text-slate-500">Sign-ins, failed password and code attempts, and login changes (latest 100).</p>
         </header>
         {securityLog.length === 0 ? (
           <p className="px-4 py-3 text-sm text-slate-500">Nothing yet.</p>

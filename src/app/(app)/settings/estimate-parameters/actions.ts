@@ -27,9 +27,9 @@ export async function saveEstimateParameters(raw: unknown): Promise<{ ok: true }
   const rows = parsed.data;
   const names = new Set<string>();
   for (const r of rows) {
-    if (/[[\]]/.test(r.name)) return { ok: false, error: `"${r.name}": names can't use [ or ] — formulas use them around names.` };
+    if (/[[\]]/.test(r.name)) return { ok: false, error: `"${r.name}": names cannot contain [ or ], because formulas use them around names.` };
     const k = r.name.toLowerCase().replace(/\s+/g, " ");
-    if (names.has(k)) return { ok: false, error: `"${r.name}" is in the list twice — give each parameter its own name.` };
+    if (names.has(k)) return { ok: false, error: `"${r.name}" appears twice in the list. Give each parameter a unique name.` };
     names.add(k);
   }
 

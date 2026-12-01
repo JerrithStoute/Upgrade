@@ -39,12 +39,12 @@ const QUOTE_TYPES = [
 export async function submitBidPrices(_prev: PricesState, fd: FormData): Promise<PricesState> {
   // (A link is hard to guess, but a page anyone can reach gets a limit per address anyway.)
   const ipKey = `bid-prices:${await clientIp()}`;
-  if (await retryAfter(ipKey, 30) > 0) return { error: "Too many tries from here — wait a few minutes and send it again." };
+  if (await retryAfter(ipKey, 30) > 0) return { error: "Too many attempts. Please wait a few minutes and try again." };
   await recordFailure(ipKey, 10 * 60 * 1000);
 
   const found = await bidForLink(String(fd.get("t") ?? ""));
-  if (!found) return { error: "This link has expired or doesn't work any more — reply to the email instead." };
-  if (found.closed) return { error: "This bid has already been decided — thank you. Reply to the email with any questions." };
+  if (!found) return { error: "This link has expired or is no longer valid. Please reply to the email instead." };
+  if (found.closed) return { error: "This bid has already been decided. Thank you. Please reply to the email with any questions." };
   const message =
     String(fd.get("message") ?? "")
       .trim()
@@ -60,12 +60,12 @@ export async function submitBidPrices(_prev: PricesState, fd: FormData): Promise
   const upload = fd.get("quote");
   const file = upload instanceof File && upload.size > 0 ? upload : null;
   if (file) {
-    if (file.size > QUOTE_MAX) return { error: `“${file.name}” is over 15 MB — send a smaller one, or reply to the email with it.` };
+    if (file.size > QUOTE_MAX) return { error: `“${file.name}” is larger than 15 MB. Send a smaller file, or reply to the email with it attached.` };
     const checked = checkUpload(Buffer.from(await file.arrayBuffer()), file.name, "document");
     if ("error" in checked || !QUOTE_TYPES.includes(checked.type))
-      return { error: `“${file.name}” can't be attached — it needs to be a PDF, a photo or an Excel file.` };
+      return { error: `“${file.name}” can't be attached. Attach a PDF, photo or Excel file.` };
   }
-  if (!anyPrice && !file) return { error: "Type at least one price (or attach your quote), then send." };
+  if (!anyPrice && !file) return { error: "Enter at least one price (or attach your quote), then send." };
 
   const result = await runAsCompany(found.companyId, async () => {
     let priced = 0;
@@ -144,5 +144,5 @@ export async function submitBidPrices(_prev: PricesState, fd: FormData): Promise
       ? `your bid of ${result.total.toLocaleString("en-US", { style: "currency", currency: "USD" })}`
       : `${result.priced} of ${result.items} items priced`;
   const what = anyPrice ? `${priceWords}${file ? ", your quote attached" : ""}` : "your quote attached";
-  return { ok: `Sent — ${what}. Thank you! You can change it and send again until they decide.` };
+  return { ok: `Sent: ${what}. Thank you. You can make changes and send again until a decision is made.` };
 }

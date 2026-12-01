@@ -14,7 +14,7 @@ const PATH = "/settings/notifications";
 
 async function save(rules: Rules) {
   const company = await db.company.findFirst({ select: { id: true } });
-  if (!company) throw new Error("Set up your company first");
+  if (!company) throw new Error("Set up your company first.");
   // Every one written: once anything is chosen, nothing falls back to how it was before.
   await db.company.update({ where: { id: company.id }, data: { notifyRules: JSON.stringify(rules) } });
   revalidatePath(PATH);
@@ -24,10 +24,10 @@ async function save(rules: Rules) {
 export const saveNotifyRule = friendly(async function saveNotifyRule(fd: FormData) {
   const admin = await requireAdmin();
   const def = NOTIFY_DEFS.find((d) => d.key === str(fd, "key"));
-  if (!def) throw new Error("That email isn't one the program sends");
+  if (!def) throw new Error("This email type is not supported.");
   const on = str(fd, "on") === "on";
   const to = readWho(JSON.stringify(fd.getAll("to").map(String))).filter((w) => !w.startsWith("role:") || def.roles.some((r) => `role:${r.key}` === w));
-  if (on && def.audience === "team" && !to.length) throw new Error(`Pick who gets "${def.label}" — or turn it off`);
+  if (on && def.audience === "team" && !to.length) throw new Error(`Select recipients for "${def.label}", or turn it off.`);
   const c = await db.company.findFirst({ select: { notifyRules: true } });
   await save(withRule(readRules(c?.notifyRules).rules, def.key, { on, to }));
   await logActivity({ userId: admin.id, type: "company.notify", description: `"${def.label}" email ${on ? "on" : "off"}` });

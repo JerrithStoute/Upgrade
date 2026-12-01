@@ -85,7 +85,7 @@ export async function makeEscalationChangeOrder(projectId: string, estimateId: s
 
 const fields = z
   .object({
-    title: z.string().trim().min(1, "Give it a title").max(200),
+    title: z.string().trim().min(1, "Enter a title.").max(200),
     description: z.string().max(10000),
     reason: z.string().max(100),
     introText: z.string().max(20000),
@@ -325,7 +325,7 @@ export async function removeChangeOrderLine(projectId: string, coId: string, ite
     const item = co.items.find((i) => i.id === itemId);
     if (!item) return { ok: false, error: "Line not found" };
     await db.changeOrderItem.delete({ where: { id: item.id } });
-    if (item.selectionId) await noteChange(item.selectionId, user, `Taken off change order #${co.number}`);
+    if (item.selectionId) await noteChange(item.selectionId, user, `Removed from change order #${co.number}`);
   } catch (e) {
     return err(e);
   }

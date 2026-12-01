@@ -206,7 +206,7 @@ export function PrintSheets({
                 <option value="none">None</option>
               </select>
             </label>
-            <label className="flex items-center gap-1.5 text-sm text-slate-700" title="The plan prints light under the takeoff — its dark fills don't come out solid black">
+            <label className="flex items-center gap-1.5 text-sm text-slate-700" title="The plan prints light under the takeoff so its dark fills don't print solid black">
               <input type="checkbox" checked={fadePlan} onChange={(e) => setFadePlan(e.target.checked)} className="h-4 w-4 rounded border-slate-300" />
               Fade the plan
             </label>
@@ -236,7 +236,7 @@ export function PrintSheets({
             </label>
             {toScale ? (
               <>
-                <Button type="button" onClick={() => printOnly("sheets")} disabled={!shown.length || !ready} title="Just the plan sheets, full size — for the plotter, at 100%">
+                <Button type="button" onClick={() => printOnly("sheets")} disabled={!shown.length || !ready} title="Plan sheets only, full size, for the plotter at 100%">
                   <Printer className="h-4 w-4" /> {ready ? "Print plan sheets (to scale)" : `Preparing ${rendered.size}/${shown.length}…`}
                 </Button>
                 {withLegend || withMaterials ? (
@@ -301,7 +301,7 @@ export function PrintSheets({
               type="button"
               disabled={pending}
               className="rounded-full px-2.5 py-1 text-xs font-medium text-blue-700 ring-1 ring-inset ring-blue-200 hover:bg-blue-50"
-              title="Print only the joist and rafter takeoffs — everything else left off"
+              title="Print only the joist and rafter takeoffs; all others are excluded"
               onClick={() => {
                 const q = new URLSearchParams(params.toString());
                 q.set("pages", [...chosen].join(","));
@@ -326,17 +326,16 @@ export function PrintSheets({
             >
               All
             </button>
-            <span className="text-xs text-slate-500">— the ones hidden on the plan start off; the Material list follows.</span>
+            <span className="text-xs text-slate-500">; takeoffs hidden on the plan start unselected, and the Material list matches.</span>
           </div>
         ) : null}
         <p className="text-xs text-slate-500">
           {toScale ? (
             <>
-              <b>To scale:</b> each sheet prints at its full paper size (e.g. 24×36) with only the plan on it — print at <b>100% / Actual size</b>, not &ldquo;Fit&rdquo;, on a
-              large-format printer or plotter, so 1/4&quot; = 1&apos; measures true. The takeoffs used and the Material list print on their own letter pages after.
+              <b>To scale:</b> each sheet prints at its full paper size (e.g. 24×36) with only the plan on it. Print at <b>100% / Actual size</b>, not “Fit”, on a large-format printer or plotter so that 1/4&quot; = 1&apos; measures accurately. The takeoffs used and the Material list print afterward on separate letter pages.
             </>
           ) : (
-            <>Prints landscape, one sheet per page. In the print dialog choose &ldquo;Save as PDF&rdquo; to send it to a supplier or sub.</>
+            <>Prints landscape, one sheet per page. To send it to a supplier or sub, select “Save as PDF” in the print dialog.</>
           )}
         </p>
       </div>

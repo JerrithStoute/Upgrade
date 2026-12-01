@@ -112,8 +112,8 @@ export async function emailWarrantyReported(id: string, clientName: string) {
   return emailWarrantyToTeam(id, {
     subject: `${w.urgent ? "URGENT warranty request" : "warranty request"} from ${clientName}`,
     lines: [
-      `${clientName} reported something to fix at ${w.project.name}${w.location ? ` (${w.location})` : ""}.`,
-      ...(w.urgent ? ["They marked it urgent."] : []),
+      `${clientName} reported an issue at ${w.project.name}${w.location ? ` (${w.location})` : ""}.`,
+      ...(w.urgent ? ["The request is marked urgent."] : []),
       ...(w.description ? [w.description.length > 600 ? `${w.description.slice(0, 600)}…` : w.description] : []),
     ],
   });
@@ -124,9 +124,9 @@ export async function emailWarrantyAssignee(id: string, sender: Person) {
   const w = await load(id);
   if (!w?.assignee || w.assignee.id === sender.id) return [];
   return sendCompanyMail(await teamRecipients("warrantyAssigned", { assignee: [w.assignee.id] }), {
-    subject: `Warranty ${warrantyNo(w.number)} for ${w.project.name} is yours`,
+    subject: `Warranty ${warrantyNo(w.number)} for ${w.project.name} has been assigned to you`,
     heading: `${warrantyNo(w.number)}: ${w.title}`,
-    lines: [`${sender.name} put you on this warranty request at ${w.project.name}${w.location ? ` (${w.location})` : ""}.`, ...(w.description ? [w.description.slice(0, 600)] : [])],
+    lines: [`${sender.name} assigned you to this warranty request at ${w.project.name}${w.location ? ` (${w.location})` : ""}.`, ...(w.description ? [w.description.slice(0, 600)] : [])],
     button: { label: "Open the request", url: appUrl(`/projects/${w.projectId}/warranty/${w.id}`) },
     replyTo: sender.email,
     sendAs: sender.id,
@@ -147,14 +147,14 @@ export async function emailWarrantyToVendor(id: string, sender: Person) {
     subject: `Warranty work at ${w.project.name}: ${w.title}`,
     heading: `${warrantyNo(w.number)}: ${w.title}`,
     lines: [
-      `${sender.name} is sending you to fix this at ${w.project.name}${place(w.project) ? `, ${place(w.project)}` : ""}${w.location ? ` (${w.location})` : ""}.`,
+      `${sender.name} has assigned you to repair this at ${w.project.name}${place(w.project) ? `, ${place(w.project)}` : ""}${w.location ? ` (${w.location})` : ""}.`,
       ...(w.urgent ? ["It's urgent."] : []),
       ...(w.description ? [w.description.slice(0, 600)] : []),
       ...(client ? [`Homeowner: ${client.firstName} ${client.lastName}${client.phone ? ` · ${client.phone}` : ""}`] : []),
       ...(w.scheduledFor ? [`Scheduled for ${fmtDate(w.scheduledFor, "EEE, MMM d")}.`] : []),
     ],
     button: portal ? { label: "Open it", url: appUrl("/vendor/warranty") } : undefined,
-    after: [portal ? "Sign in to see the photos, set the day you'll be there, and mark it done." : `Reply to this email with the day you can be there — it goes to ${sender.name}.`],
+    after: [portal ? "Sign in to view the photos, set the date you will be on site, and mark it complete." : `Reply to this email with the date you can be on site. Your reply goes to ${sender.name}.`],
     replyTo: sender.email,
     sendAs: sender.id,
     push: "WARRANTY",
@@ -170,15 +170,15 @@ export async function emailWarrantyToClient(id: string, sender: Person | null, w
   if (!w?.project.clientId) return [];
   const lines =
     what === "SCHEDULED"
-      ? [`Someone will be there to fix it on ${fmtDate(w.scheduledFor, "EEEE, MMMM d")}.`]
+      ? [`A repair visit is scheduled for ${fmtDate(w.scheduledFor, "EEEE, MMMM d")}.`]
       : what === "DONE"
-        ? ["It's been taken care of.", ...(w.closeNote ? [w.closeNote] : [])]
+        ? ["The issue has been resolved.", ...(w.closeNote ? [w.closeNote] : [])]
         : what === "NOT_COVERED"
-          ? ["This one isn't covered by your warranty.", ...(w.closeNote ? [w.closeNote] : [])]
+          ? ["This request is not covered by your warranty.", ...(w.closeNote ? [w.closeNote] : [])]
           : [`${sender?.name ?? "Your builder"} wrote:`, (note ?? "").slice(0, 600)];
   const subject = {
     SCHEDULED: `Warranty: ${w.title} is scheduled`,
-    DONE: `Warranty: ${w.title} is done`,
+    DONE: `Warranty: ${w.title} is complete`,
     NOT_COVERED: `Warranty: about ${w.title}`,
     NOTE: `Warranty: a note about ${w.title}`,
   }[what];

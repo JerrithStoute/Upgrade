@@ -35,7 +35,7 @@ function brandOf(c: Row, slug: string): CustomerBrand {
 /** The company's sign-in address — made from its name the first time it's needed. */
 export async function ensureSignInSlug(companyId: string): Promise<string> {
   const c = await systemDb.company.findUnique({ where: { id: companyId }, select: { name: true, signInSlug: true } });
-  if (!c) throw new Error("No such company");
+  if (!c) throw new Error("Company not found");
   if (c.signInSlug) return c.signInSlug;
   const base = slugFromName(c.name);
   const taken = new Set((await systemDb.company.findMany({ where: { signInSlug: { startsWith: base } }, select: { signInSlug: true } })).map((r) => r.signInSlug));

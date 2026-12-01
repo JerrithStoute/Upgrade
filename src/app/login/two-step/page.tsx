@@ -23,7 +23,7 @@ export default async function TwoStepPage() {
     <AuthCard
       brand={brand}
       title="One more step"
-      intro={`Open your authenticator app and type the 6-digit code for ${brand?.name ?? "The Builder Station"}.`}
+      intro={`Open your authenticator app and enter the 6-digit code for ${brand?.name ?? "The Builder Station"}.`}
       footer={
         <Link href="/logout" className="font-medium text-blue-700 hover:underline">
           Cancel

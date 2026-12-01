@@ -76,7 +76,7 @@ export function ChangeOrderDocument({ d }: { d: ChangeOrderDoc }) {
           {prices ? <span className={cn(head, "text-right")}>{hasSelections ? "Difference" : "Amount"}</span> : null}
           {d.lines.map((l) => (
             <Row key={l.id}>
-              <span className={cell}>{l.kind === "CHARGE" ? <span className="text-slate-600">Extra charge — {l.description}</span> : l.description}</span>
+              <span className={cell}>{l.kind === "CHARGE" ? <span className="text-slate-600">Extra charge: {l.description}</span> : l.description}</span>
               {hasSelections ? <span className={cn(cell, "text-slate-700")}>{l.kind === "SELECTION" ? l.choiceName : ""}</span> : null}
               {allow ? <span className={cn(cell, "hidden text-right tabular-nums sm:block")}>{l.kind === "CHARGE" ? "" : money(l.clientPrice)}</span> : null}
               {allow ? <span className={cn(cell, "hidden text-right tabular-nums text-slate-600 sm:block")}>{l.allowance !== null ? money(l.allowance) : ""}</span> : null}
@@ -127,7 +127,7 @@ export function ChangeOrderDocument({ d }: { d: ChangeOrderDoc }) {
               </div>
             ) : null}
           </div>
-          {doc.effect ? <p className="mt-1.5 text-xs text-slate-500">Counts the other change orders approved so far.</p> : null}
+          {doc.effect ? <p className="mt-1.5 text-xs text-slate-500">Includes other change orders approved to date.</p> : null}
         </section>
       ) : null}
 

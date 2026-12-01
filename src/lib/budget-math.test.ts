@@ -23,10 +23,10 @@ describe("projectedCost", () => {
 
 describe("projectedWhy", () => {
   it("says a Done line never needs unchecking", () => {
-    assert.match(projectedWhy({ budget: 1, committed: null, spent: 5, done: true }, money), /Nothing to uncheck/);
+    assert.match(projectedWhy({ budget: 1, committed: null, spent: 5, done: true }, money), /marked Done, so projected equals the amount spent/);
   });
   it("names the bid when it's used", () => {
-    assert.match(projectedWhy({ budget: 10, committed: 8, spent: 2, done: false }, money), /committed \$8/);
+    assert.match(projectedWhy({ budget: 10, committed: 8, spent: 2, done: false }, money), /Committed: \$8/);
   });
 });
 

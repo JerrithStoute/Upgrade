@@ -16,14 +16,14 @@ export async function ClientEmailNote({ clientId, button, className }: { clientI
         </>
       ) : clientId ? (
         <>
-          <span className="font-medium text-amber-700">No email address for {to.name || "this client"}</span> — {button.toLowerCase()} won&apos;t email it.{" "}
+          <span className="font-medium text-amber-700">No email address for {to.name || "this client"}</span> — {button.toLowerCase()} will not be emailed.{" "}
           <Link href={`/clients/${clientId}`} className="font-medium text-blue-700 hover:underline">
             Add their email
           </Link>
         </>
       ) : (
         <>
-          <span className="font-medium text-amber-700">This job has no client</span> — {button.toLowerCase()} won&apos;t email it.
+          <span className="font-medium text-amber-700">This job has no client</span> — {button.toLowerCase()} will not be emailed.
         </>
       )}
     </span>

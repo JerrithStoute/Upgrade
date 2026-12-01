@@ -22,7 +22,7 @@ export default async function OfferPage({ params }: { params: Promise<{ id: stri
         {!p.spec?.listPrice || !p.carrying.length ? (
           <p className="text-sm text-amber-700">
             {!p.spec?.listPrice ? "No list price yet. " : ""}
-            {!p.carrying.length ? "No carrying costs yet, so holding the house counts as $0. " : ""}
+            {!p.carrying.length ? "No carrying costs yet, so holding costs are $0." : ""}
             <Link href={`/projects/${project.id}/spec`} className="font-medium underline">
               Set them up
             </Link>

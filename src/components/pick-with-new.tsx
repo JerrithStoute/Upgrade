@@ -62,7 +62,7 @@ export function PickWithNew({
     start(async () => {
       setError(null);
       const missing = fields.find((f) => f.required && !(values[f.name] ?? "").trim());
-      if (missing) return setError(`${missing.label}, please`);
+      if (missing) return setError(`Enter ${missing.label}.`);
       try {
         const r = await create(values);
         if (!r.ok) return setError(r.error);
@@ -72,7 +72,7 @@ export function PickWithNew({
         setValues({});
         router.refresh(); // other lists on the page see it too
       } catch (e) {
-        setError(actionMessage(e, "It wasn't saved — try again"));
+        setError(actionMessage(e, "Changes could not be saved. Please try again."));
       }
     });
 

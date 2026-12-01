@@ -81,13 +81,13 @@ export function LogForm({
       <div className="space-y-4 px-4 py-3">
         <div>
           <Label htmlFor="log-work">Work done</Label>
-          <textarea id="log-work" name="workCompleted" className="input" rows={4} defaultValue={values.workCompleted ?? ""} placeholder="What got done today?" />
+          <textarea id="log-work" name="workCompleted" className="input" rows={4} defaultValue={values.workCompleted ?? ""} placeholder="Work completed today" />
         </div>
         <div>
           <Label htmlFor="log-photos">Photos</Label>
           {/* On a phone: Take photo opens the camera; Add photos offers the camera or the photo library. */}
           <PhotoPicker id="log-photos" name="photos" photosOnly />
-          <p className="mt-1 text-[11px] text-slate-400">Tap a photo to mark it up. They&apos;re saved to the job&apos;s Photos folder too.</p>
+          <p className="mt-1 text-[11px] text-slate-400">Tap a photo to mark it up. Photos are also saved to the job&apos;s Photos folder.</p>
         </div>
         <div>
           <Label htmlFor="log-issues">Issues / delays</Label>

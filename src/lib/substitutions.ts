@@ -102,21 +102,21 @@ export async function addSubstitution(
   input: { fromItemId: string; with: SubstituteWith; unitCost: number | null; source?: string | null; listPrice?: boolean; vendor?: string | null },
 ) {
   const from = await db.materialItem.findUnique({ where: { id: input.fromItemId } });
-  if (!from) throw new Error("That item isn't on the Item List anymore");
+  if (!from) throw new Error("This item is no longer on the Item List.");
   const old = await db.jobSubstitution.findUnique({ where: { projectId_fromItemId: { projectId, fromItemId: from.id } } });
   if (old) await swapBack(projectId, old.id, false);
 
   let data: { toItemId: string | null; toName: string; size: string | null; fromLen: number | null; toLen: number | null };
   const lumber = lumberOf(from.name);
   const pickedItem = input.with.kind === "item" ? await db.materialItem.findUnique({ where: { id: input.with.itemId } }) : null;
-  if (input.with.kind === "item" && !pickedItem) throw new Error("Pick an item");
+  if (input.with.kind === "item" && !pickedItem) throw new Error("Select an item.");
   // The same lumber at another length — picked as a length, or as that length's Item List item.
   const toLumber = pickedItem ? lumberOf(pickedItem.name) : null;
   const length =
     input.with.kind === "length" ? input.with.length : lumber && toLumber && itemNameKey(toLumber.size) === itemNameKey(lumber.size) ? toLumber.length : null;
   if (length != null) {
-    if (!lumber) throw new Error("Only lumber sold by the length can change length");
-    if (!(length > 0) || length === lumber.length) throw new Error("Pick another length");
+    if (!lumber) throw new Error("Only lumber sold by length can change length.");
+    if (!(length > 0) || length === lumber.length) throw new Error("Select a different length.");
     const toName = lumberItemName(lumber.size, lumber.size, length);
     const toItem = await db.materialItem.findFirst({ where: { nameKey: itemNameKey(toName) }, select: { id: true } });
     data = { toItemId: toItem?.id ?? null, toName, size: lumber.size, fromLen: lumber.length, toLen: length };
@@ -124,7 +124,7 @@ export async function addSubstitution(
     let to = pickedItem;
     if (input.with.kind === "new") {
       const name = input.with.name.trim();
-      if (!name) throw new Error("Name what you'll order instead");
+      if (!name) throw new Error("Enter what will be ordered instead.");
       to =
         (await db.materialItem.findFirst({ where: { nameKey: itemNameKey(name) } })) ??
         (await db.materialItem.create({
@@ -142,8 +142,8 @@ export async function addSubstitution(
           },
         }));
     }
-    if (!to) throw new Error("Pick an item");
-    if (to.id === from.id) throw new Error("That's the same item");
+    if (!to) throw new Error("Select an item.");
+    if (to.id === from.id) throw new Error("This is the same item.");
     data = { toItemId: to.id, toName: to.name, size: null, fromLen: null, toLen: null };
     // A bid taken for every job: the new item's Item List price and vendor are the bid's.
     if (input.listPrice && input.unitCost != null)
@@ -163,7 +163,7 @@ export async function addSubstitution(
 /** Undoes a substitution: the lines it changed go back to what they were. */
 export async function swapBack(projectId: string, id: string, resync = true) {
   const s = await db.jobSubstitution.findFirst({ where: { id, projectId } });
-  if (!s) throw new Error("That substitution is already gone");
+  if (!s) throw new Error("This substitution was already removed.");
   const restore = parseRestore(s.restore);
   const from = await db.materialItem.findUnique({ where: { id: s.fromItemId }, select: { id: true } });
   for (const r of restore) {

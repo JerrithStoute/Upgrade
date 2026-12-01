@@ -36,31 +36,31 @@ import {
  */
 export async function conditionFields(fd: FormData) {
   const name = str(fd, "name");
-  if (!name) throw new Error("Takeoff name is required");
+  if (!name) throw new Error("Takeoff name is required.");
   const typeRaw = str(fd, "type");
   const type: ConditionType = (CONDITION_TYPES as readonly string[]).includes(typeRaw) ? (typeRaw as ConditionType) : "AREA";
   const metricRaw = str(fd, "metric");
   const color = str(fd, "color");
   const costCodeId = strOrNull(fd, "costCodeId");
-  if (costCodeId && !(await db.costCode.findUnique({ where: { id: costCodeId }, select: { id: true } }))) throw new Error("Cost code not found");
+  if (costCodeId && !(await db.costCode.findUnique({ where: { id: costCodeId }, select: { id: true } }))) throw new Error("Cost code not found.");
   const stockLengths = strOrNull(fd, "stockLengths");
-  if (stockLengths && !parseStockLengths(stockLengths)) throw new Error("Stock lengths should be feet, e.g. 8, 10, 12 or 8-24");
+  if (stockLengths && !parseStockLengths(stockLengths)) throw new Error("Enter stock lengths in feet, e.g. 8, 10, 12 or 8-24.");
   const pack = packMode(str(fd, "packMode"));
   const packLengthFt = numField(fd, "packLength", 0);
-  if (type === "FRAMING" && pack === "LENGTH" && !(packLengthFt > 0 && packLengthFt <= 100)) throw new Error("Enter the board length to pack into, in feet (e.g. 16)");
+  if (type === "FRAMING" && pack === "LENGTH" && !(packLengthFt > 0 && packLengthFt <= 100)) throw new Error("Enter the board length to optimize for, in feet (e.g. 16).");
   // Member size: joist/rafter/hip lumber, wall studs, or opening headers.
   const usesSize = isMemberType(type) || type === "WALL" || type === "OPENING";
   const memberSizeId = usesSize ? strOrNull(fd, "memberSizeId") : null;
-  if (type === "WALL" && !memberSizeId) throw new Error("Pick a stud size");
+  if (type === "WALL" && !memberSizeId) throw new Error("Select a stud size.");
   for (const k of ["opt_topPlateStock", "opt_bottomPlateStock"]) {
     const v = str(fd, k);
-    if (v && !parseStockLengths(v)) throw new Error("Plate stock lengths should be feet, e.g. 16 or 12, 16");
+    if (v && !parseStockLengths(v)) throw new Error("Enter plate stock lengths in feet, e.g. 16 or 12, 16.");
   }
   const size = memberSizeId ? await db.memberSize.findUnique({ where: { id: memberSizeId }, select: { id: true, name: true } }) : null;
-  if (memberSizeId && !size) throw new Error("Member size not found");
+  if (memberSizeId && !size) throw new Error("Member size not found.");
   // Joists/rafters: sized by a span table instead (each shape gets the size its span calls for).
   const spanTableId = type === "FRAMING" ? strOrNull(fd, "spanTableId") : null;
-  if (spanTableId && !(await db.spanTable.findUnique({ where: { id: spanTableId }, select: { id: true } }))) throw new Error("Span table not found");
+  if (spanTableId && !(await db.spanTable.findUnique({ where: { id: spanTableId }, select: { id: true } }))) throw new Error("Span table not found.");
   const options =
     type === "WALL"
       ? wallOptions(fd)
@@ -224,12 +224,12 @@ async function rememberCasing(item: string, stickFt: number, use: TrimUse | null
 
 export async function assemblyFields(fd: FormData, conditionType: string) {
   const description = str(fd, "description");
-  if (!description) throw new Error("Description is required");
+  if (!description) throw new Error("Description is required.");
   const metric = str(fd, "metric");
-  if (!isMetricFor(conditionType, metric)) throw new Error("Pick a quantity this takeoff measures");
+  if (!isMetricFor(conditionType, metric)) throw new Error("Select a quantity for this takeoff to measure.");
   const unit = str(fd, "unit");
   const costCodeId = strOrNull(fd, "costCodeId");
-  if (costCodeId && !(await db.costCode.findUnique({ where: { id: costCodeId }, select: { id: true } }))) throw new Error("Cost code not found");
+  if (costCodeId && !(await db.costCode.findUnique({ where: { id: costCodeId }, select: { id: true } }))) throw new Error("Cost code not found.");
   return {
     description,
     costCodeId,

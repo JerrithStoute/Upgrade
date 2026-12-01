@@ -60,15 +60,15 @@ export async function stationLogin(_prev: StationFormState, fd: FormData): Promi
 /** The 6-digit code (or a backup code): signed in. */
 export async function finishStationCode(_prev: StationFormState, fd: FormData): Promise<StationFormState> {
   const step = await readStationStep();
-  if (!step || step.step !== "code") return { error: "That took too long — sign in again" };
+  if (!step || step.step !== "code") return { error: "The session timed out. Please sign in again." };
   const key = `station-two-step:${step.userId}`;
-  if (await retryAfter(key, 5) > 0) return { error: "Too many wrong codes — wait 15 minutes, or sign in again later" };
+  if (await retryAfter(key, 5) > 0) return { error: "Too many incorrect codes. Wait 15 minutes, or sign in again later." };
   const result = await checkStationCode(step.userId, String(fd.get("code") ?? ""));
   const user = await systemDb.stationUser.findUniqueOrThrow({ where: { id: step.userId }, select: { id: true, name: true } });
   if (result === "wrong") {
     await recordFailure(key, WINDOW_MS);
     await stationLog(user.id, "sign-in.failed", `${user.name}: wrong two-step code`);
-    return { error: "That code isn't right — check the app and try again" };
+    return { error: "The code is incorrect. Check your authenticator app and try again." };
   }
   await clearFailures(key);
   await clearStationStep();
@@ -80,9 +80,9 @@ export async function finishStationCode(_prev: StationFormState, fd: FormData): 
 /** From a setup link: their password. Then on to setting up the authenticator app. */
 export async function setStationPassword(_prev: StationFormState, fd: FormData): Promise<StationFormState> {
   const user = await readSetupLink(String(fd.get("t") ?? ""));
-  if (!user) return { error: "This link has been used or is too old — ask for a new one" };
+  if (!user) return { error: "This link has already been used or has expired. Request a new one." };
   const password = String(fd.get("password") ?? "");
-  if (password !== String(fd.get("confirm") ?? "")) return { error: "The two passwords don't match" };
+  if (password !== String(fd.get("confirm") ?? "")) return { error: "The passwords do not match." };
   const problem = passwordProblem(password, user.email);
   if (problem) return { error: problem };
   // (A new password spends the link, and any sign-in from before.)
@@ -98,10 +98,10 @@ export async function setStationPassword(_prev: StationFormState, fd: FormData):
 /** The first code from the app: two-step is on. Hands back the backup codes (shown once). */
 export async function confirmStationTwoStep(_prev: StationFormState, fd: FormData): Promise<StationFormState> {
   const step = await readStationStep();
-  if (!step || step.step !== "setup") return { error: "That took too long — sign in again" };
+  if (!step || step.step !== "setup") return { error: "The session timed out. Please sign in again." };
   const user = await systemDb.stationUser.findUnique({ where: { id: step.userId }, select: { id: true, name: true, totpSecret: true } });
-  if (!user?.totpSecret) return { error: "Start the setup again" };
-  if (!verifyTotp(unseal(user.totpSecret), String(fd.get("code") ?? ""))) return { error: "That code isn't right — make sure you scanned this page's code, then try the newest one" };
+  if (!user?.totpSecret) return { error: "Start the setup again." };
+  if (!verifyTotp(unseal(user.totpSecret), String(fd.get("code") ?? ""))) return { error: "The code is incorrect. Make sure you scanned the code on this page, then enter the newest code." };
   const { codes, hashes } = newBackupCodes();
   await systemDb.stationUser.update({ where: { id: user.id }, data: { totpEnabledAt: new Date(), backupCodes: JSON.stringify(hashes) } });
   await stationLog(user.id, "two-step", `${user.name} turned on two-step sign-in`);

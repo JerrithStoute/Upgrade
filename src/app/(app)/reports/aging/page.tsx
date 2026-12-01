@@ -33,16 +33,16 @@ export default async function AgingReport() {
 
       <section className={reportCard}>
         <header className={reportHead}>
-          <ListFind listId="aging-list" placeholder="Find a client, job or invoice #…" />
+          <ListFind listId="aging-list" placeholder="Search by client, job or invoice #…" />
           <PrintButton label="Print / PDF" small />
         </header>
         <div className={reportNote}>
           <Explain>
-            Every invoice sent and not fully paid, as of {fmtDate(today)}, by how many days past its due date (an invoice with no due date is due the day it&apos;s issued).
+            All invoices sent and not fully paid, as of {fmtDate(today)}, grouped by days past due (an invoice with no due date is due on its issue date).
           </Explain>
         </div>
         {rows.length === 0 ? (
-          <p className="px-4 py-6 text-center text-sm text-slate-500">Nobody owes you anything. Sent invoices that aren&apos;t paid show here.</p>
+          <p className="px-4 py-6 text-center text-sm text-slate-500">No outstanding balances. Unpaid sent invoices appear here.</p>
         ) : (
           <div id="aging-list">
             <div className="overflow-x-auto print:overflow-visible" data-find-group>

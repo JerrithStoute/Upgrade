@@ -89,13 +89,13 @@ export function CostCodePanel({
         <div className="h-9 rounded-md bg-slate-50 px-2 py-1 text-[11px] leading-tight text-slate-600">
           {target ? (
             <>
-              Click adds an item to <span className="font-semibold text-blue-800">{target.name || "Untitled item"}</span>
+              Click to add an item to <span className="font-semibold text-blue-800">{target.name || "Untitled item"}</span>
               <button type="button" className="ml-1 font-medium text-blue-700 hover:underline" onClick={onClearTarget}>
                 Use their own categories instead
               </button>
             </>
           ) : (
-            <>Click adds the code to its category (made if needed). Click a category on the sheet to add to that one instead, or drag a code where you want it.</>
+            <>Click a code to add it to its category (created if needed). To add it to a different category, click that category on the sheet first, or drag the code where you want it.</>
           )}
         </div>
       </div>

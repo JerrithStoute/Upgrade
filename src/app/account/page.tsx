@@ -55,8 +55,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
               <UserPlus className="h-4 w-4 text-slate-400" /> The Builder Station
             </h2>
             <p className="mb-3 text-sm text-slate-500">
-              You run it. Running The Builder Station has its own sign-in, apart from {company?.name ?? "your company"}: set a password and a phone code for it, then sign in at
-              /station/login. Your employees there get their own Station sign-in — never through {company?.name ?? "your company"}.
+              You are the owner. The Builder Station admin area has its own sign-in, separate from {company?.name ?? "your company"}: set a password and a phone code for it, then sign in at /station/login. Your Station staff receive their own Station sign-in, never through {company?.name ?? "your company"}.
             </p>
             <form action={startStationOwner}>
               <button type="submit" className="rounded-md bg-blue-700 px-3 py-2 text-sm font-medium text-white hover:bg-blue-800">
@@ -70,7 +69,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           <h2 className="mb-1 flex items-center gap-2 font-semibold text-slate-900">
             <Smartphone className="h-4 w-4 text-slate-400" /> Phone app
           </h2>
-          <p className="mb-4 text-sm text-slate-500">{app.name} on your home screen, like any app — and a notification when something&apos;s waiting for you.</p>
+          <p className="mb-4 text-sm text-slate-500">{app.name} on your home screen like any other app, with a notification when something needs your attention.</p>
           <PhoneAppCard name={app.name} publicKey={pushPublicKey()} kinds={kindsFor(me.role).map((k) => ({ key: k, label: PUSH_KINDS[k].label, on: !off.includes(k) }))} />
         </section>
 
@@ -78,7 +77,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           <h2 className="mb-1 flex items-center gap-2 font-semibold text-slate-900">
             <KeyRound className="h-4 w-4 text-slate-400" /> Password
           </h2>
-          <p className="mb-4 text-sm text-slate-500">{user.passwordChangedAt ? `Last changed ${dateTime(user.passwordChangedAt)}.` : "Changing it signs out your other devices."}</p>
+          <p className="mb-4 text-sm text-slate-500">{user.passwordChangedAt ? `Last changed ${dateTime(user.passwordChangedAt)}.` : "Changing it signs you out on your other devices."}</p>
           <PasswordForm />
         </section>
 
@@ -89,7 +88,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           {user.totpEnabledAt ? (
             <>
               <p className="mb-4 text-sm text-slate-500">
-                <span className="font-medium text-emerald-700">On</span> since {dateTime(user.totpEnabledAt)} — signing in asks for a code from your authenticator app. {backupLeft} backup
+                <span className="font-medium text-emerald-700">On</span> since {dateTime(user.totpEnabledAt)} — signing in requires a code from your authenticator app. {backupLeft} backup
                 code{backupLeft === 1 ? "" : "s"} left.
               </p>
               <TwoStepOnForms canTurnOff={!(company?.requireTwoStep && team)} />
@@ -101,7 +100,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           ) : (
             <>
               <p className="mb-4 text-sm text-slate-500">
-                Off. With it on, signing in also asks for a 6-digit code from an app on your phone — so a stolen password alone can&apos;t get in.
+                Off. When on, signing in also requires a 6-digit code from an app on your phone, so a stolen password alone cannot be used to sign in.
               </p>
               <Link href="/account?setup=1" className="inline-block rounded-md bg-blue-700 px-3.5 py-2 text-sm font-medium text-white hover:bg-blue-800">
                 Set up two-step sign-in
@@ -118,8 +117,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
               <Mail className="h-4 w-4 text-slate-400" /> Morning email
             </h2>
             <p className="mb-4 text-sm text-slate-500">
-              <span className={user.morningEmail ? "font-medium text-emerald-700" : "font-medium text-slate-700"}>{user.morningEmail ? "On" : "Off"}</span> — one email each
-              morning with what&apos;s yours that day: to-dos and reminders due, tasks starting, selections waiting on a choice. No email on a day with nothing due.
+              <span className={user.morningEmail ? "font-medium text-emerald-700" : "font-medium text-slate-700"}>{user.morningEmail ? "On" : "Off"}</span> — one email each morning with your items for the day: to-dos and reminders due, tasks starting and selections awaiting a decision. No email is sent on days with nothing due.
             </p>
             <form action={setMorningEmail}>
               <input type="hidden" name="on" value={user.morningEmail ? "0" : "1"} />
@@ -135,7 +133,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
             <LogOut className="h-4 w-4 text-slate-400" /> Sign out everywhere
           </h2>
           <p className="mb-4 text-sm text-slate-500">
-            Signs you out on every phone and computer, including this one — for a lost phone or a shared computer.{" "}
+            Signs you out on all phones and computers, including this one. Use this if a phone is lost or a computer is shared.{" "}
             {user.lastSignInAt ? `Last sign-in ${dateTime(user.lastSignInAt)}.` : ""}
           </p>
           <form action={signOutAll}>

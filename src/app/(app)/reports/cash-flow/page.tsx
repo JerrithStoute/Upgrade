@@ -38,7 +38,7 @@ export default async function CashFlowReport({ searchParams }: { searchParams: P
         <Tile label={`Coming in · next ${next.length} ${by}s`} value={money(comingIn, true)} tone="good" />
         <Tile label={`Going out · next ${next.length} ${by}s`} value={money(goingOut, true)} tone={goingOut > comingIn ? "warn" : undefined} />
         <Tile
-          label={start != null ? "Lowest balance ahead" : "Tightest stretch"}
+          label={start != null ? "Lowest projected balance" : "Tightest stretch"}
           value={lowest ? money(lowest.value, true) : "—"}
           hint={lowest ? `${lowest.label}${start == null ? " (from $0 today)" : ""}` : undefined}
           tone={lowest && lowest.value < 0 ? "bad" : undefined}
@@ -73,9 +73,7 @@ export default async function CashFlowReport({ searchParams }: { searchParams: P
         </header>
         <div className={reportNote}>
           <Explain>
-            Past periods show money that actually came in (client payments) and went out (costs and bills marked paid). From this {by} on it shows what&apos;s <em>expected</em>:
-            open invoices by due date, and bills and costs not paid yet by due date — anything already late is counted this {by}. Put in what&apos;s in the bank to see your
-            balance ahead of time.
+            Past periods show actual money received (client payments) and paid out (costs and bills marked paid). From this {by} forward, it shows what is <em>expected</em>: open invoices by due date, and unpaid bills and costs by due date. Overdue items are counted this {by}. Enter your bank balance to see your projected balance.
           </Explain>
         </div>
         <div className="overflow-x-auto print:overflow-visible">
@@ -98,7 +96,7 @@ export default async function CashFlowReport({ searchParams }: { searchParams: P
                   <tr key={r.key} className={cn(r.current && "bg-blue-50/50", r.past && "text-slate-600")}>
                     <td className="px-4 py-2 align-top">
                       <span className="font-medium text-slate-900">{r.label}</span>
-                      <span className="block text-xs text-slate-500">{r.past ? "Actual" : r.current ? "This " + by + " — actual + expected" : "Expected"}</span>
+                      <span className="block text-xs text-slate-500">{r.past ? "Actual" : r.current ? "This " + by + "(actual + expected)" : "Expected"}</span>
                       {r.inItems.length || r.outItems.length ? (
                         <details className="no-print mt-1 text-xs">
                           <summary className="cursor-pointer text-blue-700">

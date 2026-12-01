@@ -18,14 +18,14 @@ import { cleanSlug, validSlug } from "@/lib/sign-in-slug";
 function warrantyMonths(v: string) {
   if (!v) return {};
   const n = Math.round(Number(v));
-  if (!Number.isFinite(n) || n < 1 || n > 120) throw new Error("Warranty length: 1 to 120 months");
+  if (!Number.isFinite(n) || n < 1 || n > 120) throw new Error("Warranty length must be 1 to 120 months.");
   return { warrantyMonths: n };
 }
 
 export const saveCompany = friendly(async function saveCompany(formData: FormData) {
   const user = await requireAdmin();
   const name = str(formData, "name");
-  if (!name) throw new Error("Company name is required");
+  if (!name) throw new Error("Company name is required.");
   const data = {
     name,
     address: strOrNull(formData, "address"),
@@ -54,13 +54,13 @@ export const saveCompany = friendly(async function saveCompany(formData: FormDat
 export const saveSignInSlug = friendly(async function saveSignInSlug(formData: FormData) {
   const user = await requireAdmin();
   const slug = cleanSlug(str(formData, "slug"));
-  if (!validSlug(slug)) throw new Error("Use 3 to 30 letters, numbers or dashes (not a word the program uses itself)");
+  if (!validSlug(slug)) throw new Error("Use 3 to 30 letters, numbers or dashes (reserved words are not allowed).");
   const company = await db.company.findFirst({ select: { id: true, signInSlug: true } });
   if (!company || company.signInSlug === slug) redirect("/settings/company");
   try {
     await db.company.update({ where: { id: company.id }, data: { signInSlug: slug } });
   } catch (e) {
-    if ((e as { code?: string }).code === "P2002") throw new Error(`"${slug}" is taken by another builder — try another`);
+    if ((e as { code?: string }).code === "P2002") throw new Error(`"${slug}" is already in use by another builder. Choose a different one.`);
     throw e;
   }
   await logActivity({ userId: user.id, type: "company.updated", description: `Changed the clients' sign-in page to /login/${slug}` });
@@ -83,10 +83,10 @@ export const saveBackupFolder = friendly(async function saveBackupFolder(formDat
   const admin = await requireAdmin();
   const { backupsInCloud, checkFolder, runBackup } = await import("@/lib/backup");
   // Online the backups are in cloud storage — never a folder on the server.
-  if (backupsInCloud()) throw new Error("Backups are kept in cloud storage online — there's no folder to pick");
+  if (backupsInCloud()) throw new Error("Backups are kept in cloud storage, so no folder needs to be selected.");
   const folder = str(formData, "backupDir").replace(/^"|"$/g, "").trim();
   const company = await db.company.findFirst({ select: { id: true } });
-  if (!company) throw new Error("Save the company profile first");
+  if (!company) throw new Error("Save the company profile first.");
   if (folder) await checkFolder(folder);
   await db.company.update({ where: { id: company.id }, data: { backupDir: folder || null } });
   const s = await runBackup();
@@ -111,7 +111,7 @@ export const restoreFromBackup = friendly(async function restoreFromBackup(formD
 export const saveBranding = friendly(async function saveBranding(formData: FormData) {
   const user = await requireAdmin();
   const company = await db.company.findFirst();
-  if (!company) throw new Error("Save the company profile first");
+  if (!company) throw new Error("Save the company profile first.");
   const color = str(formData, "brandColor").toLowerCase();
   const data: { brandColor: string | null; brandStyle: string | null; logoPath?: string | null; logoType?: string | null } = {
     // The original blue is stored as "none", so it follows any future default.

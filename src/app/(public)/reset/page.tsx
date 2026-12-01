@@ -17,14 +17,14 @@ export default async function ResetPage({ searchParams }: { searchParams: Promis
   const brand = await brandForPerson(user);
   if (!user)
     return (
-      <AuthCard title="That link doesn't work any more" intro="Reset links work once, for 1 hour.">
+      <AuthCard title="This link is no longer valid" intro="Reset links can be used once and expire after 1 hour.">
         <Link href="/forgot" className="font-medium text-blue-700 hover:underline">
           Send a new link
         </Link>
       </AuthCard>
     );
   return (
-    <AuthCard brand={brand} title="Choose a new password" intro={<>For {user.email}. Any other sign-ins will be signed out.</>}>
+    <AuthCard brand={brand} title="Choose a new password" intro={<>For {user.email}. You will be signed out on all other devices.</>}>
       <ResetForm token={token} />
     </AuthCard>
   );

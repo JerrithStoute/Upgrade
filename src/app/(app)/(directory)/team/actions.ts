@@ -19,7 +19,7 @@ import { companyPositions, defaultPositionId } from "@/lib/positions";
  */
 
 type Result = { ok: true } | { ok: false; error: string };
-const fail = (e: unknown): Result => ({ ok: false, error: e instanceof Error ? e.message : "That didn't save — try again" });
+const fail = (e: unknown): Result => ({ ok: false, error: e instanceof Error ? e.message : "Changes could not be saved. Please try again." });
 
 function revalidateTeam(id?: string) {
   revalidatePath("/team");
@@ -61,7 +61,7 @@ export const inviteTeamMember = friendly(async function inviteTeamMember(formDat
 export const addNoLoginMember = friendly(async function addNoLoginMember(formData: FormData) {
   const admin = await requireAdmin();
   const name = str(formData, "name");
-  if (!name) throw new Error("Put in their name");
+  if (!name) throw new Error("Enter a name.");
   const user = await db.user.create({
     data: {
       name,
@@ -94,7 +94,7 @@ export const cancelTeamInvite = friendly(async function cancelTeamInvite(formDat
 export const sendPasswordReset = friendly(async function sendPasswordReset(formData: FormData) {
   const admin = await requireAdmin();
   const target = await db.user.findFirst({ where: { id: str(formData, "id"), active: true } });
-  if (!target || target.role === "SUB") throw new Error("That person can't sign in");
+  if (!target || target.role === "SUB") throw new Error("This person does not have sign-in access.");
   await sendResetEmail(target);
   await logActivity({ userId: admin.id, type: "user.reset-sent", description: `Sent ${target.name} a password reset link` });
   revalidateTeam(target.id);
@@ -149,7 +149,7 @@ export async function saveMemberAccess(formData: FormData): Promise<Result> {
     const admin = await requireAdmin();
     const id = str(formData, "id");
     const target = await db.user.findFirst({ where: { id, role: "STAFF" }, include: { position: { select: { access: true, name: true } } } });
-    if (!target) throw new Error("Only team members in a position have access to change (admins have everything)");
+    if (!target) throw new Error("Access can be changed only for team members in a position. Admins have full access.");
     const base = positionAccess(target.position?.access);
     const changes = str(formData, "reset") === "on" ? {} : diffAccess(base, accessFromForm((k) => strOrNull(formData, k)));
     const n = Object.keys(changes).length;
@@ -214,9 +214,9 @@ function back(params = "") {
 export const createPosition = friendly(async function createPosition(formData: FormData) {
   const admin = await requireAdmin();
   const name = str(formData, "name");
-  if (!name) throw new Error("Name the position");
+  if (!name) throw new Error("Enter a position name.");
   const rows = await companyPositions();
-  if (rows.some((r) => r.name.toLowerCase() === name.toLowerCase())) throw new Error(`There's already a position called "${name}"`);
+  if (rows.some((r) => r.name.toLowerCase() === name.toLowerCase())) throw new Error(`A position named "${name}" already exists.`);
   const from = rows.find((r) => r.id === str(formData, "from"));
   const row = await db.position.create({
     data: { name, access: JSON.stringify(from?.accessOf ?? positionAccess(null)), sortOrder: Math.max(0, ...rows.map((r) => r.sortOrder)) + 1 },
@@ -230,10 +230,10 @@ export const savePosition = friendly(async function savePosition(formData: FormD
   const admin = await requireAdmin();
   const id = str(formData, "id");
   const name = str(formData, "name");
-  if (!name) throw new Error("Name the position");
+  if (!name) throw new Error("Enter a position name.");
   const rows = await companyPositions();
-  if (!rows.some((r) => r.id === id)) throw new Error("That position isn't there any more");
-  if (rows.some((r) => r.id !== id && r.name.toLowerCase() === name.toLowerCase())) throw new Error(`There's already a position called "${name}"`);
+  if (!rows.some((r) => r.id === id)) throw new Error("This position no longer exists.");
+  if (rows.some((r) => r.id !== id && r.name.toLowerCase() === name.toLowerCase())) throw new Error(`A position named "${name}" already exists.`);
   await db.position.update({ where: { id }, data: { name, access: JSON.stringify(accessFromForm((k) => strOrNull(formData, k))) } });
   await logActivity({ userId: admin.id, type: "user.position", description: `Changed the position "${name}"` });
   back("?saved=1");
@@ -244,7 +244,7 @@ export const deletePosition = friendly(async function deletePosition(formData: F
   const admin = await requireAdmin();
   const id = str(formData, "id");
   const row = await db.position.findFirst({ where: { id }, include: { _count: { select: { users: true } } } });
-  if (!row) throw new Error("That position isn't there any more");
+  if (!row) throw new Error("This position no longer exists.");
   if (row._count.users) throw new Error(`Move the ${row._count.users === 1 ? "person" : `${row._count.users} people`} in "${row.name}" to another position first`);
   await db.position.delete({ where: { id } });
   await logActivity({ userId: admin.id, type: "user.position", description: `Removed the position "${row.name}"` });

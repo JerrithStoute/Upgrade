@@ -10,12 +10,12 @@ export type InviteState = { error?: string; link?: string; email?: string; sent?
 /** Someone at the Station invites a builder: a sign-up link for their email, by email (and to copy). */
 export async function inviteBuilder(_prev: InviteState, fd: FormData): Promise<InviteState> {
   const me = await getStationUser();
-  if (!me) return { error: "Sign in to the Station again" };
+  if (!me) return { error: "Sign in to the Station again." };
   const email = String(fd.get("email") ?? "").trim().toLowerCase();
   const name = String(fd.get("name") ?? "").trim().slice(0, 120) || null;
   const companyName = String(fd.get("companyName") ?? "").trim().slice(0, 120) || null;
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Put in the builder's email" };
-  if (await systemDb.user.findUnique({ where: { email }, select: { id: true } })) return { error: `${email} already has an account` };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Enter the builder's email address." };
+  if (await systemDb.user.findUnique({ where: { email }, select: { id: true } })) return { error: `${email} already has an account.` };
 
   const link = appUrl(`/signup?invite=${await makeBuilderInvite({ email, name, companyName })}`);
   let sent = true;
@@ -26,11 +26,11 @@ export async function inviteBuilder(_prev: InviteState, fd: FormData): Promise<I
         subject: `${me.name} invited you to The Builder Station`,
         heading: name ? `Hi ${name.split(" ")[0]},` : "You're invited",
         lines: [
-          `${me.name} invited you to set up ${companyName ?? "your company"} on The Builder Station — estimates, takeoffs, schedules, budgets and your clients in one place.`,
-          "The link is just for you. It takes a minute to start.",
+          `${me.name} has invited you to set up ${companyName ?? "your company"} on The Builder Station: estimates, takeoffs, schedules, budgets and your clients in one place.`,
+          "This link is for you only. Setup takes about a minute.",
         ],
         button: { label: "Start my company", url: link },
-        after: [`The link works for ${INVITE_DAYS} days.`],
+        after: [`The link expires in ${INVITE_DAYS} days.`],
       }),
     );
   } catch (err) {

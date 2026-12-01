@@ -37,13 +37,13 @@ export async function sendLongShiftEmails(now = new Date()) {
         simpleEmail({
           to: email,
           brand: company?.name,
-          subject: who.self ? `Still on the clock? (${hours} hrs)` : `${e.user.name} has been on the clock ${hours} hrs`,
-          heading: who.self ? "Still on the clock?" : `${e.user.name} is still on the clock`,
+          subject: who.self ? `Still clocked in (${hours} hrs)` : `${e.user.name} has been on the clock ${hours} hrs`,
+          heading: who.self ? "Still clocked in" : `${e.user.name} is still on the clock`,
           lines: [
-            `${who.self ? "You've" : `${e.user.name} has`} been on the clock on ${job} since ${started} — ${hours} hours.`,
+            `${who.self ? "You've" : `${e.user.name} has`} been clocked in on ${job} since ${started} (${hours} hours).`,
             who.self
-              ? "If you forgot to clock out, clock out now and tell whoever does payroll when you really stopped."
-              : "If they forgot to clock out, fix the time on Timesheets.",
+              ? "If you forgot to clock out, clock out now and inform your payroll contact."
+              : "If they forgot to clock out, correct the time on Timesheets.",
           ],
           button: who.self ? { label: "Open the time clock", url: appUrl("/time") } : { label: "Open Timesheets", url: appUrl("/time/sheets") },
         }),

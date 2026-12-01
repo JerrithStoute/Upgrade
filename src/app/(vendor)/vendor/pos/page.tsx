@@ -47,7 +47,7 @@ export default async function VendorPosPage() {
                 </Td>
                 <Td className="whitespace-nowrap">{fmtDate(po.sentAt)}</Td>
                 <Td>
-                  <Badge status={po.status}>{po.status === "SENT" ? "Waiting for your answer" : PO_STATUS_LABEL[po.status]}</Badge>
+                  <Badge status={po.status}>{po.status === "SENT" ? "Awaiting your response" : PO_STATUS_LABEL[po.status]}</Badge>
                 </Td>
                 <Td right className="tabular-nums">
                   {money(poTotal(po.lines))}

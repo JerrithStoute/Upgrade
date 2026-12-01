@@ -72,12 +72,12 @@ export default async function VendorPage({ params, searchParams }: { params: Pro
                   Paperwork: {open.length} to follow up
                 </span>
               ) : paper?.lines.some((l) => l.needed) ? (
-                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800">Paperwork all in</span>
+                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800">Paperwork complete</span>
               ) : null}
             </div>
           </div>
           {canEdit ? (
-            <ConfirmForm action={deleteVendor} hidden={{ id: vendor.id }} message={`Delete "${vendor.name}"? Their paperwork files go too; their bids and POs stay on your jobs.`} variant="ghost">
+            <ConfirmForm action={deleteVendor} hidden={{ id: vendor.id }} message={`Delete "${vendor.name}"? Their paperwork files will also be deleted. Their bids and POs remain on your jobs.`} variant="ghost">
               <span className="inline-flex items-center gap-1 text-xs text-rose-600">
                 <Trash2 className="h-3.5 w-3.5" /> Delete
               </span>
@@ -155,14 +155,14 @@ export default async function VendorPage({ params, searchParams }: { params: Pro
             </table>
           </div>
         ) : (
-          <p className="px-4 py-3 text-sm text-slate-500">No POs yet — make one from a job&apos;s Purchasing tab.</p>
+          <p className="px-4 py-3 text-sm text-slate-500">No POs yet. Create one from a job&apos;s Purchasing tab.</p>
         )}
       </section>
 
       <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
         <header className="border-b border-slate-100 px-4 py-2.5">
           <h2 className="text-sm font-semibold text-slate-900">Portal sign-ins</h2>
-          <p className="text-xs text-slate-500">They see their POs and schedule, and send bills and paperwork. Never your client prices or budgets.</p>
+          <p className="text-xs text-slate-500">Vendors can view their POs and schedule, and send bills and paperwork. They never see client prices or budgets.</p>
         </header>
         <div className="space-y-2 px-4 py-2.5">
           {vendor.logins.map((u) => (
@@ -229,7 +229,7 @@ export default async function VendorPage({ params, searchParams }: { params: Pro
                 type="email"
                 required
                 className="input !h-7 !w-56 !py-0 text-xs"
-                placeholder="Email they sign in with"
+                placeholder="Sign-in email"
                 aria-label="Email"
                 defaultValue={vendor.logins.length ? "" : (vendor.email ?? "")}
               />

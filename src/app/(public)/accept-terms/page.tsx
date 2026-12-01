@@ -32,8 +32,8 @@ export default async function AcceptTermsPage() {
       title={row?.termsVersion ? "The Terms of Service have changed" : "Terms of Service"}
       intro={
         row?.termsVersion
-          ? "Please read the updated Terms and accept them to keep going."
-          : "Before you go on, please read The Builder Station's Terms of Service and Privacy Policy and accept them."
+          ? "Please read and accept the updated Terms to continue."
+          : "Before continuing, please read and accept The Builder Station's Terms of Service and Privacy Policy."
       }
       footer={signOut}
     >

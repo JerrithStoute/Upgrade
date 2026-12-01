@@ -32,7 +32,7 @@ export default async function VendorsPage({ searchParams }: { searchParams: Prom
     <div className="space-y-5">
       <PageHeader
         title="Subs & vendors"
-        description="Who you buy from and hire, and the paperwork you need from each."
+        description="Subcontractors and suppliers, and the paperwork required from each."
         actions={
           <ButtonLink href="/vendors/paperwork" variant="secondary">
             <ClipboardList className="h-4 w-4" /> Paperwork settings
@@ -40,14 +40,14 @@ export default async function VendorsPage({ searchParams }: { searchParams: Prom
         }
       />
       <p className="text-sm text-slate-600">
-        You don&apos;t have to set them up first: a vendor is added the first time you type one (sending to vendors, a PO, an item&apos;s Vendor box), or with{" "}
+        Vendors don&apos;t need to be set up in advance. A vendor is added the first time you enter one (when sending to vendors, on a PO, or in an item&apos;s Vendor box), or with{" "}
         <strong>+ New vendor…</strong> at the bottom of any vendor list. Change a name here and it changes everywhere.
       </p>
       {error ? <p className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-800">{error}</p> : null}
       {added != null ? (
         <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-900">
           {added} vendor{added === "1" ? "" : "s"} added
-          {Number(updated) > 0 ? `, ${updated} you already had got missing details filled in` : ""}
+          {Number(updated) > 0 ? `, ${updated} you already had were updated with missing details` : ""}
           {Number(same) > 0 ? `, ${same} you already had were left as they are` : ""}.
         </p>
       ) : null}
@@ -65,22 +65,20 @@ export default async function VendorsPage({ searchParams }: { searchParams: Prom
             <SubmitButton size="sm" pendingText="Adding…">
               Add and open
             </SubmitButton>
-            <span className="w-full text-xs text-slate-500">Their page opens to fill in the rest: contact, address, paperwork…</span>
+            <span className="w-full text-xs text-slate-500">The vendor&apos;s page opens so you can complete the details: contact, address, and paperwork.</span>
           </form>
         </Collapsible>
         <Collapsible
           defaultOpen={false}
           summary={
             <span className="flex items-center gap-2">
-              <Upload className="h-4 w-4" /> Have a list? Paste or upload it (optional)
+              <Upload className="h-4 w-4" /> Paste or upload a vendor list (optional)
             </span>
           }
         >
           <form action={importVendors} className="space-y-3">
             <p className="text-xs text-slate-500">
-              Copy the rows from Excel (or any list) and paste them, or upload a CSV or Excel file — an export from QuickBooks or CoConstruct works. One vendor per line, name
-              first; emails and phone numbers are picked out wherever they are. A heading row (Name, Contact, Email, Phone) is used if there is one. Vendors you already have are
-              kept — only their blank details are filled in.
+              Copy the rows from Excel (or any list) and paste them, or upload a CSV or Excel file. Exports from QuickBooks or CoConstruct are supported. Enter one vendor per line, name first; emails and phone numbers are detected wherever they appear. A heading row (Name, Contact, Email, Phone) is used if present. Existing vendors are kept, and only their blank details are filled in.
             </p>
             <textarea name="paste" rows={5} className="input font-mono text-xs" placeholder={PASTE_EXAMPLE} aria-label="Pasted vendor list" />
             <div className="flex flex-wrap items-center gap-3">
@@ -94,27 +92,25 @@ export default async function VendorsPage({ searchParams }: { searchParams: Prom
       <form action={setBidMessage} className="space-y-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm">
         <p className="font-medium text-slate-800">Your bid email message</p>
         <p className="text-xs text-slate-500">
-          Your words in the middle of every bid email. The greeting (&ldquo;Hello Pat,&rdquo;), the bid&apos;s own note, the job, the delivery address and your signature are
-          filled in around them for each bid. Leave it blank to use the built-in message. You can also set it from any bid&apos;s email: &ldquo;Use as my standard
-          message&rdquo;.
+          This text appears in the middle of every bid email. The greeting (“Hello Pat,”), the bid&apos;s note, the job, the delivery address and your signature are added around it for each bid. Leave it blank to use the built-in message. You can also set it from any bid&apos;s email with “Use as my standard message”.
         </p>
         <textarea
           name="bidMessage"
           rows={4}
           className="input"
           defaultValue={company?.bidMessage ?? ""}
-          placeholder="Please send your prices for the attached list by Friday. Prices good for 30 days, delivered to the job site — call before you come."
+          placeholder="Please send your prices for the attached list by Friday. Prices good for 30 days, delivered to the job site. Please call before delivery."
         />
         <div className="flex items-center gap-3">
           <Button type="submit" size="sm" variant="secondary">
             Save
           </Button>
-          {bidMessage ? <span className="text-xs text-emerald-700">Saved — bid emails start with it now.</span> : null}
+          {bidMessage ? <span className="text-xs text-emerald-700">Saved. New bid emails will use this message.</span> : null}
         </div>
       </form>
 
       {vendors.length === 0 ? (
-        <EmptyState icon={Truck} title="No vendors yet" description="They'll show up here as you send your first bids — or add one, or paste your list, above." />
+        <EmptyState icon={Truck} title="No vendors yet" description="Vendors appear here as you send bids. You can also add a vendor or paste a list above." />
       ) : (
         <Table>
           <THead>
@@ -190,7 +186,7 @@ function PaperworkChip({ href, lines, toConfirm, logins }: { href: string; lines
           <CheckCircle2 className="h-3.5 w-3.5" /> All in
         </span>
       )}
-      {toConfirm ? <span className="block text-sky-700">{toConfirm} sent to look over</span> : null}
+      {toConfirm ? <span className="block text-sky-700">{toConfirm} sent for review</span> : null}
       {logins ? (
         <span className="block text-slate-500">
           {logins} portal login{logins === 1 ? "" : "s"}

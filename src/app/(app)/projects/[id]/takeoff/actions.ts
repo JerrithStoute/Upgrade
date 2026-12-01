@@ -92,7 +92,7 @@ export const renamePlan = friendly(async function renamePlan(fd: FormData) {
   const project = await getProject(str(fd, "projectId"));
   const id = str(fd, "id");
   const name = str(fd, "name");
-  if (!name) throw new Error("Name is required");
+  if (!name) throw new Error("Name is required.");
   const plan = await db.takeoffPlan.findFirst({ where: { id, projectId: project.id } });
   if (!plan) throw new Error("Plan not found");
   await db.takeoffPlan.update({ where: { id }, data: { name } });
@@ -201,7 +201,7 @@ async function intoLibrary(fd: FormData, projectId: string, userId: string, cond
   const templateId = strOrNull(fd, "toTemplate");
   if (!templateId) return null;
   const newName = str(fd, "newTemplate");
-  if (templateId === "new" && !newName) return "Saved — not in your Library: the new template needs a name";
+  if (templateId === "new" && !newName) return "Saved, but not added to your Library. Enter a name for the new template.";
   const t =
     templateId === "new"
       ? await db.takeoffTemplate.create({ data: { name: newName }, select: { id: true, name: true } })
@@ -223,7 +223,7 @@ export const updateCondition = friendly(async function updateCondition(fd: FormD
   const data = await conditionFields(fd);
   if (data.type !== existing.type) {
     const shapes = await db.takeoffMeasurement.count({ where: { conditionId: id } });
-    if (shapes > 0) throw new Error("A takeoff's type can't change once it has measurements");
+    if (shapes > 0) throw new Error("A takeoff's type can't be changed once it has measurements.");
   }
   await db.$transaction([
     db.takeoffCondition.update({ where: { id }, data }),
@@ -310,7 +310,7 @@ export async function copyConditionForShape(input: { projectId: string; measurem
   });
   if (!shapes.length) throw new Error("Measurement not found");
   const first = shapes.find((m) => m.id === ids[0]) ?? shapes[0];
-  if (shapes.some((m) => m.condition.type !== first.condition.type)) throw new Error("Pick shapes of one kind of takeoff (all walls, all areas…)");
+  if (shapes.some((m) => m.condition.type !== first.condition.type)) throw new Error("Select shapes from one type of takeoff (all walls, all areas, etc.).");
   const copy = await copyConditionRow(data.projectId, user.id, first.conditionId, data.name || undefined);
   // Off a span table: you're picking this one by hand, so the new takeoff is one fixed size.
   if (first.condition.spanTableId) await db.takeoffCondition.update({ where: { id: copy.id }, data: { spanTableId: null, sizeGroup: null } });
@@ -464,7 +464,7 @@ export const updateAssemblyItem = friendly(async function updateAssemblyItem(fd:
   const user = await requireEdit("takeoffs");
   const project = await getProject(str(fd, "projectId"));
   const item = await loadAssemblyItem(project.id, str(fd, "id"));
-  if (isLumberMetric(item.metric)) throw new Error("Lumber lines follow the joist / rafter layout — price them in Catalog → Item List");
+  if (isLumberMetric(item.metric)) throw new Error("Lumber lines follow the joist/rafter layout. Price them in Catalog → Item List.");
   const data = await withMaterialItem(await assemblyFields(fd, item.condition.type), user.id, project.id);
   await db.takeoffAssemblyItem.update({ where: { id: item.id }, data });
   await priceEverywhere(fd, data, user.id, project.id);
@@ -476,7 +476,7 @@ export const deleteAssemblyItem = friendly(async function deleteAssemblyItem(fd:
   await requireEdit("takeoffs");
   const project = await getProject(str(fd, "projectId"));
   const item = await loadAssemblyItem(project.id, str(fd, "id"));
-  if (isLumberMetric(item.metric)) throw new Error("Lumber lines follow the joist / rafter layout and can't be removed");
+  if (isLumberMetric(item.metric)) throw new Error("Lumber lines follow the joist/rafter layout and can't be removed.");
   // Estimate lines from this item keep their condition link; the next send either
   // turns that line into the condition's own line or removes it.
   await db.takeoffAssemblyItem.delete({ where: { id: item.id } });
@@ -491,7 +491,7 @@ export const applyTakeoffTemplate = friendly(async function applyTakeoffTemplate
   const user = await requireEdit("takeoffs");
   const project = await getProject(str(fd, "projectId"));
   const templateId = str(fd, "templateId");
-  if (!templateId) throw new Error("Pick a template");
+  if (!templateId) throw new Error("Select a template.");
   const { template, added, skipped } = await applyTemplate(templateId, project.id);
   await logActivity({
     projectId: project.id,
@@ -530,8 +530,8 @@ export const saveTakeoffAsTemplate = friendly(async function saveTakeoffAsTempla
   const name = str(fd, "name");
   const back = returnTo(fd, project.id);
   const fail = (msg: string) => redirect(`${back}${back.includes("?") ? "&" : "?"}templateError=${encodeURIComponent(msg)}`);
-  if (mode === "new" && !name) fail("Give the new template a name");
-  if (mode !== "new" && !targetId) fail("Pick a template");
+  if (mode === "new" && !name) fail("Enter a name for the new template.");
+  if (mode !== "new" && !targetId) fail("Select a template.");
 
   if (mode === "add") {
     const conditions = await db.takeoffCondition.findMany({
@@ -602,7 +602,7 @@ export async function setMaterialPrice(
   const user = await requireEdit("takeoffs");
   const project = await getProject(projectId);
   const price = Number(raw.replace(/[$,\s]/g, ""));
-  if (!Number.isFinite(price) || price < 0) return { ok: false, error: "Enter a price" };
+  if (!Number.isFinite(price) || price < 0) return { ok: false, error: "Enter a price." };
   const item = await db.materialItem.findUnique({ where: { id: materialItemId }, select: { name: true, unitCost: true } });
   if (!item) return { ok: false, error: "Item not found" };
   const where = await setItemPrice({ projectId: project.id, materialItemId, unitCost: price, pin });
@@ -636,7 +636,7 @@ async function assertMeasurable(sheetIds: string[]) {
     where: { id: { in: sheetIds }, plan: { supersededAt: { not: null } } },
     select: { plan: { select: { revision: true } } },
   });
-  if (old) throw new Error(`Rev ${old.plan.revision} was replaced by a newer revision — measure on the newest one`);
+  if (old) throw new Error(`Rev ${old.plan.revision} has been replaced by a newer revision. Measure on the newest revision.`);
 }
 
 // --- Revisions -----------------------------------------------------------------------
@@ -658,8 +658,8 @@ export async function saveUpperFloor(projectId: string, sheetId: string, raw: un
   } else {
     const data = upperFloorSchema.parse(raw);
     if (!(await db.takeoffSheet.findFirst({ where: { id: data.sourceSheetId, plan: { projectId } }, select: { id: true } })))
-      throw new Error("That sheet isn't on this job");
-    if (alignScale(data.align) < 0.05 || alignScale(data.align) > 20) throw new Error("The two sheets' scales don't line up — check both are set");
+      throw new Error("That sheet is not on this job.");
+    if (alignScale(data.align) < 0.05 || alignScale(data.align) > 20) throw new Error("The two sheets' scales don't match. Check that both are set.");
     await db.takeoffSheet.update({ where: { id: sheet.id }, data: { upperFloor: JSON.stringify(data) } });
   }
   revalidate(projectId);
@@ -698,8 +698,8 @@ export async function saveSheetAlign(input: { projectId: string; sheetId: string
   });
   if (!sheet || !sheet.plan.revisionOfId) throw new Error("Sheet not found");
   if (data.prevSheetId && !(await db.takeoffSheet.findFirst({ where: { id: data.prevSheetId, planId: sheet.plan.revisionOfId }, select: { id: true } })))
-    throw new Error("That sheet isn't in the previous revision");
-  if (data.align && (alignScale(data.align) < 0.05 || alignScale(data.align) > 20)) throw new Error("Those points don't line the sheets up — try again");
+    throw new Error("That sheet is not in the previous revision.");
+  if (data.align && (alignScale(data.align) < 0.05 || alignScale(data.align) > 20)) throw new Error("Those points don't align the sheets. Please try again.");
   await db.takeoffSheet.update({
     where: { id: sheet.id },
     data: { prevSheetId: data.prevSheetId, align: data.align && !isNoAlign(data.align) ? JSON.stringify(data.align) : null },
@@ -728,9 +728,9 @@ export async function bringTakeoffsForward(input: {
     })
     .parse(input);
   const plan = await db.takeoffPlan.findFirst({ where: { id: data.planId, projectId: data.projectId }, include: { sheets: true } });
-  if (!plan?.revisionOfId) throw new Error("This plan set isn't a revision");
+  if (!plan?.revisionOfId) throw new Error("This plan set is not a revision.");
   const prev = await db.takeoffPlan.findUnique({ where: { id: plan.revisionOfId }, include: { sheets: true } });
-  if (!prev) throw new Error("The previous revision wasn't found");
+  if (!prev) throw new Error("The previous revision was not found.");
   let moved = 0;
   for (const pair of data.pairs) {
     const from = prev.sheets.find((s) => s.id === pair.oldSheetId);
@@ -1087,7 +1087,7 @@ export async function updateMeasurement(input: {
   let toAuto = false;
   if (data.conditionId && data.conditionId !== m.conditionId) {
     const target = await loadCondition(data.projectId, data.conditionId);
-    if (target.type !== m.condition.type) throw new Error("Can only move a shape to a condition of the same type");
+    if (target.type !== m.condition.type) throw new Error("A shape can only be moved to a condition of the same type.");
     conditionId = target.id;
     toAuto = !!target.spanTableId && !target.memberSize;
   }
@@ -1194,7 +1194,7 @@ export async function createCountMarkers(input: {
     })
     .parse(input);
   const c = await loadCondition(data.projectId, data.conditionId);
-  if (c.type !== "COUNT" && c.type !== "DOOR" && c.type !== "WINDOW") throw new Error("Auto-count works on Count, Doors and Windows takeoffs");
+  if (c.type !== "COUNT" && c.type !== "DOOR" && c.type !== "WINDOW") throw new Error("Auto-count works only on Count, Doors and Windows takeoffs.");
   const sheetIds = Array.from(new Set(data.markers.map((m) => m.sheetId)));
   const found = await db.takeoffSheet.count({ where: { id: { in: sheetIds }, plan: { projectId: data.projectId } } });
   if (found !== sheetIds.length) throw new Error("Sheet not found");
@@ -1468,7 +1468,7 @@ async function doorItemId(id: string | null | undefined) {
   if (!id) return null;
   const item = await db.materialItem.findUnique({ where: { id }, select: { id: true, widthIn: true, heightIn: true } });
   if (!item) throw new Error("Door not found on the Item List");
-  if (!item.widthIn || !item.heightIn) throw new Error("That item has no width and height — set them in Catalog → Item List");
+  if (!item.widthIn || !item.heightIn) throw new Error("That item has no width and height. Set them in Catalog → Item List.");
   return item.id;
 }
 
@@ -1512,7 +1512,7 @@ export async function createDoorItem(input: {
   const existing = await db.materialItem.findFirst({ where: { nameKey }, select: { id: true, name: true, kind: true } });
   if (existing) {
     if (existing.kind === place.kind) return { id: existing.id, name: existing.name };
-    throw new Error(`"${name}" is already on the Item List as something else — give this ${isWindow ? "window" : "door"} another name`);
+    throw new Error(`"${name}" is already on the Item List as a different item. Enter another name for this ${isWindow ? "window" : "door"}.`);
   }
   const item = await db.materialItem.create({
     data: {
@@ -1574,7 +1574,7 @@ const substituteInput = z.object({
 export async function substituteItem(raw: z.input<typeof substituteInput>): Promise<{ ok: true } | { ok: false; error: string }> {
   const user = await requireEdit("takeoffs");
   const parsed = substituteInput.safeParse(raw);
-  if (!parsed.success) return { ok: false, error: "Pick what to order instead" };
+  if (!parsed.success) return { ok: false, error: "Select a substitute item." };
   const project = await getProject(parsed.data.projectId);
   try {
     const s = await addSubstitution(project.id, { fromItemId: parsed.data.fromItemId, with: parsed.data.with, unitCost: parsed.data.unitCost });
@@ -1585,7 +1585,7 @@ export async function substituteItem(raw: z.input<typeof substituteInput>): Prom
       description: `Substituted ${s.toName} for ${s.fromName}${s.unitCost != null ? ` at ${money(s.unitCost)}` : ""}`,
     });
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : "Could not substitute it" };
+    return { ok: false, error: e instanceof Error ? e.message : "Could not substitute the item." };
   }
   revalidatePrices(project.id);
   revalidatePath("/catalog/items");
@@ -1665,7 +1665,7 @@ export async function addJobUnit(input: {
   if (!size)
     return {
       ok: false,
-      error: kind === "window" ? `Type the size the usual way — 3050 for 3'0" by 5'0" (or 36x60 in inches)` : `Type the size the usual way — 2868 for 2'8" by 6'8" (or 32x80 in inches)`,
+      error: kind === "window" ? `Enter the size in standard format: 3050 for 3'0" by 5'0" (or 36x60 in inches)` : `Enter the size in standard format: 2868 for 2'8" by 6'8" (or 32x80 in inches)`,
     };
   const { parts, aliases } = await loadUnitParts(kind);
   const values = cleanValues(parts, input.values ?? {});
@@ -1677,7 +1677,7 @@ export async function addJobUnit(input: {
   const had =
     (await db.materialItem.findFirst({ where: { nameKey }, select: { id: true, kind: true } })) ??
     (aliases[nameKey] ? await db.materialItem.findFirst({ where: { id: aliases[nameKey], kind: itemKind }, select: { id: true, kind: true } }) : null);
-  if (had && had.kind !== itemKind) return { ok: false, error: `"${name}" is already on the Item List as something else` };
+  if (had && had.kind !== itemKind) return { ok: false, error: `"${name}" is already on the Item List under a different type.` };
   let id = had?.id;
   if (!id) {
     const fields = itemFields(kind, values);
@@ -1694,7 +1694,7 @@ export async function addJobUnit(input: {
     return saveJobList(kind, project.id, list);
   }
   if (!list.lines.includes(id)) {
-    if (list.lines.length >= maxLines(kind)) return { ok: false, error: `The list holds ${maxLines(kind)} ${noun}s — take one off first` };
+    if (list.lines.length >= maxLines(kind)) return { ok: false, error: `The list already has ${maxLines(kind)} ${noun}s. Remove one first.` };
     list.lines.push(id);
   }
   return saveJobList(kind, project.id, list);
@@ -1795,11 +1795,11 @@ export async function quickAddMemberSize(input: { type: string; thickness: strin
 > {
   await requireEdit("takeoffs");
   const type = String(input.type ?? "").trim().replace(/\s+/g, " ");
-  if (!type) return { ok: false, error: "Pick or type a type, e.g. LVL" };
-  if (type.length > 60) return { ok: false, error: "That type is too long" };
+  if (!type) return { ok: false, error: "Select or enter a type (e.g. LVL)." };
+  if (type.length > 60) return { ok: false, error: "The type is too long." };
   const t = parseInches(String(input.thickness ?? "").replace(/["”″]/g, ""));
   const d = parseInches(String(input.depth ?? "").replace(/["”″]/g, ""));
-  if (!t || !d || t > 48 || d > 96) return { ok: false, error: "Enter the thickness and depth in inches, e.g. 1-3/4 and 24" };
+  if (!t || !d || t > 48 || d > 96) return { ok: false, error: "Enter the thickness and depth in inches (e.g. 1-3/4 and 24)." };
   const name = memberSizeName(type, t, d);
   const nameKey = itemNameKey(name);
   const select = { id: true, name: true, kind: true, soldAs: true, stockLengths: true } as const;

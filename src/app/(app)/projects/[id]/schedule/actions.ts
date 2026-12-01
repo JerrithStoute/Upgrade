@@ -173,7 +173,7 @@ export const completeTask = friendly(async function completeTask(fd: FormData) {
  */
 export const delayJob = friendly(async function delayJob(fd: FormData) {
   const user = await requireEdit("field");
-  if (!canDelay(user)) throw new Error("You don't have permission to delay jobs — an admin can allow it in Directory → Team");
+  if (!canDelay(user)) throw new Error("You don't have permission to delay jobs. An admin can allow it in Directory → Team.");
   const project = await getProject(str(fd, "projectId"));
   const date = parseDateInput(fd.get("date")) ?? (await companyClock()).now;
   const days = Math.max(1, Math.min(60, intField(fd, "days", 1)));
@@ -192,7 +192,7 @@ export const delayJob = friendly(async function delayJob(fd: FormData) {
     date,
     authorId: user.id,
     field: "issues",
-    line: `Delayed ${days} workday${days === 1 ? "" : "s"} — ${reason}${notes ? `: ${notes}` : ""}`,
+    line: `Delayed ${days} workday${days === 1 ? "" : "s"}: ${reason}${notes ? `: ${notes}` : ""}`,
     clientVisible: share,
   });
   await logActivity({
@@ -210,7 +210,7 @@ export const startFromTemplate = friendly(async function startFromTemplate(fd: F
   const user = await requireEdit("field");
   const project = await getProject(str(fd, "projectId"));
   const start = parseDateInput(fd.get("start"));
-  if (!start) throw new Error("Pick a start date");
+  if (!start) throw new Error("Select a start date.");
   const { template, count } = await applyScheduleTemplate(project.id, str(fd, "templateId"), start);
   await logActivity({ projectId: project.id, userId: user.id, type: "schedule.template_applied", description: `Added ${count} tasks from schedule template "${template.name}"` });
   await revalidate(project.id);
@@ -222,7 +222,7 @@ export const saveAsScheduleTemplate = friendly(async function saveAsScheduleTemp
   const user = await requireEdit("field");
   const project = await getProject(str(fd, "projectId"));
   const name = str(fd, "name");
-  if (!name) throw new Error("Give the template a name");
+  if (!name) throw new Error("Enter a template name.");
   const { template, count } = await saveScheduleAsTemplate(project.id, name);
   await logActivity({ projectId: project.id, userId: user.id, type: "schedule.template_saved", description: `Saved the schedule as template "${name}" (${count} tasks)` });
   revalidatePath("/catalog/schedule-templates");
@@ -304,3 +304,16 @@ export const startTask = friendly(async function startTask(fd: FormData) {
 async function logCompleted(projectId: string, name: string, userId: string) {
   await addToDailyLog({ projectId, date: (await companyClock()).now, authorId: userId, field: "workCompleted", line: `Completed: ${name}`, clientVisible: true });
 }
+
+/** The job's schedule on or off. Off hides its tasks everywhere (calendar, dashboard, portal); nothing is deleted. */
+export const setScheduleOn = friendly(async function setScheduleOn(fd: FormData) {
+  const user = await requireEdit("field");
+  const project = await getProject(str(fd, "projectId"));
+  const on = boolField(fd, "on");
+  await db.project.update({ where: { id: project.id }, data: { scheduleOn: on } });
+  await logActivity({ projectId: project.id, userId: user.id, type: on ? "schedule.on" : "schedule.off", description: on ? "Turned the schedule on" : "Turned the schedule off" });
+  revalidatePath(schedulePath(project.id));
+  revalidatePath(`/projects/${project.id}`);
+  revalidatePath("/schedule", "layout");
+  revalidatePath("/dashboard");
+});

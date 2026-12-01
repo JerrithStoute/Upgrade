@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs } from "@/components/ui/tabs";
 import { ClientViewButton } from "./_components/client-view-button";
 import Link from "@/components/link";
-import { ChevronRight, Copy, Pencil } from "lucide-react";
+import { ChevronRight, Copy, Pencil, Download } from "lucide-react";
 import { cn, titleCase } from "@/lib/utils";
 import { ProjectHeaderSwitch } from "@/components/layout/topbar-slot";
 import { StickyJobHead } from "@/components/layout/sticky-job-head";
@@ -71,7 +71,7 @@ export default async function ProjectLayout({ children, params }: { children: Re
                 {address ? <span className={cn(pill, "max-w-full truncate bg-slate-100 text-slate-600")}>{address}</span> : null}
                 {project.isSample ? <span className={cn(pill, "bg-amber-100 text-amber-900")}>Sample</span> : null}
                 {project.isTemplate ? (
-                  <Link href={`${base}/copy`} className={cn(pill, "bg-violet-100 text-violet-800")} title="Kept to copy new jobs from — off the job lists">
+                  <Link href={`${base}/copy`} className={cn(pill, "bg-violet-100 text-violet-800")} title="Used to create new jobs; not shown on job lists">
                     Plan template
                   </Link>
                 ) : null}
@@ -79,9 +79,15 @@ export default async function ProjectLayout({ children, params }: { children: Re
             </div>
             <span className="flex flex-wrap items-center gap-1.5">
               {project.clientId ? <ClientViewButton projectId={project.id} className="!h-7 !px-2.5 !text-xs" /> : null}
-              <Link href={`${base}/copy`} className={small} title="A new job from this one — its plans, takeoff, estimate and schedule — for another lot">
+              <Link href={`${base}/copy`} className={small} title="Create a new job from this one (plans, takeoff, estimate and schedule) for another lot">
                 <Copy className="h-3.5 w-3.5" /> {project.isTemplate ? "Use this plan" : "Copy"}
               </Link>
+              {user.role === "ADMIN" ? (
+                // A file download, not a page: a plain link.
+                <a href={`/api/projects/${project.id}/export`} className={small} title="Download everything on this job (a readable page, spreadsheets and all files) as one ZIP file" download>
+                  <Download className="h-3.5 w-3.5" /> Download job data
+                </a>
+              ) : null}
             </span>
           </div>
         </div>
@@ -90,7 +96,7 @@ export default async function ProjectLayout({ children, params }: { children: Re
         // The made-up job to explore (sample-job.ts): what it is, and the way out.
         <div className="no-print mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-950 ring-1 ring-inset ring-amber-200">
           <p className="min-w-0 flex-1">
-            <span className="font-semibold">This is a sample job</span> — a made-up house to explore. Click anything and change it; nothing here is sent to anyone or to QuickBooks.
+            <span className="font-semibold">This is a sample job</span> . It is a fictional house for exploring the software. You can click and change anything; nothing here is sent to anyone or to QuickBooks.
           </p>
           {user.role === "ADMIN" ? (
             <ConfirmForm action={removeSample} variant="secondary" message="Remove the sample job and everything in it? You can add it again from Getting started on the dashboard.">

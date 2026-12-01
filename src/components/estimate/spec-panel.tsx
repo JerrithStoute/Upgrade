@@ -147,7 +147,7 @@ export function SpecPanel({
                 </button>
               ))}
             </div>
-            <p className="mt-1 text-xs text-slate-500">{spec.kind === "SELECTION" ? "The client picks what goes here." : "You decide what goes here."}</p>
+            <p className="mt-1 text-xs text-slate-500">{spec.kind === "SELECTION" ? "The client makes this selection." : "You specify what goes here."}</p>
           </div>
 
           <label className="block">
@@ -156,7 +156,7 @@ export function SpecPanel({
               className="input"
               rows={5}
               value={spec.specText}
-              placeholder="What's included — clients and trade partners both see this"
+              placeholder="What's included (visible to clients and trade partners)"
               onChange={(e) => onChange({ specText: e.target.value })}
             />
           </label>
@@ -165,7 +165,7 @@ export function SpecPanel({
             <div className="space-y-2">
               <div>
                 <p className="label !mb-0">What&apos;s in this price</p>
-                <p className="text-xs text-slate-500">Change a number here and it changes on the estimate. Add or remove items on the estimate itself.</p>
+                <p className="text-xs text-slate-500">Numbers changed here also change on the estimate. Add or remove items on the estimate itself.</p>
               </div>
               {items}
               {totalsBox}
@@ -184,7 +184,7 @@ export function SpecPanel({
                   <span className="font-semibold text-slate-800">
                     {money(((spec.allowanceProfit ?? allowanceProfitDefault ?? true) ? totals.price : totals.cost) + allowanceExtra)}
                   </span>{" "}
-                  — this category&apos;s items, {(spec.allowanceProfit ?? allowanceProfitDefault ?? true) ? "with profit" : "at cost"}
+                  : this category&apos;s items, {(spec.allowanceProfit ?? allowanceProfitDefault ?? true) ? "with profit" : "at cost"}
                   {allowanceExtra > 0 ? `, plus ${money(allowanceExtra)} from your markup table` : ""}.
                 </>
               ) : (

@@ -28,7 +28,7 @@ export const redirectUri = () => appUrl("/api/qbo/callback");
 function keys() {
   const id = process.env.QBO_CLIENT_ID;
   const secret = process.env.QBO_CLIENT_SECRET;
-  if (!id || !secret) throw new Error("QuickBooks Online isn't set up on this server (QBO_CLIENT_ID / QBO_CLIENT_SECRET)");
+  if (!id || !secret) throw new Error("QuickBooks Online is not configured on this server (QBO_CLIENT_ID / QBO_CLIENT_SECRET).");
   return { id, secret, basic: Buffer.from(`${id}:${secret}`).toString("base64") };
 }
 
@@ -62,7 +62,7 @@ async function tokenCall(body: Record<string, string>): Promise<Tokens> {
   if (!res.ok || typeof j.access_token !== "string") {
     // invalid_grant: the refresh token was turned down (disconnected in QuickBooks, or 100 days unused).
     const reconnect = j.error === "invalid_grant";
-    throw new QboError(reconnect ? "QuickBooks needs to be connected again — click Connect QuickBooks Online." : `Intuit's sign-in said no (${String(j.error ?? res.status)})`, res.status, reconnect);
+    throw new QboError(reconnect ? "QuickBooks must be reconnected. Click Connect QuickBooks Online." : `Intuit sign-in was declined (${String(j.error ?? res.status)})`, res.status, reconnect);
   }
   const now = Date.now();
   return {
@@ -117,11 +117,11 @@ export function qboApi(conn: Conn) {
       cache: "no-store",
     });
     const j = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-    if (res.status === 401) throw new QboError("QuickBooks needs to be connected again — click Connect QuickBooks Online.", 401, true);
+    if (res.status === 401) throw new QboError("QuickBooks must be reconnected. Click Connect QuickBooks Online.", 401, true);
     const fault = (j.Fault ?? j.fault) as { Error?: { Message?: string; Detail?: string }[] } | undefined;
     if (!res.ok || fault) {
       const e = fault?.Error?.[0];
-      throw new QboError(e ? [e.Message, e.Detail].filter(Boolean).join(": ") : `QuickBooks answered ${res.status}`, res.status);
+      throw new QboError(e ? [e.Message, e.Detail].filter(Boolean).join(": ") : `QuickBooks returned ${res.status}`, res.status);
     }
     return j as T;
   }

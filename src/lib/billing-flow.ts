@@ -92,7 +92,7 @@ export async function syncSelectionChangeOrder(selectionId: string, who: Who) {
     if (line.changeOrder.status !== "DRAFT") return;
     if (!chosen || difference === 0) {
       await db.changeOrderItem.delete({ where: { id: line.id } });
-      await noteChange(sel.id, who, `Taken off change order #${line.changeOrder.number}`);
+      await noteChange(sel.id, who, `Removed from change order #${line.changeOrder.number}`);
       // The app's own Selections change order, now empty: it goes too.
       if (line.changeOrder.autoSelections && (await db.changeOrderItem.count({ where: { changeOrderId: line.changeOrder.id } })) === 0)
         await db.changeOrder.delete({ where: { id: line.changeOrder.id } });

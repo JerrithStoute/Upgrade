@@ -109,10 +109,10 @@ export function DashboardBoard({ layout: initial, cards, titles }: { layout: Lay
 
   return (
     <div className="space-y-4" onDragEnd={finish}>
-      {zone("wide", layout.wide, "space-y-4", "Drop a card here to stretch it across the top")}
+      {zone("wide", layout.wide, "space-y-4", "Drag a card here to stretch it across the top")}
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
         {layout.cols.map((keys, i) => (
-          <div key={i}>{zone(i, keys, "space-y-4", "Drop a card here")}</div>
+          <div key={i}>{zone(i, keys, "space-y-4", "Drag a card here")}</div>
         ))}
       </div>
     </div>

@@ -17,7 +17,7 @@ export function Topbar({ user, title }: { user: SessionUser; title?: string }) {
         <Link href="/todos" className="rounded-md p-2 text-slate-500 hover:bg-slate-100" title="My to-dos">
           <Bell className="h-4 w-4" />
         </Link>
-        <Link href="/account" className="flex items-center gap-2 rounded-md px-1 py-0.5 hover:bg-slate-100" title="Your account — password, two-step sign-in">
+        <Link href="/account" className="flex items-center gap-2 rounded-md px-1 py-0.5 hover:bg-slate-100" title="Your account: password and two-step sign-in">
           <Avatar name={user.name} />
           <div className="hidden leading-tight sm:block">
             <p className="text-sm font-medium text-slate-900">{user.name}</p>

@@ -31,7 +31,7 @@ const STATUS_COLOR: Record<string, string> = {
 
 /** The three kinds of job, each its own widget (plus All projects). Additions, commercial and other jobs sit with Remodels. */
 const KINDS = [
-  { key: "spec", title: "Spec homes", newLabel: "New spec home", empty: "No spec homes — built to sell, no client." },
+  { key: "spec", title: "Spec homes", newLabel: "New spec home", empty: "No spec homes. Spec homes are built to sell, with no client." },
   { key: "custom", title: "Custom homes", newLabel: "New custom home", empty: "No custom homes." },
   { key: "remodel", title: "Remodels", newLabel: "New remodel", empty: "No remodels." },
 ] as const;
@@ -90,7 +90,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
   // A box's table: the type column only where the box mixes types (All projects).
   const table = (rows: typeof all, empty: string, showType = false) =>
     rows.length === 0 ? (
-      <p className="px-4 py-3 text-sm text-slate-500">{filtered ? "None match the filters." : empty}</p>
+      <p className="px-4 py-3 text-sm text-slate-500">{filtered ? "No projects match the filters." : empty}</p>
     ) : (
       <div className="overflow-x-auto" data-find-group>
         <table className="w-full min-w-[720px] text-left text-sm">
@@ -202,7 +202,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
                   </Link>
                 </span>
               ))}{" "}
-              — set each one&apos;s spot under Job site on its Overview.
+              . Set each location under Job site on its Overview.
             </p>
           ) : null}
         </div>
@@ -216,7 +216,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold text-slate-900">{templates ? "Plan templates" : "Projects"}</h1>
           <p className="text-xs text-slate-500">
-            {templates ? "Houses you build over and over — open one and use ⋯ Copy this job to start a new job from it." : `${total} jobs · ${sum(all)} shown`}
+            {templates ? "Plans you build repeatedly. Open one and use ⋯ Copy this job to start a new job from it." : `${total} jobs · ${sum(all)} shown`}
           </p>
         </div>
         <Link href="/projects/new" className="inline-flex h-7 items-center gap-1 rounded-md bg-blue-600 px-2.5 text-xs font-medium text-white hover:bg-blue-700">
@@ -253,7 +253,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
               "rounded-full border px-2.5 py-1 text-xs font-medium",
               templates ? "border-violet-700 bg-violet-700 text-white" : "border-violet-200 bg-violet-50 text-violet-800 hover:bg-violet-100",
             )}
-            title="Houses you build over and over, kept to copy new jobs from"
+            title="Plans you build repeatedly, kept for copying to new jobs"
           >
             Plan templates <span className="opacity-70">{templateCount}</span>
           </Link>
@@ -263,7 +263,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
       <div className="flex flex-wrap items-center gap-2">
         {projects.length ? (
           <div className="min-w-[15rem] flex-1">
-            <ListFind listId="project-list" placeholder="Type a job, number, address or client" />
+            <ListFind listId="project-list" placeholder="Search by job, number, address or client" />
           </div>
         ) : null}
         <ManagerPick managers={managers} value={managerId} />
@@ -272,7 +272,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
       {projects.length === 0 ? (
         <EmptyState
           title="No projects match"
-          description={status || managerId ? "Try All, or Any manager." : "Create your first project to get started."}
+          description={status || managerId ? "Select All, or Any manager." : "Create your first project to get started."}
           action={
             <ButtonLink href="/projects/new">
               <Plus className="h-4 w-4" /> New project

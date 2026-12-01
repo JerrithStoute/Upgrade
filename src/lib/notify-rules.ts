@@ -42,24 +42,24 @@ const to = (...keys: (keyof typeof ROLES)[]) => keys.map((k) => `role:${k}`);
 
 export const NOTIFY_DEFS: NotifyDef[] = [
   // To your team
-  { key: "morning", label: "Morning email", about: "Each person's to-dos, tasks starting and selections due, at 6 am. Anyone can still turn theirs off on their Account page.", audience: "team", roles: r("everyone"), legacy: { on: true, to: to("everyone") } },
-  { key: "paperworkWeekly", label: "Paperwork reminder (weekly)", about: "Monday morning: subs missing paperwork, and insurance running out within 30 days.", audience: "team", roles: r("owner", "admins"), legacy: { on: false, to: to("owner") } },
-  { key: "longShift", label: "Still on the clock", about: "Someone has been on the clock longer than your time clock settings allow.", audience: "team", roles: r("worker", "timeFixers"), legacy: { on: true, to: to("worker", "timeFixers") } },
+  { key: "morning", label: "Morning email", about: "Each person's to-dos, tasks starting and selections due, sent at 6 am. Each user can turn this off on their Account page.", audience: "team", roles: r("everyone"), legacy: { on: true, to: to("everyone") } },
+  { key: "paperworkWeekly", label: "Paperwork reminder (weekly)", about: "Monday morning: subs with missing paperwork, and insurance expiring within 30 days.", audience: "team", roles: r("owner", "admins"), legacy: { on: false, to: to("owner") } },
+  { key: "longShift", label: "Still on the clock", about: "A team member has been clocked in longer than your time clock settings allow.", audience: "team", roles: r("worker", "timeFixers"), legacy: { on: true, to: to("worker", "timeFixers") } },
   { key: "proposalAnswered", label: "Client answered a proposal", about: "Approved or declined in the portal.", audience: "team", roles: r("sender", "manager", "admins"), legacy: { on: true, to: to("sender", "manager") } },
   { key: "coAnswered", label: "Client answered a change order", about: "Approved or declined in the portal.", audience: "team", roles: r("sender", "manager", "admins"), legacy: { on: true, to: to("sender", "manager") } },
-  { key: "selectionChosen", label: "Client made a selection", about: "Chose, changed or turned down a selection in the portal.", audience: "team", roles: r("manager", "admins"), legacy: { on: true, to: to("manager") } },
-  { key: "clientMessage", label: "Message from a client", about: "A client wrote in a job's conversation.", audience: "team", roles: r("manager", "inThread", "admins"), legacy: { on: true, to: to("manager", "inThread") } },
-  { key: "bidAnswered", label: "Vendor sent prices", about: "A vendor or sub answered a bid online.", audience: "team", roles: r("sender", "manager", "admins"), legacy: { on: true, to: to("sender", "manager") } },
+  { key: "selectionChosen", label: "Client made a selection", about: "A client chose, changed or declined a selection in the portal.", audience: "team", roles: r("manager", "admins"), legacy: { on: true, to: to("manager") } },
+  { key: "clientMessage", label: "Message from a client", about: "A client posted in a job's conversation.", audience: "team", roles: r("manager", "inThread", "admins"), legacy: { on: true, to: to("manager", "inThread") } },
+  { key: "bidAnswered", label: "Vendor sent prices", about: "A vendor or sub responded to a bid online.", audience: "team", roles: r("sender", "manager", "admins"), legacy: { on: true, to: to("sender", "manager") } },
   { key: "poAnswered", label: "Vendor answered a PO", about: "Accepted or declined in their portal.", audience: "team", roles: r("sender", "manager", "admins"), legacy: { on: true, to: to("sender") } },
-  { key: "billUploaded", label: "Vendor sent a bill", about: "Uploaded in their portal, waiting for approval.", audience: "team", roles: r("sender", "manager", "admins"), legacy: { on: true, to: to("sender", "manager") } },
-  { key: "paperworkUploaded", label: "Vendor sent paperwork", about: "A sub uploaded a W-9, insurance or other paper in their portal, to look over.", audience: "team", roles: r("owner", "admins"), legacy: { on: true, to: to("admins") } },
-  { key: "warrantyNews", label: "Warranty news", about: "A client reported something, or a sub scheduled or finished warranty work.", audience: "team", roles: r("manager", "assignee", "creator", "admins"), legacy: { on: true, to: to("manager", "assignee", "creator") } },
-  { key: "warrantyAssigned", label: "Warranty request assigned to you", about: "Someone put a team member on a warranty request.", audience: "team", roles: r("assignee"), legacy: { on: true, to: to("assignee") } },
+  { key: "billUploaded", label: "Vendor sent a bill", about: "Uploaded in their portal and awaiting approval.", audience: "team", roles: r("sender", "manager", "admins"), legacy: { on: true, to: to("sender", "manager") } },
+  { key: "paperworkUploaded", label: "Vendor sent paperwork", about: "A sub uploaded a W-9, insurance or other document in their portal for review.", audience: "team", roles: r("owner", "admins"), legacy: { on: true, to: to("admins") } },
+  { key: "warrantyNews", label: "Warranty news", about: "A client reported an issue, or a sub scheduled or completed warranty work.", audience: "team", roles: r("manager", "assignee", "creator", "admins"), legacy: { on: true, to: to("manager", "assignee", "creator") } },
+  { key: "warrantyAssigned", label: "Warranty request assigned to you", about: "A team member was assigned to a warranty request.", audience: "team", roles: r("assignee"), legacy: { on: true, to: to("assignee") } },
   // To your subs
-  { key: "warrantyToSub", label: "Sub put on a warranty request", about: "The sub hears where, what and who to call when you pick them or change the day.", audience: "sub", roles: [], legacy: { on: false, to: [] } },
+  { key: "warrantyToSub", label: "Sub put on a warranty request", about: "The sub receives the location, scope and contact when assigned or when the date changes.", audience: "sub", roles: [], legacy: { on: false, to: [] } },
   // To your clients
-  { key: "selectionReminders", label: "Selection deadlines", about: "A week before a selection is due, and the day it is.", audience: "client", roles: [], legacy: { on: true, to: [] } },
-  { key: "warrantyFromSub", label: "Warranty visit scheduled or done by the sub", about: "The client hears the day the sub set, and when the sub marks it done.", audience: "client", roles: [], legacy: { on: true, to: [] } },
+  { key: "selectionReminders", label: "Selection deadlines", about: "One week before a selection is due, and on the due date.", audience: "client", roles: [], legacy: { on: true, to: [] } },
+  { key: "warrantyFromSub", label: "Warranty visit scheduled or done by the sub", about: "The client is notified of the date the sub set, and when the sub marks it complete.", audience: "client", roles: [], legacy: { on: true, to: [] } },
 ];
 
 export type NotifyKey = (typeof NOTIFY_DEFS)[number]["key"];

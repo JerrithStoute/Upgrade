@@ -91,7 +91,7 @@ export default async function TeamMemberPage({ params, searchParams }: { params:
             <ConfirmForm
               action={deleteTeamMember}
               hidden={{ id: m.id }}
-              message={hasHistory ? `${m.name} has written daily logs or messages, so they'll be turned off instead of removed. Continue?` : `Remove ${m.name}? This can't be undone.`}
+              message={hasHistory ? `${m.name} has daily logs or messages and will be turned off instead of removed. Continue?` : `Remove ${m.name}? This can't be undone.`}
               variant="ghost"
             >
               <span className="text-xs text-rose-600">{hasHistory ? "Turn off" : "Remove"}</span>
@@ -175,7 +175,7 @@ export default async function TeamMemberPage({ params, searchParams }: { params:
           <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 text-sm">
             <span className="min-w-52 flex-1 text-slate-600">
               {noLogin
-                ? "Doesn't sign in — on the schedule and time clock only."
+                ? "No sign-in. Appears on the schedule and time clock only."
                 : `${signIn?.lastSignInAt ? `Last signed in ${fmtDate(signIn.lastSignInAt, "MMM d, h:mm a")}` : "Hasn't signed in yet"} · two-step sign-in ${signIn?.totpEnabledAt ? "on" : "off"}`}
             </span>
             {!noLogin && m.active ? (

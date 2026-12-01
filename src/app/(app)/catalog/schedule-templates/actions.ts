@@ -15,7 +15,7 @@ const path = "/catalog/schedule-templates";
 export const createScheduleTemplate = friendly(async function createScheduleTemplate(fd: FormData) {
   await requireEdit("lists");
   const name = str(fd, "name");
-  if (!name) throw new Error("Give it a name");
+  if (!name) throw new Error("Enter a name");
   const t = await db.scheduleTemplate.create({ data: { name } });
   revalidatePath(path);
   redirect(`${path}/${t.id}`);
@@ -26,7 +26,7 @@ export const renameScheduleTemplate = friendly(async function renameScheduleTemp
   await requireEdit("lists");
   const id = str(fd, "id");
   const name = str(fd, "name");
-  if (!name) throw new Error("Give it a name");
+  if (!name) throw new Error("Enter a name");
   await db.scheduleTemplate.update({ where: { id }, data: { name } });
   revalidatePath(path);
   redirect(`${path}/${id}`);

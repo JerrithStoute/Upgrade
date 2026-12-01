@@ -52,7 +52,7 @@ export default async function BidReplyPage({ params }: { params: Promise<{ id: s
       ? "Their Excel file"
       : bid.returnFile
         ? "A file they sent"
-        : "Typed in here";
+        : "Entered manually";
 
   return (
     <div className="space-y-4">

@@ -24,9 +24,9 @@ export async function ensureVendor(name: string | null | undefined): Promise<str
  */
 export async function findOrAddVendor(input: { name: string; contact?: string; email?: string; phone?: string; codes?: string[] }) {
   const name = cleanVendorName(input.name ?? "");
-  if (!name) return { ok: false as const, error: "Type the vendor's name" };
+  if (!name) return { ok: false as const, error: "Enter the vendor's name" };
   const email = (input.email ?? "").trim();
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false as const, error: "That email doesn't look right" };
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false as const, error: "Enter a valid email address." };
   const codes = (input.codes ?? []).map(String).slice(0, 500);
   const had = (await db.vendor.findMany()).find((v) => vendorKey(v.name) === vendorKey(name));
   const vendor = had

@@ -49,7 +49,7 @@ export async function inventoryItemFor(input: { materialItemId?: string | null; 
     return had ?? (await db.inventoryItem.create({ data: { materialItemId: mat.id, name: mat.name, nameKey: `item:${mat.id}`, unit: mat.unit, avgCost: mat.unitCost } }));
   }
   const name = (input.name ?? "").trim();
-  if (!name) throw new Error("Which item?");
+  if (!name) throw new Error("Select an item.");
   const nameKey = itemNameKey(name);
   const had = await db.inventoryItem.findFirst({ where: { nameKey } });
   if (had?.removedAt) return db.inventoryItem.update({ where: { id: had.id }, data: { removedAt: null } });
@@ -58,7 +58,7 @@ export async function inventoryItemFor(input: { materialItemId?: string | null; 
 
 /** Stock bought for the shelf (or found on it): on hand goes up, the average takes in its cost. */
 export async function addStock(itemId: string, qty: number, unitCost: number, userId: string | null, note: string | null) {
-  if (!(qty > 0)) throw new Error("How many?");
+  if (!(qty > 0)) throw new Error("Enter a quantity.");
   const item = await db.inventoryItem.findUniqueOrThrow({ where: { id: itemId } });
   await db.$transaction([
     db.inventoryItem.update({ where: { id: item.id }, data: { onHand: item.onHand + qty, avgCost: averageIn(item.onHand, item.avgCost, qty, unitCost) } }),
@@ -68,7 +68,7 @@ export async function addStock(itemId: string, qty: number, unitCost: number, us
 
 /** A physical count: on hand becomes what's there (the average stays). */
 export async function recount(itemId: string, count: number, userId: string | null, note: string | null) {
-  if (!(count >= 0)) throw new Error("Count can't be below zero");
+  if (!(count >= 0)) throw new Error("Count cannot be less than zero.");
   const item = await db.inventoryItem.findUniqueOrThrow({ where: { id: itemId } });
   if (Math.abs(count - item.onHand) < 1e-9) return;
   await db.$transaction([
@@ -107,7 +107,7 @@ export async function pullToJob(projectId: string, itemId: string, qty: number, 
  * and the job is credited that much.
  */
 export async function returnFromJob(projectId: string, itemId: string, qty: number, unitCost: number, userId: string | null) {
-  if (!(qty > 0)) throw new Error("How many?");
+  if (!(qty > 0)) throw new Error("Enter a quantity.");
   const item = await db.inventoryItem.findUniqueOrThrow({ where: { id: itemId }, include: { materialItem: { select: { name: true, costCodeId: true } } } });
   const name = item.materialItem?.name ?? item.name;
   await db.$transaction(async (tx) => {
@@ -135,7 +135,7 @@ export async function undoMove(moveId: string, projectId: string) {
   if (!move) throw new Error("Already undone");
   const item = move.item;
   const qty = Math.abs(move.quantity);
-  if (move.type === "RETURN" && qty > item.onHand + 1e-9) throw new Error(`Only ${item.onHand} ${item.unit} on hand now — some of it was used since`);
+  if (move.type === "RETURN" && qty > item.onHand + 1e-9) throw new Error(`Only ${item.onHand} ${item.unit} on hand. Some has been used since.`);
   const data =
     move.type === "PULL"
       ? { onHand: item.onHand + qty, avgCost: averageIn(item.onHand, item.avgCost, qty, move.unitCost), removedAt: null }

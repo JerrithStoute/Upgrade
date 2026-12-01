@@ -39,10 +39,10 @@ export function JobSite({
   };
   const here = () => {
     setMsg(null);
-    if (!navigator.geolocation) return setMsg({ ok: false, text: "This device can't share where it is." });
+    if (!navigator.geolocation) return setMsg({ ok: false, text: "This device cannot share its location." });
     navigator.geolocation.getCurrentPosition(
-      (p) => start(async () => done(await set({ lat: p.coords.latitude, lng: p.coords.longitude }), "Set to where you're standing.")),
-      () => setMsg({ ok: false, text: "Location wasn't shared — allow it for this site in the browser and try again." }),
+      (p) => start(async () => done(await set({ lat: p.coords.latitude, lng: p.coords.longitude }), "Set to your current location.")),
+      () => setMsg({ ok: false, text: "Location access was not allowed. Allow location for this site in your browser, then try again." }),
       { enableHighAccuracy: true, timeout: 15000 },
     );
   };
@@ -69,9 +69,9 @@ export function JobSite({
               {site.from === "PHONE" ? "set from a phone at the site" : site.from === "MAP" ? "moved on the map" : "found from the address"}. Click the pin to move it.
             </span>
           ) : hasAddress ? (
-            "The address wasn't found on the map — tap the map where the job is, or stand at the site and use where you are."
+            "The address was not found on the map. Tap the map at the job location, or use your current location at the site."
           ) : (
-            "No address yet — add one under Details, tap the map where the job is, or stand at the site and use where you are."
+            "No address entered. Add one under Details, tap the map at the job location, or use your current location at the site."
           )}
         </p>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -85,7 +85,7 @@ export function JobSite({
           ) : null}
           {msg ? <span className={cn("text-xs", msg.ok ? "text-emerald-700" : "text-rose-700")}>{msg.text}</span> : null}
         </div>
-        <p className="text-xs text-slate-400">The time clock flags punches that aren&apos;t at the job (Settings → Time clock sets how far counts).</p>
+        <p className="text-xs text-slate-400">The time clock flags punches made away from the job. Set the distance in Settings → Time clock.</p>
       </div>
     </section>
   );

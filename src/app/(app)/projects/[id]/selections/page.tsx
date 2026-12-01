@@ -47,7 +47,7 @@ export default async function SelectionsPage({ params, searchParams }: { params:
       <EmptyState
         icon={Palette}
         title="No estimate yet"
-        description="Selections come from the estimate: mark a category as a Selection, or tick Allowance, and it shows up here with its choices."
+        description="Selections come from the estimate. Mark a category as a Selection, or select Allowance, and it appears here with its choices."
         action={<ButtonLink href={`/projects/${project.id}/estimate`}>Go to the estimate</ButtonLink>}
       />
     );
@@ -82,7 +82,7 @@ export default async function SelectionsPage({ params, searchParams }: { params:
         <EmptyState
           icon={Palette}
           title="No selections on this estimate"
-          description="On the estimate, open a category and switch it to Selection, or tick Allowance. It shows up here with its choices."
+          description="On the estimate, open a category and set it to Selection, or select Allowance. It then appears here with its choices."
           action={<ButtonLink href={`/projects/${project.id}/estimate?estimate=${estimate.id}`}>Open the estimate</ButtonLink>}
         />
       ) : (
@@ -111,8 +111,7 @@ export default async function SelectionsPage({ params, searchParams }: { params:
           </Link>
         </header>
         <p className="px-4 py-2 text-xs text-slate-500">
-          Things the client picks that aren&apos;t on your estimate, like house numbers or a mailbox. (A selection taken off the estimate after choices were made lands here
-          too, so its choices aren&apos;t lost.)
+          Items the client selects that are not on the estimate, such as house numbers or a mailbox. A selection removed from the estimate after choices were made also appears here, so its choices are kept.
         </p>
         {others.length ? (
           <ul className="border-t border-slate-100 text-sm">

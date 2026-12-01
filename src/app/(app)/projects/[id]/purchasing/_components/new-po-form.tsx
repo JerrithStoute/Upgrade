@@ -39,7 +39,7 @@ export function NewPoForm({
       <input type="hidden" name="projectId" value={projectId} />
       <input type="hidden" name="source" value={source} />
       <div className="inline-flex flex-wrap gap-1 rounded-lg border border-slate-200 bg-white p-1">
-        {tab("bid", "From a bid you took", !awards.length)}
+        {tab("bid", "From an accepted bid", !awards.length)}
         {tab("budget", "From the budget", !budget.length)}
         {tab("blank", "Blank")}
       </div>

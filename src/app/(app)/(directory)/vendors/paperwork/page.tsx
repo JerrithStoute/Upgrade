@@ -37,7 +37,7 @@ export default async function PaperworkSettingsPage({ searchParams }: { searchPa
         </Link>
         <PageHeader
           title="Paperwork settings"
-          description="The papers you want from subs and vendors. Each vendor's page shows a line for each one they need — drop the file on it."
+          description="Paperwork required from subs and vendors. Each vendor's page shows a line for each required item; drag the file onto it."
         />
       </div>
       {saved ? (
@@ -48,7 +48,7 @@ export default async function PaperworkSettingsPage({ searchParams }: { searchPa
 
       <KindList
         title="Paperwork you ask for"
-        note="“New subs need it” ticks it for every vendor you add from now on. On each vendor's page, “Need it” on each line sets what you need from them."
+        note="“New subs need it” marks the item as required for every vendor added from now on. On each vendor's page, use “Need it” on each line to set what is required from that vendor."
         types={types.filter((t) => t.kind !== "INSURANCE")}
         coverage={false}
         canEdit={canEdit}
@@ -56,7 +56,7 @@ export default async function PaperworkSettingsPage({ searchParams }: { searchPa
       />
       <KindList
         title="Insurance coverages you track"
-        note="Each coverage is its own line on a sub's page, with its carrier, policy # and expiry. Tick only what most of your subs carry — then tick it on the subs who do."
+        note="Each coverage appears as its own line on a sub's page, with its carrier, policy # and expiry. Tick only the coverages most subs carry. For others, tick them on the individual subs who carry them."
         types={types.filter((t) => t.kind === "INSURANCE")}
         coverage
         canEdit={canEdit}
@@ -67,7 +67,7 @@ export default async function PaperworkSettingsPage({ searchParams }: { searchPa
         <header className="border-b border-slate-100 px-4 py-2.5">
           <h2 className="text-sm font-semibold text-slate-900">Who handles it</h2>
           <p className="text-xs text-slate-500">
-            Shown beside each sub on the dashboard&apos;s Paperwork list, so you know who to ask when one sits there. The weekly paperwork email is in{" "}
+            Shown beside each sub on the dashboard&apos;s Paperwork list as the person to follow up with. The weekly paperwork email is in{" "}
             <Link href="/settings/notifications#paperworkWeekly" className="text-blue-700 hover:underline">
               Settings → Email notifications
             </Link>{" "}
@@ -136,7 +136,7 @@ function KindList({
               <ConfirmForm
                 action={deletePaperType}
                 hidden={{ id: t.id }}
-                message={`Take ${t.name} off?${filesOn.get(t.id) ? ` The ${filesOn.get(t.id)} paper(s) vendors have on it go too.` : ""}`}
+                message={`Remove ${t.name}?${filesOn.get(t.id) ? ` The ${filesOn.get(t.id)} paper(s) vendors have on it go too.` : ""}`}
                 variant="ghost"
               >
                 <Trash2 className="h-3.5 w-3.5 text-rose-600" aria-label={`Remove ${t.name}`} />
@@ -153,7 +153,7 @@ function KindList({
             required
             maxLength={60}
             placeholder={coverage ? "Builder's risk" : "Contractor agreement"}
-            aria-label={coverage ? "New coverage" : "New kind of paper"}
+            aria-label={coverage ? "New coverage" : "New paperwork type"}
             className="input !h-7 !w-56 !py-0 text-sm"
           />
           {coverage ? null : (

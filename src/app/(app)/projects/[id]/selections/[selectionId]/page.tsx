@@ -144,7 +144,7 @@ export default async function SelectionDetailPage({ params, searchParams }: { pa
         </h2>
         {sel.options.length === 0 ? (
           <p className="rounded-xl border border-dashed border-slate-300 bg-white px-5 py-8 text-center text-sm text-slate-500">
-            No choices yet — add the products the client can choose from below.
+            No choices yet. Add the products the client can choose from below.
           </p>
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
