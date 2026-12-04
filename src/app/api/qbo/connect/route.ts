@@ -16,7 +16,7 @@ export async function GET() {
   // A one-time code that has to come back with the answer, so no one else's answer is taken.
   const state = randomBytes(24).toString("base64url");
   (await cookies()).set("qbo_state", state, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/api/qbo", maxAge: 15 * 60 });
-  return new Response(null, { status: 303, headers: { Location: authorizeUrl(state), "Cache-Control": "no-store" } });
+  return new Response(null, { status: 303, headers: { Location: await authorizeUrl(state), "Cache-Control": "no-store" } });
 }
 
 // (A path, not a full address: online, this server's own address isn't the one people use.)

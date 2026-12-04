@@ -13,9 +13,36 @@ import { seal, unseal } from "@/lib/secret-box";
  * Intuit replaces now and then — the newest is always kept.
  */
 
-const AUTHORIZE = "https://appcenter.intuit.com/connect/oauth2";
-const TOKENS = "https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer";
-const REVOKE = "https://developer.api.intuit.com/v2/oauth2/tokens/revoke";
+/** Intuit's sign-in addresses, used only if its discovery document can't be read. */
+const FALLBACK = {
+  authorization_endpoint: "https://appcenter.intuit.com/connect/oauth2",
+  token_endpoint: "https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer",
+  revocation_endpoint: "https://developer.api.intuit.com/v2/oauth2/tokens/revoke",
+};
+type Endpoints = typeof FALLBACK;
+const discoveryUrl = () =>
+  qboSandbox() ? "https://developer.api.intuit.com/.well-known/openid_sandbox_configuration" : "https://developer.api.intuit.com/.well-known/openid_configuration";
+let found: { at: number; url: string; e: Endpoints } | null = null;
+
+/** The sign-in addresses from Intuit's discovery document (read once a day), so a move on Intuit's side is picked up. */
+export async function endpoints(): Promise<Endpoints> {
+  const url = discoveryUrl();
+  if (found && found.url === url && Date.now() - found.at < 86_400_000) return found.e;
+  try {
+    const res = await fetch(url, { headers: { Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(5000) });
+    const j = (await res.json()) as Partial<Endpoints>;
+    const ok = (v: unknown) => typeof v === "string" && v.startsWith("https://");
+    const e = {
+      authorization_endpoint: ok(j.authorization_endpoint) ? j.authorization_endpoint! : FALLBACK.authorization_endpoint,
+      token_endpoint: ok(j.token_endpoint) ? j.token_endpoint! : FALLBACK.token_endpoint,
+      revocation_endpoint: ok(j.revocation_endpoint) ? j.revocation_endpoint! : FALLBACK.revocation_endpoint,
+    };
+    found = { at: Date.now(), url, e };
+    return e;
+  } catch {
+    return found?.e ?? FALLBACK;
+  }
+}
 const SCOPE = "com.intuit.quickbooks.accounting";
 /** The API version asked for on every call (Intuit's "minor version"). */
 const MINOR = "75";
@@ -33,9 +60,9 @@ function keys() {
 }
 
 /** Where to send someone to sign in to Intuit and allow the connection. */
-export function authorizeUrl(state: string) {
+export async function authorizeUrl(state: string) {
   const q = new URLSearchParams({ client_id: keys().id, response_type: "code", scope: SCOPE, redirect_uri: redirectUri(), state });
-  return `${AUTHORIZE}?${q}`;
+  return `${(await endpoints()).authorization_endpoint}?${q}`;
 }
 
 export type Tokens = { accessToken: string; accessExpiresAt: Date; refreshToken: string; refreshExpiresAt: Date | null };
@@ -52,7 +79,7 @@ export class QboError extends Error {
 }
 
 async function tokenCall(body: Record<string, string>): Promise<Tokens> {
-  const res = await fetch(TOKENS, {
+  const res = await fetch((await endpoints()).token_endpoint, {
     method: "POST",
     headers: { Authorization: `Basic ${keys().basic}`, Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams(body),
@@ -82,7 +109,7 @@ export const sealTokens = (t: Tokens) => ({ ...t, accessToken: seal(t.accessToke
 /** Lets go of the connection at Intuit too (best effort — the connection here goes either way). */
 export async function revoke(sealedRefreshToken: string) {
   try {
-    await fetch(REVOKE, {
+    await fetch((await endpoints()).revocation_endpoint, {
       method: "POST",
       headers: { Authorization: `Basic ${keys().basic}`, Accept: "application/json", "Content-Type": "application/json" },
       body: JSON.stringify({ token: unseal(sealedRefreshToken) }),
