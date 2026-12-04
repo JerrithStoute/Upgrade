@@ -18,6 +18,7 @@ import { STARTER_COST_CODES } from "@/lib/starter-cost-codes";
 import { addSampleJob } from "@/lib/sample-job";
 import { logActivity } from "@/lib/activity";
 import { termsAcceptance } from "@/lib/terms";
+import { clientIp as ipFrom } from "@/lib/client-ip";
 
 const TERMS_NEEDED = "Select the check box to agree to the Terms of Service and Privacy Policy.";
 
@@ -43,7 +44,7 @@ async function invitedPosition(perms: Record<string, unknown>) {
 
 async function clientIp() {
   const h = await headers();
-  return h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";
+  return ipFrom(h) ?? "unknown";
 }
 
 /** Counts an attempt; true when there have been too many lately. */

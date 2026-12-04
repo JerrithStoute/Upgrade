@@ -8,6 +8,7 @@ import { inviteRequestText, type InviteRequest } from "@/lib/builder-invites";
 import { recordFailure, retryAfter } from "@/lib/rate-limit";
 import { passedRobotCheck, ROBOT_CHECK_FAILED } from "@/lib/turnstile";
 import { HOMES_PER_YEAR } from "@/lib/site";
+import { clientIp } from "@/lib/client-ip";
 
 export type RequestState = { error?: string; ok?: boolean } | undefined;
 
@@ -32,7 +33,7 @@ export async function requestInvite(_prev: RequestState, fd: FormData): Promise<
   if (!/^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(r.email)) return { error: "Enter a valid email address." };
 
   const h = await headers();
-  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";
+  const ip = clientIp(h) ?? "unknown";
   if (await retryAfter(`invite-request:${ip}`, 5) > 0) return { error: "We've had a few requests from here already — try again later, or email us." };
   await recordFailure(`invite-request:${ip}`, 60 * 60 * 1000);
 

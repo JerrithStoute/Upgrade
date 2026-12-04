@@ -2,6 +2,7 @@ import "server-only";
 import { headers } from "next/headers";
 import { db } from "./db";
 import { joinNames, personForUser, signatureLines, signersOf, type ClientWithPeople } from "./client-people";
+import { clientIp } from "./client-ip";
 
 /**
  * A client person signing a proposal or change order in their portal. Every signer in the household signs
@@ -23,11 +24,10 @@ export function signaturesOn(t: SignTarget) {
   return db.clientSignature.findMany({ where: where(t), orderBy: { signedAt: "asc" } });
 }
 
-/** Where the signature came from: the IP address (the first one a proxy passed on) and the browser. */
+/** Where the signature came from: the IP address (client-ip.ts — one that can't be faked) and the browser. */
 async function origin() {
   const h = await headers();
-  const ip = (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("x-real-ip") || null;
-  return { ip: ip?.slice(0, 60) ?? null, userAgent: h.get("user-agent")?.slice(0, 300) ?? null };
+  return { ip: clientIp(h), userAgent: h.get("user-agent")?.slice(0, 300) ?? null };
 }
 
 /**

@@ -12,7 +12,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy Policy"
-      updated="November 30, 2026"
+      updated="December 4, 2026"
       draft={false}
       intro={[
         'This Privacy Policy explains how Mint Condition LLC, doing business as The Builder Station ("we," "us"), collects, uses, and shares information through our construction management software at app.thebuilderstation.com and our website at thebuilderstation.com (the "Services"). Words with capitals that aren\'t defined here, like "Customer," "Client," "Vendor," "Team Member," and "Plan-Reading Data," mean what they mean in our Terms of Service.',
@@ -34,6 +34,7 @@ export default function PrivacyPage() {
             "Information about Clients and Vendors that a Customer enters, such as names, addresses, phone numbers, and email addresses, and, for Vendors, insurance certificates, W-9 forms, and taxpayer identification numbers. When a Client asks for warranty work, the Customer may share the Client's name, address, and phone number with the Vendor doing that work.",
             "Hours worked: time-clock entries, and the location described in Section 3.",
             "Sign-in and security records: when each User signs in, from which internet (IP) address, and changes to passwords and sign-in settings.",
+            "Electronic signatures: when a Client approves a proposal or change order in the Services, we keep the name the Client typed as their signature, the date and time, the internet (IP) address it came from, and the type of browser and device used, as the record of that signature. We collect this only at the moment of signing. It is not shown to other Users; we keep it so the Customer and the Client can show who signed and when, and we provide it to the Customer on request.",
             "Problem and error reports: when a User sends a problem report, what they write, the page they were on, and any picture they attach; and, when the Services hit an error, an automatic report of the error, the page, and the User it happened to.",
             "Usage counts: which areas of the Services each User opens on which days. We count where people go, not what they type.",
             "Phone notifications: if you turn notifications on, the address your browser or phone gives us for delivering them.",
@@ -96,6 +97,7 @@ export default function PrivacyPage() {
             "We keep a Customer's data while its subscription, free trial, or beta participation continues. A Customer can download all of its data at any time, and up to thirty (30) days after it ends, when we delete it. A Customer can also ask us to delete it sooner, and we will within thirty (30) days.",
             "Backups are made each night and replaced in the ordinary course; we keep about thirty (30) days of them. We may keep information longer where the law requires it.",
             "If a Customer removes a User, the User can no longer sign in; what the User entered stays part of the Customer's records.",
+            "An electronic signature record stays with the proposal or change order it belongs to for as long as the Customer keeps that document, even if the person who signed is later removed from the Client's record, because it is the record of an agreement.",
           ],
         },
         {

@@ -2,6 +2,7 @@ import "server-only";
 import { headers } from "next/headers";
 import { logActivity } from "./activity";
 import { runAsCompany } from "./tenant";
+import { clientIp as ipFrom } from "./client-ip";
 
 /**
  * Sign-ins and changes to logins, for the company's admins (Settings → Security).
@@ -13,7 +14,7 @@ export const SECURITY = "security.";
 /** The address a request came from (the first one, when it passed through the host's proxy). */
 export async function clientIp() {
   const h = await headers();
-  return h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";
+  return ipFrom(h) ?? "unknown";
 }
 
 export async function logSecurity(user: { id: string; companyId: string; name: string }, event: string, what: string) {
