@@ -59,7 +59,7 @@ export function ClientPeople({ clientId, people, canEdit, back, resetFor }: { cl
       </div>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {people.map((p, i) => (
-          <PersonCard key={p.key} clientId={clientId} p={p} main={i === 0} canEdit={canEdit} back={back} resetFor={resetFor} />
+          <PersonCard key={p.key} clientId={clientId} p={p} main={i === 0} next={i === 0 ? people[1] : undefined} canEdit={canEdit} back={back} resetFor={resetFor} />
         ))}
         {adding ? <PersonCard clientId={clientId} p={blank} main={false} canEdit startEditing onDone={() => setAdding(false)} back={back} /> : null}
       </div>
@@ -76,6 +76,7 @@ function PersonCard({
   clientId,
   p,
   main,
+  next,
   canEdit,
   startEditing,
   onDone,
@@ -85,6 +86,8 @@ function PersonCard({
   clientId: string;
   p: PersonCardValues;
   main: boolean;
+  /** The main contact's card: who becomes the main contact if they're removed (none = they can't be). */
+  next?: PersonCardValues;
   canEdit: boolean;
   startEditing?: boolean;
   onDone?: () => void;
@@ -139,19 +142,21 @@ function PersonCard({
           <button type="button" onClick={close} className="inline-flex h-7 items-center rounded-md border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50">
             Cancel
           </button>
-          {!main && p.key !== "new" ? (
+          {(!main || next) && p.key !== "new" ? (
             <button
               type="button"
               disabled={busy}
               className="ml-auto text-xs text-rose-600 hover:underline"
               onClick={() => {
-                if (!window.confirm(`Remove ${name} from this client?${p.portal.state === "on" ? " Their portal sign-in will also be removed." : ""} Signatures they already gave are kept.`)) return;
+                const after = next ? ` ${next.firstName} ${next.lastName} becomes the main contact.` : "";
+                if (!window.confirm(`Remove ${name} from this client?${after}${p.portal.state === "on" ? " Their portal sign-in will also be removed." : ""} Signatures they already gave are kept.`)) return;
                 const fd = new FormData();
                 fd.set("clientId", clientId);
                 fd.set("key", p.key);
                 start(async () => {
                   const r = await removePerson(fd);
                   if (!r.ok) return setError(r.error);
+                  close();
                   router.refresh();
                 });
               }}

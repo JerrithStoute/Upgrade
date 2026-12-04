@@ -5,7 +5,7 @@ import { allows } from "@/lib/access";
 import { db } from "@/lib/db";
 import { getProject } from "@/lib/projects";
 import { loadHouseholdCards } from "@/lib/client-people-server";
-import { ClientInfo } from "@/components/clients/client-info";
+import { ClientInfo, ClientName } from "@/components/clients/client-info";
 import { ClientPeople } from "@/components/clients/client-people";
 
 export const metadata = { title: "Client" };
@@ -29,8 +29,9 @@ export default async function ProjectClientPage({ params, searchParams }: { para
     <div className="max-w-5xl space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <h2 className="text-lg font-semibold text-slate-900">{house.name}</h2>
-          <p className="text-xs text-slate-500">Everyone here gets the job&apos;s emails. Each signer gets their own line on proposals and change orders.</p>
+          <h2>
+            <ClientName id={house.client.id} shown={house.name} typed={house.client.name} canEdit={canEdit} className="text-lg font-semibold text-slate-900" />
+          </h2>
         </div>
         <Link href={`/clients/${house.client.id}`} className="text-xs text-slate-500 hover:text-slate-800">
           {others ? `In the Directory · ${others + 1} jobs` : "In the Directory"}
@@ -38,7 +39,7 @@ export default async function ProjectClientPage({ params, searchParams }: { para
       </div>
       <ClientPeople clientId={house.client.id} people={house.people} canEdit={canEdit} back={`/projects/${project.id}/client`} resetFor={reset ?? null} />
       <div className="max-w-xl">
-        <ClientInfo client={house.client} autoName={house.autoName} canEdit={canEdit} />
+        <ClientInfo client={house.client} canEdit={canEdit} />
       </div>
     </div>
   );

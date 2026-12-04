@@ -4,12 +4,10 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Pencil } from "lucide-react";
 import { fmtDate } from "@/lib/utils";
-import { saveClientInfo } from "@/app/(app)/(directory)/clients/actions";
+import { saveClientInfo, saveClientName } from "@/app/(app)/(directory)/clients/actions";
 
 export type ClientInfoValues = {
   id: string;
-  /** The name typed for the household (null = made from its people: `autoName`). */
-  name: string | null;
   company: string | null;
   address: string | null;
   city: string | null;
@@ -23,10 +21,10 @@ export type ClientInfoValues = {
 const box = "input !h-8 !py-0 text-sm";
 
 /**
- * A client household's own info (its people have their own cards) — and, with Edit, the same box as fields:
- * saved right here, you stay where you are. `autoName`: what it's called if no name is typed.
+ * What a client household shares (its people have their own cards, its name is at the top: ClientName) — and,
+ * with Edit, the same box as fields: saved right here, you stay where you are.
  */
-export function ClientInfo({ client: c, autoName, canEdit, startEditing }: { client: ClientInfoValues; autoName: string; canEdit: boolean; startEditing?: boolean }) {
+export function ClientInfo({ client: c, canEdit, startEditing }: { client: ClientInfoValues; canEdit: boolean; startEditing?: boolean }) {
   const router = useRouter();
   const [editing, setEditing] = useState(!!startEditing && canEdit);
   const [error, setError] = useState<string | null>(null);
@@ -61,7 +59,7 @@ export function ClientInfo({ client: c, autoName, canEdit, startEditing }: { cli
   return (
     <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
       <header className="flex items-center justify-between border-b border-slate-100 px-4 py-2.5">
-        <h2 className="text-sm font-semibold text-slate-900">Household</h2>
+        <h2 className="text-sm font-semibold text-slate-900">Shared info</h2>
         {canEdit && !editing ? (
           <button type="button" className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:underline" onClick={() => setEditing(true)}>
             <Pencil className="h-3 w-3" /> Edit
@@ -86,7 +84,6 @@ export function ClientInfo({ client: c, autoName, canEdit, startEditing }: { cli
             });
           }}
         >
-          {field("Client name", input("name", { label: "Client name", placeholder: autoName, maxLength: 120 }))}
           {field("Company", input("company", { label: "Company" }))}
           {field("Street", input("address", { label: "Street" }))}
           {field(
@@ -121,7 +118,6 @@ export function ClientInfo({ client: c, autoName, canEdit, startEditing }: { cli
         </form>
       ) : (
         <div className="px-4 py-2">
-          {row("Client name", c.name ? c.name : <span className="text-slate-500">{autoName} <span className="text-xs text-slate-400">(from the people)</span></span>)}
           {row("Company", c.company)}
           {row("Address", address)}
           {row("Source", c.source)}
@@ -130,5 +126,60 @@ export function ClientInfo({ client: c, autoName, canEdit, startEditing }: { cli
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * The client's name at the top of its page (or the job's Client tab), with Edit name beside it: typed right there.
+ * Left blank, it's made from the people who sign — `shown` is what it is now, `typed` what was typed (if anything).
+ */
+export function ClientName({ id, shown, typed, canEdit, className }: { id: string; shown: string; typed: string | null; canEdit: boolean; className: string }) {
+  const router = useRouter();
+  const [editing, setEditing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, start] = useTransition();
+  if (!editing)
+    return (
+      <div className="flex flex-wrap items-baseline gap-x-2.5">
+        <span className={className}>{shown}</span>
+        {canEdit ? (
+          <button type="button" className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:underline" onClick={() => setEditing(true)}>
+            <Pencil className="h-3 w-3" /> Edit name
+          </button>
+        ) : null}
+      </div>
+    );
+  return (
+    <form
+      className="flex flex-wrap items-center gap-1.5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const fd = new FormData(e.currentTarget);
+        fd.set("id", id);
+        start(async () => {
+          setError(null);
+          const r = await saveClientName(fd);
+          if (!r.ok) return setError(r.error);
+          setEditing(false);
+          router.refresh();
+        });
+      }}
+    >
+      <input name="name" defaultValue={typed ?? ""} placeholder={shown} aria-label="Client name" maxLength={120} className="input !h-9 w-72 text-base" autoFocus />
+      <button type="submit" disabled={busy} className="inline-flex h-7 items-center rounded-md bg-blue-600 px-2.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50">
+        {busy ? "Saving…" : "Save"}
+      </button>
+      <button
+        type="button"
+        className="inline-flex h-7 items-center rounded-md border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+        onClick={() => {
+          setError(null);
+          setEditing(false);
+        }}
+      >
+        Cancel
+      </button>
+      {error ? <p className="w-full text-sm text-rose-700">{error}</p> : null}
+    </form>
   );
 }

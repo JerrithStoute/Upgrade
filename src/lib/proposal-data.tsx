@@ -97,9 +97,10 @@ export async function loadProposal(projectId: string, estimateId: string) {
     : approved && !sigs.length
       ? // Approved before signatures were kept one by one (or marked approved by you): the one line it had.
         [{ name: householdName(client), typed: estimate.signedBy, when: estimate.signedBy ? dateTime(decided) : null }]
-      : signatureLines(client, sigs)
-          .lines.filter((l) => !approved || l.signature)
-          .map((l) => ({ name: l.person.name, typed: l.signature?.typed ?? null, when: l.signature ? dateTime(l.signature.signedAt) : null }));
+      : approved
+        ? // The people who signed it, as they were then (whoever is on the client now).
+          sigs.map((sg) => ({ name: sg.signerName, typed: sg.typed, when: dateTime(sg.signedAt) }))
+        : signatureLines(client, sigs).lines.map((l) => ({ name: l.person.name, typed: l.signature?.typed ?? null, when: l.signature ? dateTime(l.signature.signedAt) : null }));
 
   return {
     estimate,

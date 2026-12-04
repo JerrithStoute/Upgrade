@@ -29,10 +29,9 @@ function readClientFields(fd: FormData) {
   };
 }
 
-/** The household's own info (its people are saved one by one: savePerson). */
+/** The household's shared info (its name: saveClientName; its people one by one: savePerson). */
 function readHouseholdFields(fd: FormData) {
   return {
-    name: strOrNull(fd, "name")?.slice(0, 120) ?? null,
     company: strOrNull(fd, "company"),
     address: strOrNull(fd, "address"),
     city: strOrNull(fd, "city"),
@@ -113,6 +112,11 @@ export async function savePerson(fd: FormData): Promise<Result> {
     const email = strOrNull(fd, "email")?.toLowerCase() ?? null;
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Enter a valid email address.");
     const data = { firstName, lastName, email, phone: strOrNull(fd, "phone"), role: strOrNull(fd, "role")?.slice(0, 60) ?? null, signs: fd.get("signs") === "on" };
+    // The same person twice on one client (added twice by mistake): refused, so they never get two signature lines.
+    const same = (f: string, l: string) => `${f} ${l}`.replace(/\s+/g, " ").trim().toLowerCase() === `${firstName} ${lastName}`.replace(/\s+/g, " ").trim().toLowerCase();
+    const others = await db.client.findUnique({ where: { id: clientId }, select: { firstName: true, lastName: true, people: { select: { id: true, firstName: true, lastName: true } } } });
+    if (others && ((key !== "main" && same(others.firstName, others.lastName)) || others.people.some((p) => p.id !== key && same(p.firstName, p.lastName))))
+      throw new Error(`${firstName} ${lastName} is already on this client.`);
     if (key === "main") await db.client.update({ where: { id: clientId }, data });
     else if (key === "new") {
       await db.clientPerson.create({ data: { ...data, clientId, sort: client._count.people + 1 } });
@@ -128,17 +132,57 @@ export async function savePerson(fd: FormData): Promise<Result> {
   }
 }
 
-/** Takes someone off the household (not the main contact): their portal sign-in goes too; signatures they gave stay. */
+/**
+ * Takes someone off the household: their portal sign-in goes too; signatures they gave stay theirs. The main
+ * contact can go once someone else is on the client — the next person becomes the main contact (their email,
+ * phone and sign-in come with them).
+ */
 export async function removePerson(fd: FormData): Promise<Result> {
   try {
     const user = await requireEdit("leads");
     const clientId = str(fd, "clientId");
-    const person = await db.clientPerson.findFirst({ where: { id: str(fd, "key"), clientId } });
-    if (!person) throw new Error("That person is no longer on this client.");
-    await db.clientPerson.delete({ where: { id: person.id } });
-    if (person.userId) await db.user.delete({ where: { id: person.userId } }).catch(() => undefined);
-    await logActivity({ userId: user.id, type: "client.person_removed", description: `Removed ${person.firstName} ${person.lastName} from a client` });
+    const key = str(fd, "key");
+    if (key === "main") {
+      const client = await db.client.findUnique({ where: { id: clientId }, include: { people: { orderBy: { sort: "asc" }, take: 1 } } });
+      if (!client) throw new Error("Client not found");
+      const next = client.people[0];
+      if (!next) throw new Error("Add someone else first: a client always has a main contact.");
+      // Signatures on this client's papers: the old main contact's stay theirs (never the new one's), the new one's become the main contact's.
+      const onThisClient = { OR: [{ estimate: { project: { clientId } } }, { changeOrder: { project: { clientId } } }] };
+      await db.clientSignature.updateMany({ where: { personId: null, ...onThisClient }, data: { personId: `removed-${client.id}-${Date.now()}` } });
+      await db.clientSignature.updateMany({ where: { personId: next.id }, data: { personId: null } });
+      const oldLogin = client.userId;
+      await db.clientPerson.delete({ where: { id: next.id } });
+      await db.client.update({
+        where: { id: clientId },
+        data: { firstName: next.firstName, lastName: next.lastName, email: next.email, phone: next.phone, role: next.role, signs: next.signs, userId: next.userId },
+      });
+      if (oldLogin) await db.user.delete({ where: { id: oldLogin } }).catch(() => undefined);
+      // Their invitation (if one was waiting) is now the main contact's.
+      await db.invite.updateMany({ where: { clientId, personId: next.id, acceptedAt: null }, data: { personId: null } });
+      await logActivity({ userId: user.id, type: "client.person_removed", description: `Removed ${client.firstName} ${client.lastName} from a client; ${next.firstName} ${next.lastName} is now the main contact` });
+    } else {
+      const person = await db.clientPerson.findFirst({ where: { id: key, clientId } });
+      if (!person) throw new Error("That person is no longer on this client.");
+      await db.clientPerson.delete({ where: { id: person.id } });
+      if (person.userId) await db.user.delete({ where: { id: person.userId } }).catch(() => undefined);
+      await logActivity({ userId: user.id, type: "client.person_removed", description: `Removed ${person.firstName} ${person.lastName} from a client` });
+    }
     revalidateClient(clientId);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Changes could not be saved. Please try again." };
+  }
+}
+
+/** The client's name, edited at the top of its page: blank = made from the people who sign (client-people.ts). */
+export async function saveClientName(fd: FormData): Promise<Result> {
+  try {
+    await requireEdit("leads");
+    const id = str(fd, "id");
+    const { count } = await db.client.updateMany({ where: { id }, data: { name: strOrNull(fd, "name")?.slice(0, 120) ?? null } });
+    if (!count) throw new Error("Client not found");
+    revalidateClient(id);
     return { ok: true };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Changes could not be saved. Please try again." };

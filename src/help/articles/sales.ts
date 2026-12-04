@@ -108,10 +108,11 @@ export const SALES: HelpArticle[] = [
         heading: "A client's page",
         items: [
           { name: "Tags under the name", what: "Their portal (signed in, invited, or none yet), how many jobs, and where they came from." },
-          { name: "People", what: "A card per person: name, role (owner, spouse, lender…), email, phone, whether they sign, and their portal sign-in. **Edit** turns the card into fields; **Remove person** takes someone off (not the main contact, the first card). Signatures they already gave are kept." },
+          { name: "Edit name", what: "Beside the client's name at the top: what jobs, proposals and change orders call them. Leave it blank and it's made from the people who sign, like \"Floyd and Charlee Jordan\" or \"Floyd Jordan + 3 others\"." },
+          { name: "People", what: "A card per person: name, role (owner, spouse, lender…), email, phone, whether they sign, and their portal sign-in. **Edit** turns the card into fields; **Remove person** takes someone off, and signatures they already gave are kept. The first card is the main contact; removing them makes the next person the main contact (only when someone else is on the client)." },
           { name: "Signs proposals and change orders", what: "Checked: they get their own signature line, and a proposal or change order is approved only when everyone checked has signed. Unchecked (a lender, an attorney): they get the emails and can sign in, but don't sign." },
           { name: "Invite to portal", what: "On a person's card: emails them a link to choose their own password. A pending invite shows **Resend** and **Cancel**. **Reset password** emails a link to choose a new one; **Remove sign-in** deletes their sign-in, and you can invite them again later." },
-          { name: "Household / Edit", what: "**Client name** (what jobs, proposals and change orders call them; leave it blank and it's made from the people, like \"Floyd and Charlee Jordan\" or \"Floyd Jordan + 3 others\"), company, address, source and notes. **Save** keeps you where you are." },
+          { name: "Shared info / Edit", what: "What the household shares: company, address, source and notes (gate codes, preferences). **Save** keeps you where you are." },
           { name: "Jobs", what: "Their jobs, with status, start and contract value. **+ Start a job for them** opens a new job with this client already selected." },
           { name: "Delete", what: "Top right. Only a client with no jobs can be deleted." },
         ],

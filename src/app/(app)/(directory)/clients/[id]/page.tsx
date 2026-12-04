@@ -7,7 +7,7 @@ import { db } from "@/lib/db";
 import { contractValues } from "@/lib/projects";
 import { fmtDate, money } from "@/lib/utils";
 import { Badge, ConfirmForm } from "@/components/ui";
-import { ClientInfo } from "@/components/clients/client-info";
+import { ClientInfo, ClientName } from "@/components/clients/client-info";
 import { ClientPeople } from "@/components/clients/client-people";
 import { loadHouseholdCards } from "@/lib/client-people-server";
 import { deleteClient } from "../actions";
@@ -42,7 +42,9 @@ export default async function ClientDetailPage({ params, searchParams }: { param
         </Link>
         <div className="mt-1 flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
-            <h1 className="text-2xl font-semibold text-slate-900">{name}</h1>
+            <h1>
+              <ClientName id={client.id} shown={name} typed={client.name} canEdit={canEdit} className="text-2xl font-semibold text-slate-900" />
+            </h1>
             <div className="mt-1 flex flex-wrap gap-1.5">
               {portals ? (
                 <span className={`${pill} bg-emerald-50 text-emerald-800`}>Portal: {portals === house.people.length ? (portals === 1 ? "set up" : "all set up") : `${portals} of ${house.people.length} set up`}</span>
@@ -72,13 +74,13 @@ export default async function ClientDetailPage({ params, searchParams }: { param
       <ClientPeople clientId={client.id} people={house.people} canEdit={canEdit} resetFor={reset ?? null} />
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-        <ClientInfo client={client} autoName={house.autoName} canEdit={canEdit} startEditing={edit === "1"} />
+        <ClientInfo client={client} canEdit={canEdit} startEditing={edit === "1"} />
 
       <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
         <header className="flex items-center justify-between border-b border-slate-100 px-4 py-2.5">
           <h2 className="text-sm font-semibold text-slate-900">Jobs</h2>
           <Link href={`/projects/new?client=${client.id}`} className="text-xs font-medium text-blue-700 hover:underline">
-            + Start a job for {client.firstName}
+            + Start a job for {name}
           </Link>
         </header>
         {jobs ? (

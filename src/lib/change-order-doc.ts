@@ -45,9 +45,9 @@ export async function loadChangeOrderDoc(projectId: string, coId: string) {
     const one = (name: string, at: Date | null, as: string | null) => ({ role: "Client", name, approvedAt: onWall(at), as });
     // Approved before signatures were kept one by one (or with no client on the job): the one line it had.
     if (!client || (co!.clientApprovedAt && !co!.signatures.length)) return [one(client ? householdName(client) : "Client", co!.clientApprovedAt, co!.decidedBy)];
-    const { lines } = signatureLines(client, co!.signatures);
-    // Once the client has approved, the lines are the people who signed it (someone added later never did).
-    return lines.filter((l) => !co!.clientApprovedAt || l.signature).map((l) => one(l.person.name, l.signature?.signedAt ?? null, l.signature?.typed ?? null));
+    // Once the client has approved, the lines are the people who signed it, as they were then (whoever is on the client now).
+    if (co!.clientApprovedAt) return co!.signatures.map((sg) => one(sg.signerName, sg.signedAt, sg.typed));
+    return signatureLines(client, co!.signatures).lines.map((l) => one(l.person.name, l.signature?.signedAt ?? null, l.signature?.typed ?? null));
   }
   return {
     co: { ...co, decidedAt: onWall(co.decidedAt) },
