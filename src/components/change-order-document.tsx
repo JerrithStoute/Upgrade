@@ -23,7 +23,10 @@ export function ChangeOrderDocument({ d }: { d: ChangeOrderDoc }) {
   const prices = co.showPrices;
   // Client choices' price and allowance beside the difference (the panel can leave them off).
   const allow = hasSelections && prices && doc.allowance;
-  const signers = d.signers.length ? d.signers : [{ role: "Client", name: d.client ?? "Client", approvedAt: null, as: null }];
+  const clientSide = d.signers.length ? [] : [{ role: "Client", name: d.client ?? "Client", approvedAt: null, as: null }];
+  // The builder always has a line: the team members who approve it, else one for the company (signed on paper).
+  const builderSide = d.signers.some((x) => x.role === "Builder") ? [] : [{ role: "Company", name: d.company.name, approvedAt: null, as: null }];
+  const signers = [...builderSide, ...d.signers, ...clientSide];
   const st = STATUS[co.status] ?? { label: co.status, tone: "draft" as const };
   const decided = co.status === "APPROVED" || co.status === "DECLINED" ? co.decidedAt : null;
   const days = co.scheduleImpactDays;
@@ -152,8 +155,8 @@ export function ChangeOrderDocument({ d }: { d: ChangeOrderDoc }) {
       {co.closingText && doc.closing ? <p className="mt-6 whitespace-pre-line text-sm leading-relaxed text-slate-700">{co.closingText}</p> : null}
 
       {/* Approvals: a line for each signer */}
-      <SignBox statement="The changes, price and schedule above are approved, and become part of the contract.">
-        <div className={cn("mt-5 grid grid-cols-1 gap-8", signers.length > 1 && "sm:grid-cols-2")}>
+      <SignBox statement="The changes, price and schedule above are approved.">
+        <div className={cn("mt-5 grid grid-cols-1 gap-8", "sm:grid-cols-2")}>
           {signers.map((s, i) => {
             // Declined: said once, on the first client line not signed.
             const declined = co.status === "DECLINED" && i === signers.findIndex((x) => x.role === "Client" && !x.approvedAt);
@@ -161,7 +164,7 @@ export function ChangeOrderDocument({ d }: { d: ChangeOrderDoc }) {
               <div key={i}>
                 <SignLine
                   who={s.name}
-                  sub={s.role === "Client" ? null : d.company.name}
+                  sub={s.role === "Builder" ? d.company.name : null}
                   signed={s.approvedAt ? (s.as ?? s.name) : null}
                   stamp={
                     s.approvedAt

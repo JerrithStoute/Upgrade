@@ -12,7 +12,7 @@ import { runAsCompany } from "@/lib/tenant";
 import { createProjectEstimate } from "@/lib/estimate-lines";
 import { copyJob } from "@/lib/job-copy";
 import { PROJECT_STATUSES, PROJECT_TYPES } from "@/lib/constants";
-import { parseDateInput, str, strOrNull, titleCase } from "@/lib/utils";
+import { dateInput, fmtDate, parseDateInput, str, strOrNull, titleCase } from "@/lib/utils";
 
 function readProjectFields(fd: FormData) {
   const name = str(fd, "name");
@@ -113,6 +113,15 @@ async function updateJob(formData: FormData) {
     data: { ...data, actualEndDate, members: { deleteMany: {}, create: team.map((userId) => ({ userId })) } },
   });
   findSiteLater(user, id);
+  // The contract date (the approved estimate's): a date picked that isn't the one it has (keeps its time if unchanged).
+  const contractDate = parseDateInput(formData.get("contractDate"));
+  if (contractDate) {
+    const contract = await db.estimate.findFirst({ where: { projectId: id, status: "APPROVED" }, orderBy: { approvedAt: "desc" }, select: { id: true, approvedAt: true } });
+    if (contract && dateInput(contract.approvedAt) !== dateInput(contractDate)) {
+      await db.estimate.update({ where: { id: contract.id }, data: { approvedAt: contractDate } });
+      await logActivity({ projectId: id, userId: user.id, type: "project.updated", description: `Contract signed date changed to ${fmtDate(contractDate)}` });
+    }
+  }
   if (existing.status !== project.status) {
     await logActivity({
       projectId: project.id,

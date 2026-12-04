@@ -56,6 +56,8 @@ export default async function ProjectOverviewPage({ params, searchParams }: { pa
   const project = await getProject(id);
   const base = `/projects/${project.id}`;
   const now = (await companyClock()).now; // now, on the company's clock (for due / overdue)
+  // The contract date: when the estimate was approved (the change orders show it).
+  const contract = await db.estimate.findFirst({ where: { projectId: id, status: "APPROVED" }, orderBy: { approvedAt: "desc" }, select: { approvedAt: true } });
 
   const [financials, tasks, pendingSelections, pendingChangeOrders, openTodos, dailyLogs, activities, clients, managers, team, vendors, picked, choices] = await Promise.all([
     projectFinancials(project.id, project.contractAmount),
@@ -148,6 +150,7 @@ export default async function ProjectOverviewPage({ params, searchParams }: { pa
             zip: project.zip,
             startDate: project.startDate,
             actualEndDate: project.actualEndDate,
+            contractDate: contract?.approvedAt ?? null,
             description: project.description,
           }}
           client={client ? { id: client.id, name: `${client.firstName} ${client.lastName}`, company: client.company, phone: client.phone, email: client.email } : null}

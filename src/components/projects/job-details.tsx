@@ -23,6 +23,8 @@ export type JobDetailsValues = {
   zip: string | null;
   startDate: Date | null;
   actualEndDate: Date | null;
+  /** When the contract was signed (the approved estimate's date); null = no contract yet. */
+  contractDate: Date | null;
   description: string | null;
 };
 
@@ -174,6 +176,9 @@ export function JobDetails({
           {status === "COMPLETED" || j.actualEndDate
             ? field("Completed", <input name="actualEndDate" type="date" defaultValue={dateInput(j.actualEndDate)} aria-label="Completed on" className={`${box} !w-40`} />)
             : null}
+          {j.contractDate
+            ? field("Contract signed", <input name="contractDate" type="date" required defaultValue={dateInput(j.contractDate)} aria-label="Contract signed" className={`${box} !w-40`} />)
+            : null}
           <label className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2 border-t border-slate-100 py-1 text-sm">
             <span className="pt-1 text-slate-500">Description</span>
             <textarea name="description" rows={2} defaultValue={j.description ?? ""} className="input text-sm" />
@@ -215,6 +220,7 @@ export function JobDetails({
           {row("Address", address)}
           {row("Start", j.startDate ? fmtDate(j.startDate) : null)}
           {j.actualEndDate ? row("Completed", fmtDate(j.actualEndDate)) : null}
+          {j.contractDate ? row("Contract signed", fmtDate(j.contractDate)) : null}
           {row("Description", j.description ? <span className="whitespace-pre-line">{j.description}</span> : null)}
         </div>
       )}
