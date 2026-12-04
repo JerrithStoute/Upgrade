@@ -146,7 +146,7 @@ model User {
   // The Terms of Service they accepted (src/lib/terms.ts TERMS_VERSION, like "2026-11-23") and when.
   termsVersion      String?
   termsAcceptedAt   DateTime?
-  totpSecret       String? // two-step sign-in: the authenticator app's secret, encrypted
+  totpSecret        String? // two-step sign-in: the authenticator app's secret, encrypted
   totpEnabledAt     DateTime?
   backupCodes       String? // JSON: hashes of unused one-time backup codes
   // Time clock: pay per hour (null = not set) and salaried (no overtime).
@@ -164,6 +164,7 @@ model User {
   updatedAt         DateTime     @updatedAt
 
   client           Client?
+  clientPerson     ClientPerson?     @relation("ClientPersonLogin")
   timeOff          CalendarEvent[]   @relation("TimeOffFor")
   jobDelays        JobDelay[]
   approvedBills    VendorBill[]      @relation("BillApprover")
@@ -219,10 +220,67 @@ model Client {
   userId String? @unique
   user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
 
+  // A household (husband and wife, partners, an LLC's owners): the fields above are its main contact;
+  // `people` are the others. `name` is what it's called ("Floyd and Charlee Jordan"); null = made from its people
+  // (src/lib/client-people.ts). `role` and `signs`: the main contact's.
+  name   String?
+  role   String?
+  signs  Boolean        @default(true)
+  people ClientPerson[]
+
   projects Project[]
   leads    Lead[]
 
   @@index([companyId])
+}
+
+/// Someone else in a client's household besides its main contact: their own email, portal login and
+/// signature line. `signs`: proposals and change orders need their signature too.
+model ClientPerson {
+  id        String   @id @default(cuid())
+  // The company this belongs to (filled in by the program; see src/lib/tenant.ts).
+  companyId String   @default(dbgenerated("current_setting('app.company_id'::text)"))
+  clientId  String
+  client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  firstName String
+  lastName  String
+  email     String?
+  phone     String?
+  role      String? // Spouse, co-owner, lender, attorney…
+  signs     Boolean  @default(true)
+  sort      Int      @default(0)
+  userId    String?  @unique
+  user      User?    @relation("ClientPersonLogin", fields: [userId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([companyId])
+  @@index([clientId])
+}
+
+/// One client person's signature on a proposal or change order, from their portal: their typed name, when,
+/// and from where (IP address, browser) — the record behind the date stamp. `personId` null = the main contact.
+model ClientSignature {
+  id            String       @id @default(cuid())
+  // The company this belongs to (filled in by the program; see src/lib/tenant.ts).
+  companyId     String       @default(dbgenerated("current_setting('app.company_id'::text)"))
+  estimateId    String?
+  estimate      Estimate?    @relation(fields: [estimateId], references: [id], onDelete: Cascade)
+  changeOrderId String?
+  changeOrder   ChangeOrder? @relation(fields: [changeOrderId], references: [id], onDelete: Cascade)
+  // (Not linked: a person taken off the household keeps their signatures, and they never turn into the main contact's.)
+  personId      String?
+  // Who it is on file, and the name they typed.
+  signerName    String
+  typed         String
+  userId        String?
+  ip            String?
+  userAgent     String?
+  signedAt      DateTime     @default(now())
+
+  @@index([companyId])
+  @@index([estimateId])
+  @@index([changeOrderId])
 }
 
 // ---------------------------------------------------------------------------
@@ -386,51 +444,52 @@ model CostCode {
 
 /// status: DRAFT | SENT | APPROVED | DECLINED
 model Estimate {
-  id              String    @id @default(cuid())
+  id                String    @id @default(cuid())
   // The company this belongs to (filled in by the program; see src/lib/tenant.ts).
-  companyId       String    @default(dbgenerated("current_setting('app.company_id'::text)"))
-  projectId       String
-  project         Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  name            String    @default("Estimate")
-  version         Int       @default(1)
-  status          String    @default("DRAFT")
-  notes           String? // shown on proposal
-  terms           String?
-  defaultMarkup   Float     @default(20)
+  companyId         String    @default(dbgenerated("current_setting('app.company_id'::text)"))
+  projectId         String
+  project           Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name              String    @default("Estimate")
+  version           Int       @default(1)
+  status            String    @default("DRAFT")
+  notes             String? // shown on proposal
+  terms             String?
+  defaultMarkup     Float     @default(20)
   // The number actually quoted to the client (goes on the proposal); the line total is what it adds up to.
-  basePrice       Float?
-  totalSqFt       Float?
+  basePrice         Float?
+  totalSqFt         Float?
   // This estimate's proposal options (JSON); null = the company default.
-  proposalOptions String?
+  proposalOptions   String?
   // Markup, Margin & Tax table (JSON rows, see src/lib/markup.ts); null = one profit row at defaultMarkup.
-  markupTable     String?
-  sentAt          DateTime?
-  approvedAt      DateTime?
+  markupTable       String?
+  sentAt            DateTime?
+  approvedAt        DateTime?
   // The proposal in the client's portal: who sent it (they hear the answer), and the client's answer —
   // their typed signature on approving, their note on declining.
-  sentById        String?
-  signedBy        String?
-  decidedAt       DateTime?
-  decisionNote    String?
+  sentById          String?
+  signedBy          String?
+  decidedAt         DateTime?
+  decisionNote      String?
   // Locked by hand: no automatic updates from the takeoff, no edits, until unlocked.
-  lockedAt        DateTime?
+  lockedAt          DateTime?
   // "What changed": automatic updates from the takeoff since the last save (JSON, see takeoff-changes.ts).
-  autoNote        String?
+  autoNote          String?
   // The lines and spec items as last saved, kept when the takeoff first changes them (JSON) — "Put back what I bid".
-  autoBase        String?
+  autoBase          String?
   // "Copy exactly": the takeoff prices this draft keeps from the version it was copied from,
   // JSON { "<takeoff line>|<unit>": price }; null = today's prices. See takeoff-data.ts.
-  heldPrices      String?
-  heldFrom        Int?
+  heldPrices        String?
+  heldFrom          Int?
   // This version's own price change sheet for the client (JSON, see src/lib/price-sheet.ts); null = the company default.
   priceSheetOptions String?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
   items           EstimateItem[]
   priceSnapshots  PriceSnapshot[]
   specs           EstimateSpec[]
   parameterValues EstimateParameterValue[]
+  signatures      ClientSignature[]
 
   @@index([companyId])
 }
@@ -876,6 +935,7 @@ model ChangeOrder {
   items        ChangeOrderItem[]
   files        FileAsset[]
   invoiceItems InvoiceItem[]
+  signatures   ClientSignature[]
 
   @@unique([projectId, number])
   @@index([companyId])
@@ -2407,6 +2467,7 @@ model Invite {
   role        String    @default("STAFF") // the role they'll have (TEAM: ADMIN | STAFF)
   permissions String? // TEAM: JSON { positionId, access } — their position and their own changes
   clientId    String? // CLIENT: the client the portal login is for
+  personId    String? // CLIENT: someone else in that client's household (null = its main contact)
   vendorId    String? // VENDOR: the vendor
   tokenHash   String    @unique
   expiresAt   DateTime
@@ -2423,29 +2484,29 @@ model Invite {
 /// Connector signs in with username + password (only its hash is kept) and is tied to the
 /// QuickBooks company file it first synced with.
 model QbConnection {
-  id           String    @id @default(cuid())
+  id             String    @id @default(cuid())
   // The company this belongs to (filled in by the program; see src/lib/tenant.ts).
-  companyId    String    @unique @default(dbgenerated("current_setting('app.company_id'::text)"))
-  username     String    @unique
-  passwordHash String
-  fileId       String // the .qwc file's FileID
-  companyFile  String? // the QuickBooks company file (path), from the first sync
-  qbCompany    String? // its company name, as QuickBooks has it
-  lastSyncAt   DateTime?
-  lastError    String?
-  lastSummary  String? // what the last update brought in ("3 bills brought in or changed")
+  companyId      String    @unique @default(dbgenerated("current_setting('app.company_id'::text)"))
+  username       String    @unique
+  passwordHash   String
+  fileId         String // the .qwc file's FileID
+  companyFile    String? // the QuickBooks company file (path), from the first sync
+  qbCompany      String? // its company name, as QuickBooks has it
+  lastSyncAt     DateTime?
+  lastError      String?
+  lastSummary    String? // what the last update brought in ("3 bills brought in or changed")
   // Bills and payments are read as changed since this (null: the last 12 months are read).
-  billsSince   DateTime?
+  billsSince     DateTime?
   // The QuickBooks item an invoice line goes on when its cost code isn't linked to one.
-  invoiceItemId String?
+  invoiceItemId  String?
   // Invoices get the job's class — the one on its bills (off: no class, as QuickBooks does on its own).
-  classFromBills Boolean @default(false)
+  classFromBills Boolean   @default(false)
   // The Web Connector session in progress: its ticket and what's left to ask for (JSON).
-  ticket       String?   @unique
-  ticketState  String?
-  ticketAt     DateTime?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  ticket         String?   @unique
+  ticketState    String?
+  ticketAt       DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 }
 
 /// A QuickBooks list entry as last read: kind VENDOR | CUSTOMER (customers and their jobs) |
@@ -2664,23 +2725,23 @@ model RateLimit {
 /// A person's own mailbox, connected so emails they send (bids, POs, to clients) go from their own address
 /// (src/lib/mailbox.ts). The tokens are sealed (secret-box.ts). Send-only: the program can't read their mail.
 model Mailbox {
-  id             String    @id @default(cuid())
+  id           String    @id @default(cuid())
   // The company this belongs to (filled in by the program; see src/lib/tenant.ts).
-  companyId      String    @default(dbgenerated("current_setting('app.company_id'::text)"))
-  userId         String    @unique
-  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  companyId    String    @default(dbgenerated("current_setting('app.company_id'::text)"))
+  userId       String    @unique
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   // "gmail" (later "outlook", "other")
-  provider       String
+  provider     String
   // The address it sends from.
-  email          String
-  refreshToken   String
-  accessToken    String?
-  accessUntil    DateTime?
+  email        String
+  refreshToken String
+  accessToken  String?
+  accessUntil  DateTime?
   // It stopped working (disconnected at Google, password changed…): emails go from the program until reconnected.
-  brokenAt       DateTime?
-  problem        String?
-  createdAt      DateTime  @default(now())
-  lastSentAt     DateTime?
+  brokenAt     DateTime?
+  problem      String?
+  createdAt    DateTime  @default(now())
+  lastSentAt   DateTime?
 
   @@index([companyId])
 }

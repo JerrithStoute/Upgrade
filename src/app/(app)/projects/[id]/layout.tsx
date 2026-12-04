@@ -13,13 +13,14 @@ import { ConfirmForm } from "@/components/ui/confirm-form";
 import { removeSample } from "../sample-actions";
 import { db } from "@/lib/db";
 import { showsWarranty } from "@/lib/warranty";
+import { householdName } from "@/lib/client-people";
 
 export default async function ProjectLayout({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {
   const { id } = await params;
   const [user, project, warranty] = await Promise.all([requireStaff(), getProject(id), db.warrantyRequest.count({ where: { projectId: id } })]);
   const base = `/projects/${project.id}`;
   const address = [project.address, project.city, project.state].filter(Boolean).join(", ");
-  const clientName = project.client ? `${project.client.firstName} ${project.client.lastName}` : "No client";
+  const clientName = project.client ? householdName(project.client) : "No client";
   const kind = project.isSpec ? "Spec home" : project.type === "NEW_HOME" ? "Custom home" : titleCase(project.type);
   const pill = "rounded-full px-2.5 py-0.5 text-xs font-medium";
   const small = "inline-flex h-7 items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50";
@@ -63,7 +64,7 @@ export default async function ProjectLayout({ children, params }: { children: Re
               <div className="mt-1 flex flex-wrap items-center gap-1.5">
                 <Badge status={project.status} />
                 {project.client ? (
-                  <Link href={`/clients/${project.client.id}`} className={cn(pill, "bg-blue-50 text-blue-800 hover:bg-blue-100")}>
+                  <Link href={`${base}/client`} className={cn(pill, "bg-blue-50 text-blue-800 hover:bg-blue-100")} title="The client's people, emails and portal sign-ins">
                     {clientName}
                   </Link>
                 ) : null}
@@ -109,6 +110,7 @@ export default async function ProjectLayout({ children, params }: { children: Re
         <Tabs
           items={[
             { href: base, label: "Overview", exact: true },
+            ...(project.client ? [{ href: `${base}/client`, label: "Client" }] : []),
             { href: `${base}/plans`, label: "Plans" },
             { href: `${base}/materials`, label: "Material list" },
             { href: `${base}/takeoff`, label: "Takeoff" },

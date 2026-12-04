@@ -1,5 +1,6 @@
 "use server";
 
+import { clearSignatures } from "@/lib/client-sign";
 import { friendly } from "@/lib/friendly-action";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -166,6 +167,8 @@ export const markEstimateSent = friendly(async function markEstimateSent(formDat
   const est = await loadEstimate(projectId, id);
   if (est.status !== "DRAFT") throw new Error("Only draft estimates can be sent");
   await db.estimate.update({ where: { id }, data: { status: "SENT", sentAt: new Date(), sentById: user.id } });
+  // Sent fresh: signatures from an earlier send don't count.
+  await clearSignatures({ estimateId: id });
   // The client has a number now: the Material list as priced today is kept (escalation is measured from it).
   await takeBidSnapshot(projectId, id, "SENT", { userId: user.id }).catch((e) => console.error("Sent snapshot failed", e));
   const project = await loadProject(projectId);

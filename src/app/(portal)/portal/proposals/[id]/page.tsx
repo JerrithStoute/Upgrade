@@ -13,6 +13,8 @@ import { SubmitButton } from "@/components/ui";
 import { PrintButton } from "@/app/(app)/projects/[id]/_components/print-button";
 import { ProposalPaper } from "@/app/(app)/projects/[id]/estimate/[estimateId]/proposal/proposal-view";
 import { approveProposal, declineProposal } from "../../actions";
+import { mySigning } from "@/lib/client-sign";
+import { ESignConsent, OthersSign, SignedWaiting } from "@/components/portal/sign-parts";
 
 export const metadata = { title: "Proposal" };
 
@@ -30,10 +32,13 @@ export default async function PortalProposalPage({ params }: { params: Promise<{
   if (!p) notFound();
   // The finished numbers only — the cost lines behind them stay on the server.
   const doc = clientCopy(buildProposal(p.specs, p.options, p.estimate.basePrice, p.extras));
-  const { now } = await companyClock();
-  const waiting = est.status === "SENT" || (user.preview && est.status === "DRAFT");
+  const { now, wall } = await companyClock();
+  const open = est.status === "SENT" || (user.preview && est.status === "DRAFT");
+  // Every signer in the household signs (client-people.ts): this person may have, or may not be one.
+  const me = await mySigning({ estimateId: est.id }, user.clientId, user.id, user.preview);
+  const waiting = open && me.canSign;
   // Past its "good through" day: no Approve — they ask for an updated one.
-  const expired = waiting && proposalExpired(p.pricedOn, p.options.validDays, fmtDate(now, "yyyy-MM-dd"));
+  const expired = open && proposalExpired(p.pricedOn, p.options.validDays, fmtDate(now, "yyyy-MM-dd"));
   const o = {
     cover: p.options.cover,
     intro: p.options.intro,
@@ -52,6 +57,8 @@ export default async function PortalProposalPage({ params }: { params: Promise<{
     ? { label: "Expired", tone: "bg-slate-100 text-slate-600" }
     : waiting
     ? { label: "Waiting on you", tone: "bg-amber-50 text-amber-800" }
+    : open
+    ? { label: "Waiting on signatures", tone: "bg-amber-50 text-amber-800" }
     : est.status === "APPROVED"
       ? { label: "Approved", tone: "bg-emerald-50 text-emerald-800" }
       : est.status === "DECLINED"
@@ -88,7 +95,7 @@ export default async function PortalProposalPage({ params }: { params: Promise<{
           <h1 className="mt-0.5 text-lg font-semibold text-slate-900">{p.cover.projectName}</h1>
           <p className="mt-2 text-xs text-slate-500">Total</p>
           <p className="text-2xl font-semibold tabular-nums text-slate-900">{money(doc.total)}</p>
-          {goodThrough && waiting && !expired ? <p className="text-xs text-slate-500">Good through {fmtDate(goodThrough, "MMM d")}</p> : null}
+          {goodThrough && open && !expired ? <p className="text-xs text-slate-500">Good through {fmtDate(goodThrough, "MMM d")}</p> : null}
 
           {expired ? (
             <div className="mt-3 space-y-2 border-t border-slate-100 pt-3">
@@ -120,6 +127,8 @@ export default async function PortalProposalPage({ params }: { params: Promise<{
                   Your full name (signature)
                   <input name="signature" className="input mt-1" required defaultValue={user.name} autoComplete="name" />
                 </label>
+                <ESignConsent />
+                {me.waiting.length ? <p className="text-xs text-slate-500">{me.waiting.join(" and ")} sign{me.waiting.length === 1 ? "s" : ""} too; it&apos;s approved when everyone has.</p> : null}
                 <SubmitButton variant="success" pendingText="Approving…" className="w-full justify-center">
                   <Check className="h-4 w-4" /> Approve proposal
                 </SubmitButton>
@@ -136,10 +145,14 @@ export default async function PortalProposalPage({ params }: { params: Promise<{
                 </form>
               </details>
             </div>
+          ) : open && me.mine ? (
+            <SignedWaiting when={wall(me.mine.signedAt)} typed={me.mine.typed} waiting={me.waiting} />
+          ) : open ? (
+            <OthersSign waiting={me.waiting} />
           ) : est.status === "APPROVED" ? (
             <p className="mt-3 flex items-start gap-1.5 border-t border-slate-100 pt-3 text-sm text-emerald-700">
               <Check className="mt-0.5 h-4 w-4 shrink-0" />
-              {est.signedBy ? `You approved this ${day(est.decidedAt ?? est.approvedAt)}, signed ${est.signedBy}` : `Approved ${day(est.decidedAt ?? est.approvedAt)}`}
+              {est.signedBy ? `Approved ${day(est.decidedAt ?? est.approvedAt)}, signed ${est.signedBy}` : `Approved ${day(est.decidedAt ?? est.approvedAt)}`}
             </p>
           ) : est.status === "DECLINED" ? (
             <div className="mt-3 border-t border-slate-100 pt-3 text-sm text-rose-700">

@@ -11,7 +11,7 @@ import { parseMarkupTable, tableExtras } from "./markup";
 export async function getProject(id: string) {
   const project = await db.project.findUnique({
     where: { id },
-    include: { client: true, manager: true },
+    include: { client: { include: { people: { orderBy: { sort: "asc" } } } }, manager: true },
   });
   if (!project) notFound();
   return project;

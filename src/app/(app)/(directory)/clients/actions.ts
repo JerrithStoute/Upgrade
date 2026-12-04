@@ -29,6 +29,27 @@ function readClientFields(fd: FormData) {
   };
 }
 
+/** The household's own info (its people are saved one by one: savePerson). */
+function readHouseholdFields(fd: FormData) {
+  return {
+    name: strOrNull(fd, "name")?.slice(0, 120) ?? null,
+    company: strOrNull(fd, "company"),
+    address: strOrNull(fd, "address"),
+    city: strOrNull(fd, "city"),
+    state: strOrNull(fd, "state"),
+    zip: strOrNull(fd, "zip"),
+    source: strOrNull(fd, "source"),
+    notes: strOrNull(fd, "notes"),
+  };
+}
+
+/** A client shows on its page and on each of its jobs' Client tab. */
+function revalidateClient(id: string) {
+  revalidatePath("/clients");
+  revalidatePath(`/clients/${id}`);
+  revalidatePath("/projects/[id]", "layout");
+}
+
 export const createClient = friendly(async function createClient(formData: FormData) {
   const user = await requireEdit("leads");
   const data = readClientFields(formData);
@@ -50,9 +71,8 @@ export async function saveClientInfo(fd: FormData): Promise<Result> {
     await requireEdit("leads");
     const id = str(fd, "id");
     if (!(await db.client.findUnique({ where: { id }, select: { id: true } }))) throw new Error("Client not found");
-    await db.client.update({ where: { id }, data: readClientFields(fd) });
-    revalidatePath("/clients");
-    revalidatePath(`/clients/${id}`);
+    await db.client.update({ where: { id }, data: readHouseholdFields(fd) });
+    revalidateClient(id);
     return { ok: true };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Changes could not be saved. Please try again." };
@@ -76,55 +96,120 @@ export const deleteClient = friendly(async function deleteClient(formData: FormD
   redirect("/clients");
 });
 
+/**
+ * One person in the household, edited (or added) right on their card: the main contact ("main") is the client's own
+ * name, email and phone; anyone else is a ClientPerson ("new" adds one).
+ */
+export async function savePerson(fd: FormData): Promise<Result> {
+  try {
+    const user = await requireEdit("leads");
+    const clientId = str(fd, "clientId");
+    const key = str(fd, "key");
+    const client = await db.client.findUnique({ where: { id: clientId }, select: { id: true, _count: { select: { people: true } } } });
+    if (!client) throw new Error("Client not found");
+    const firstName = str(fd, "firstName").slice(0, 80);
+    const lastName = str(fd, "lastName").slice(0, 80);
+    if (!firstName || !lastName) throw new Error("Enter a first and last name.");
+    const email = strOrNull(fd, "email")?.toLowerCase() ?? null;
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Enter a valid email address.");
+    const data = { firstName, lastName, email, phone: strOrNull(fd, "phone"), role: strOrNull(fd, "role")?.slice(0, 60) ?? null, signs: fd.get("signs") === "on" };
+    if (key === "main") await db.client.update({ where: { id: clientId }, data });
+    else if (key === "new") {
+      await db.clientPerson.create({ data: { ...data, clientId, sort: client._count.people + 1 } });
+      await logActivity({ userId: user.id, type: "client.person_added", description: `Added ${firstName} ${lastName} to a client` });
+    } else {
+      const { count } = await db.clientPerson.updateMany({ where: { id: key, clientId }, data });
+      if (!count) throw new Error("That person is no longer on this client.");
+    }
+    revalidateClient(clientId);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Changes could not be saved. Please try again." };
+  }
+}
+
+/** Takes someone off the household (not the main contact): their portal sign-in goes too; signatures they gave stay. */
+export async function removePerson(fd: FormData): Promise<Result> {
+  try {
+    const user = await requireEdit("leads");
+    const clientId = str(fd, "clientId");
+    const person = await db.clientPerson.findFirst({ where: { id: str(fd, "key"), clientId } });
+    if (!person) throw new Error("That person is no longer on this client.");
+    await db.clientPerson.delete({ where: { id: person.id } });
+    if (person.userId) await db.user.delete({ where: { id: person.userId } }).catch(() => undefined);
+    await logActivity({ userId: user.id, type: "client.person_removed", description: `Removed ${person.firstName} ${person.lastName} from a client` });
+    revalidateClient(clientId);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Changes could not be saved. Please try again." };
+  }
+}
+
+/** The main contact (no personId) or someone else in the household: who they are and their sign-in. */
+async function personOf(fd: FormData) {
+  const id = str(fd, "id");
+  const personId = strOrNull(fd, "personId");
+  const client = await db.client.findUnique({ where: { id }, include: { user: true } });
+  if (!client) throw new Error("Client not found.");
+  if (!personId) return { id, client, personId: null, name: `${client.firstName} ${client.lastName}`.trim(), email: client.email, user: client.user };
+  const p = await db.clientPerson.findFirst({ where: { id: personId, clientId: id }, include: { user: true } });
+  if (!p) throw new Error("That person is no longer on this client.");
+  return { id, client, personId, name: `${p.firstName} ${p.lastName}`.trim(), email: p.email, user: p.user };
+}
+
+/** Back to where the button was: the client's page, or a job's Client tab. */
+const backTo = (fd: FormData, id: string) => {
+  const back = strOrNull(fd, "back");
+  return back && /^\/projects\/[\w-]+\/client$/.test(back) ? back : `/clients/${id}`;
+};
+
 /** Invites the client to their portal: an email with a link to choose their own password. */
 export const grantPortalAccess = friendly(async function grantPortalAccess(formData: FormData) {
   const user = await requireEdit("leads");
-  const id = str(formData, "id");
-  const client = await db.client.findUnique({ where: { id } });
-  if (!client) throw new Error("Client not found.");
-  if (client.userId) throw new Error("This client already has portal access.");
-  const row = await invite({ kind: "CLIENT", email: str(formData, "email"), name: `${client.firstName} ${client.lastName}`.trim(), clientId: id }, user);
-  if (!client.email) await db.client.update({ where: { id }, data: { email: row.email } });
-  await logActivity({ userId: user.id, type: "client.portal_invited", description: `Invited ${client.firstName} ${client.lastName} to the client portal (${row.email})` });
-  revalidatePath(`/clients/${id}`);
+  const who = await personOf(formData);
+  if (who.user) throw new Error(`${who.name} already has portal access.`);
+  const row = await invite({ kind: "CLIENT", email: str(formData, "email"), name: who.name, clientId: who.id, personId: who.personId }, user);
+  if (!who.email) {
+    if (who.personId) await db.clientPerson.update({ where: { id: who.personId }, data: { email: row.email } });
+    else await db.client.update({ where: { id: who.id }, data: { email: row.email } });
+  }
+  await logActivity({ userId: user.id, type: "client.portal_invited", description: `Invited ${who.name} to the client portal (${row.email})` });
+  revalidateClient(who.id);
 });
 
 export const resendPortalInvite = friendly(async function resendPortalInvite(formData: FormData) {
   const user = await requireEdit("leads");
   await resendInvite(str(formData, "inviteId"), user);
-  revalidatePath(`/clients/${str(formData, "id")}`);
+  revalidateClient(str(formData, "id"));
 });
 
 export const cancelPortalInvite = friendly(async function cancelPortalInvite(formData: FormData) {
   await requireEdit("leads");
   await cancelInvite(str(formData, "inviteId"));
-  revalidatePath(`/clients/${str(formData, "id")}`);
+  revalidateClient(str(formData, "id"));
 });
 
-/** Emails the client a link to choose a new password (nobody types one for them). */
+/** Emails the client person a link to choose a new password (nobody types one for them). */
 export const resetPortalPassword = friendly(async function resetPortalPassword(formData: FormData) {
   await requireEdit("leads");
-  const id = str(formData, "id");
-  const client = await db.client.findUnique({ where: { id }, include: { user: true } });
-  if (!client?.user) throw new Error("This client does not have portal access.");
-  await sendResetEmail(client.user);
-  revalidatePath(`/clients/${id}`);
-  redirect(`/clients/${id}?reset=1`);
+  const who = await personOf(formData);
+  if (!who.user) throw new Error(`${who.name} does not have portal access.`);
+  await sendResetEmail(who.user);
+  revalidateClient(who.id);
+  redirect(`${backTo(formData, who.id)}?reset=${encodeURIComponent(who.user.email)}`);
 });
 
 export const revokePortalAccess = friendly(async function revokePortalAccess(formData: FormData) {
   const user = await requireEdit("leads");
-  const id = str(formData, "id");
-  const client = await db.client.findUnique({ where: { id } });
-  if (!client?.userId) throw new Error("This client does not have portal access.");
-  await db.user.delete({ where: { id: client.userId } });
+  const who = await personOf(formData);
+  if (!who.user) throw new Error(`${who.name} does not have portal access.`);
+  await db.user.delete({ where: { id: who.user.id } });
   await logActivity({
     userId: user.id,
     type: "client.portal_revoked",
-    description: `Revoked portal access for ${client.firstName} ${client.lastName}`,
+    description: `Revoked portal access for ${who.name}`,
   });
-  revalidatePath(`/clients/${id}`);
-  revalidatePath("/clients");
+  revalidateClient(who.id);
 });
 
 /**

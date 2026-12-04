@@ -9,6 +9,9 @@ import { loadChangeOrderDoc } from "@/lib/change-order-doc";
 import { ChangeOrderDocument } from "@/components/change-order-document";
 import { SubmitButton } from "@/components/ui";
 import { approveChangeOrder, declineChangeOrder } from "../../actions";
+import { mySigning } from "@/lib/client-sign";
+import { companyClock } from "@/lib/company-zone";
+import { ESignConsent, OthersSign, SignedWaiting } from "@/components/portal/sign-parts";
 
 export const metadata = { title: "Change Order" };
 
@@ -27,12 +30,18 @@ export default async function PortalChangeOrderDetailPage({ params }: { params: 
   if (!doc) notFound();
   // Waiting on this client's signature (it may still need your team's approvals after).
   // (A draft previewed in Client view shows the approval part as the client will get it.)
-  const pending = (co.status === "PENDING_APPROVAL" || (user.preview && co.status === "DRAFT")) && co.clientApproval && !co.clientApprovedAt;
+  const waitingOnClient = (co.status === "PENDING_APPROVAL" || (user.preview && co.status === "DRAFT")) && co.clientApproval && !co.clientApprovedAt;
+  // Every signer in the household signs (client-people.ts): this person may have, or may not be one.
+  const me = await mySigning({ changeOrderId: co.id }, user.clientId, user.id, user.preview);
+  const pending = waitingOnClient && me.canSign;
+  const { wall } = await companyClock();
   const days = co.scheduleImpactDays || 0;
 
   const client = doc.signers.find((x) => x.role === "Client");
   const status = pending
     ? { label: "Waiting on you", tone: "bg-amber-50 text-amber-800" }
+    : waitingOnClient
+      ? { label: "Waiting on signatures", tone: "bg-amber-50 text-amber-800" }
     : co.status === "APPROVED"
       ? { label: "Approved", tone: "bg-emerald-50 text-emerald-800" }
       : co.status === "DECLINED"
@@ -97,6 +106,8 @@ export default async function PortalChangeOrderDetailPage({ params }: { params: 
                   Your full name (signature)
                   <input name="signature" className="input mt-1" required defaultValue={user.name} autoComplete="name" />
                 </label>
+                <ESignConsent />
+                {me.waiting.length ? <p className="text-xs text-slate-500">{me.waiting.join(" and ")} sign{me.waiting.length === 1 ? "s" : ""} too; it&apos;s approved when everyone has.</p> : null}
                 <SubmitButton variant="success" pendingText="Approving…" className="w-full justify-center">
                   <Check className="h-4 w-4" /> Approve
                 </SubmitButton>
@@ -116,10 +127,14 @@ export default async function PortalChangeOrderDetailPage({ params }: { params: 
                 </form>
               </details>
             </div>
+          ) : waitingOnClient && me.mine ? (
+            <SignedWaiting when={wall(me.mine.signedAt)} typed={me.mine.typed} waiting={me.waiting} />
+          ) : waitingOnClient ? (
+            <OthersSign waiting={me.waiting} />
           ) : client?.approvedAt ? (
             <p className="mt-3 flex items-start gap-1.5 border-t border-slate-100 pt-3 text-sm text-emerald-700">
-              <Check className="mt-0.5 h-4 w-4 shrink-0" /> You approved this {signed(client.approvedAt)}
-              {client.as ? `, signed ${client.as}` : ""}
+              <Check className="mt-0.5 h-4 w-4 shrink-0" /> Approved {signed(client.approvedAt)}
+              {doc.co.decidedBy ? `, signed ${doc.co.decidedBy}` : ""}
             </p>
           ) : co.status === "APPROVED" && doc.co.decidedAt ? (
             // Approved without their signature here (signed on paper, or no client approval needed).

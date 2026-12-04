@@ -14,6 +14,8 @@ import { syncSelectionChangeOrder } from "@/lib/billing-flow";
 import { fileSeen, requiredFiles } from "@/lib/file-views";
 import { headers } from "next/headers";
 import { clientApprovesProposal, clientDeclinesProposal } from "@/lib/estimate-decide";
+import { addSignature } from "@/lib/client-sign";
+import { joinNames } from "@/lib/client-people";
 import { emailChangeOrderAnswered, emailMessageFromClient, emailProposalAnswered, emailSelectionChosen } from "@/lib/notify-client";
 import { createWarranty, emailWarrantyReported, emailWarrantyToTeam, photosFrom, saveWarrantyPhotos } from "@/lib/warranty-server";
 import { warrantyNo } from "@/lib/warranty";
@@ -207,21 +209,36 @@ export const approveChangeOrder = friendly(async function approveChangeOrder(for
   const signature = str(formData, "signature");
   const note = strOrNull(formData, "note");
   if (!signature) throw new Error("Type your name to sign");
+  if (formData.get("consent") !== "on") throw new Error("Check the box to agree to sign electronically");
   const co = await ownedPendingChangeOrder(user.clientId, id);
 
-  // The client's signature; it's approved once every team member listed on it has approved too.
-  await db.changeOrder.update({
-    where: { id: co.id },
-    data: { clientApprovedAt: new Date(), decidedBy: signature, decisionNote: note },
+  // This person's signature. With several signers in the household, the client has approved once the last one signs;
+  // the change order is approved once every team member listed on it has approved too.
+  const signed = await addSignature({ changeOrderId: co.id }, user.clientId, user.id, signature);
+  if (!signed.done) {
+    await logActivity({
+      projectId: co.projectId,
+      userId: user.id,
+      type: "change_order.signed",
+      description: `${signed.me.name} signed change order #${co.number} "${co.title}" (signed ${signature}) — waiting on ${joinNames(signed.waiting.map((p) => p.name))}`,
+    });
+    revalidatePortal(co.projectId);
+    redirect(`/portal/change-orders/${co.id}`);
+  }
+  const { count } = await db.changeOrder.updateMany({
+    where: { id: co.id, clientApprovedAt: null },
+    data: { clientApprovedAt: new Date(), decidedBy: signed.typedNames.slice(0, 300), decisionNote: note },
   });
-  await finalizeIfApproved(co.id, user);
-  await logActivity({
-    projectId: co.projectId,
-    userId: user.id,
-    type: "change_order.approved",
-    description: `Client approved change order #${co.number} "${co.title}" (signed ${signature})`,
-  });
-  await emailChangeOrderAnswered(co.id);
+  if (count) {
+    await finalizeIfApproved(co.id, user);
+    await logActivity({
+      projectId: co.projectId,
+      userId: user.id,
+      type: "change_order.approved",
+      description: `Client approved change order #${co.number} "${co.title}" (signed ${signed.typedNames})`,
+    });
+    await emailChangeOrderAnswered(co.id);
+  }
   revalidatePortal(co.projectId);
   redirect(`/portal/change-orders/${co.id}`);
 });
@@ -258,8 +275,9 @@ export const approveProposal = friendly(async function approveProposal(formData:
   await stopIfPreview(user);
   const signature = str(formData, "signature");
   if (!signature) throw new Error("Type your name to sign");
-  const est = await clientApprovesProposal(user, str(formData, "id"), signature);
-  await emailProposalAnswered(est.id);
+  if (formData.get("consent") !== "on") throw new Error("Check the box to agree to sign electronically");
+  const { est, done } = await clientApprovesProposal(user, str(formData, "id"), signature);
+  if (done) await emailProposalAnswered(est.id);
   revalidatePortal(est.projectId);
   redirect(`/portal/proposals/${est.id}`);
 });

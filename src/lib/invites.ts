@@ -15,6 +15,8 @@ export type InviteInput = {
   /** TEAM: their position (src/lib/access.ts). */
   permissions?: { positionId?: string };
   clientId?: string | null;
+  /** CLIENT: someone else in the household (client-people.ts); null = its main contact. */
+  personId?: string | null;
   vendorId?: string | null;
 };
 
@@ -38,6 +40,7 @@ export async function invite(input: InviteInput, from: { id: string; name: strin
       role: input.kind === "TEAM" ? (input.role === "ADMIN" ? "ADMIN" : "STAFF") : input.kind,
       permissions: input.permissions ? JSON.stringify(input.permissions) : null,
       clientId: input.clientId ?? null,
+      personId: input.personId ?? null,
       vendorId: input.vendorId ?? null,
       tokenHash: hashToken(token),
       expiresAt: new Date(Date.now() + LINK_LIFE.INVITE),
@@ -65,7 +68,7 @@ export async function cancelInvite(id: string) {
 }
 
 /** Invitations still waiting to be accepted (of one kind, or for one client / vendor). */
-export function openInvites(where: { kind?: string; clientId?: string; vendorId?: string } = {}) {
+export function openInvites(where: { kind?: string; clientId?: string; personId?: string | null; vendorId?: string } = {}) {
   // One row per email (the newest): several links can be waiting for the same person.
   return db.invite.findMany({ where: { acceptedAt: null, ...where }, orderBy: { createdAt: "desc" }, distinct: ["email"], include: { invitedBy: { select: { name: true } } } });
 }

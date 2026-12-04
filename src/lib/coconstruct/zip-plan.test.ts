@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { parseEstimate } from "./estimate";
 import { isoDay, parseProjectData } from "./project-data";
-import { clientNames, zipPlan } from "./zip-plan";
+import { ccHousehold, clientNames, zipPlan } from "./zip-plan";
 import type { Row } from "./xlsx";
 
 // A made-up CoConstruct "Project Data" page, shaped like the real one (made-up people and job).
@@ -175,4 +175,22 @@ describe("Bring in from the ZIP", () => {
     assert.equal(byName("3100 Framing").p.role, "ESTIMATE");
     assert.equal(plan.basePrice, 661900);
   });
+});
+
+it("CoConstruct's two clients become a household, in the order the screen names them", () => {
+  const h = ccHousehold(
+    [
+      { name: "Charlee Jordan", email: "C@x.com ", phone: null },
+      { name: "Floyd Jordan", email: null, phone: "985" },
+    ],
+    "Floyd and Charlee",
+  );
+  assert.deepEqual(
+    h.map((p) => [p.firstName, p.lastName, p.email]),
+    [
+      ["Floyd", "Jordan", null],
+      ["Charlee", "Jordan", "c@x.com"],
+    ],
+  );
+  assert.deepEqual(ccHousehold([{ name: "Sam Client", email: null, phone: null }], "Sam"), []);
 });

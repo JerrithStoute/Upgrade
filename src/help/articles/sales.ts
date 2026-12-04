@@ -88,12 +88,13 @@ export const SALES: HelpArticle[] = [
     title: "Directory: Clients",
     group: "Directory",
     area: "leads",
-    pages: ["/clients", "/clients/new", "/clients/*", "/clients/*/edit"],
-    what: "**Clients** lists the people you build for: their contact details, their jobs, and their sign-in to the client portal, where they follow their job, make selections, approve change orders and view invoices.",
+    pages: ["/clients", "/clients/new", "/clients/*", "/clients/*/edit", "/projects/*/client"],
+    what: "**Clients** lists the people you build for: their contact details, their jobs, and their sign-in to the client portal, where they follow their job, make selections, approve change orders and view invoices. A client can be a household (a husband and wife, partners, an LLC's owners): each person has their own email, portal sign-in and signature line. A job's **Client** tab shows the same people and info without leaving the job.",
     how: [
       "Click **Directory** (the Clients tab), then **+ New client**. When creating a job, select **+ New client…** at the bottom of its client list instead to stay on the job. (A lead that becomes a job creates its client automatically.)",
       "Enter their name, contact details and address, and click **Create client**.",
-      "On the client's page, their email is already in the **Client portal** box: click **Invite**. They get an email to choose their own password and agree to The Builder Station's Terms of Service.",
+      "To add a spouse or anyone else, click **+ Add person** under the people cards (on the client's page or the job's **Client** tab).",
+      "On a person's card, click **Invite to portal**, check the email and click **Send invite**. They get an email to choose their own password and agree to The Builder Station's Terms of Service.",
     ],
     sections: [
       {
@@ -107,9 +108,10 @@ export const SALES: HelpArticle[] = [
         heading: "A client's page",
         items: [
           { name: "Tags under the name", what: "Their portal (signed in, invited, or none yet), how many jobs, and where they came from." },
-          { name: "Info / Edit", what: "Name, company, email, phone, address, source and notes (gate codes, preferences). **Edit** turns the box into fields; **Save** keeps you on their page." },
-          { name: "Client portal: Invite", what: "Emails them a link to choose their own password. A pending invite shows **Resend** and **Cancel**." },
-          { name: "Send password reset", what: "For a client who forgot their password. **Remove sign-in** deletes their portal sign-in; you can invite them again later." },
+          { name: "People", what: "A card per person: name, role (owner, spouse, lender…), email, phone, whether they sign, and their portal sign-in. **Edit** turns the card into fields; **Remove person** takes someone off (not the main contact, the first card). Signatures they already gave are kept." },
+          { name: "Signs proposals and change orders", what: "Checked: they get their own signature line, and a proposal or change order is approved only when everyone checked has signed. Unchecked (a lender, an attorney): they get the emails and can sign in, but don't sign." },
+          { name: "Invite to portal", what: "On a person's card: emails them a link to choose their own password. A pending invite shows **Resend** and **Cancel**. **Reset password** emails a link to choose a new one; **Remove sign-in** deletes their sign-in, and you can invite them again later." },
+          { name: "Household / Edit", what: "**Client name** (what jobs, proposals and change orders call them; leave it blank and it's made from the people, like \"Floyd and Charlee Jordan\" or \"Floyd Jordan + 3 others\"), company, address, source and notes. **Save** keeps you where you are." },
           { name: "Jobs", what: "Their jobs, with status, start and contract value. **+ Start a job for them** opens a new job with this client already selected." },
           { name: "Delete", what: "Top right. Only a client with no jobs can be deleted." },
         ],
@@ -122,7 +124,8 @@ export const SALES: HelpArticle[] = [
       },
     ],
     tips: [
-      "When you send a proposal, change order or invoice to a client with no sign-in yet, the email includes a link to set one up.",
+      "When you send a proposal, change order or invoice, everyone in the household with an email gets their own copy; anyone with no sign-in yet gets a link to set one up.",
+      "Each signer approves from their own sign-in: they type their name and check **I agree to sign electronically**. Each signature line shows its own date and time, and the time, IP address and browser are kept with it.",
       "A proposal past its **Pricing good for** date can't be approved in the portal: the client sees it expired and can ask for an updated one.",
     ],
     related: ["leads", "projects"],

@@ -102,7 +102,8 @@ test("adds a client", async () => {
 
 test("edits the client right on their page, then starts a job from it", async () => {
   const main = page.locator("main");
-  await main.getByRole("button", { name: "Edit" }).click();
+  // The first card is the main contact's (phone and email are on each person's card).
+  await main.getByRole("button", { name: "Edit" }).first().click();
   await main.locator("[name=phone]").fill("555-0142");
   await main.getByRole("button", { name: "Save" }).click();
   await expect(main.getByRole("link", { name: /555-0142/ })).toBeVisible();

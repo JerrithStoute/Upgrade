@@ -237,6 +237,8 @@ export const LIST_SETTINGS = new Set(["cost-codes", "estimate-parameters", "esti
 /** First part of an address (a job's tab, or a main page) → its area. */
 export const PATH_AREA: Record<string, AreaKey> = {
   // A job's tabs
+  // A job's Client tab: the client, as in the Directory.
+  client: "leads",
   estimate: "estimates",
   bids: "estimates",
   takeoff: "takeoffs",

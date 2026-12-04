@@ -1,5 +1,6 @@
 "use server";
 
+import { clearSignatures } from "@/lib/client-sign";
 import { friendly } from "@/lib/friendly-action";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -340,6 +341,8 @@ export const sendChangeOrder = friendly(async function sendChangeOrder(formData:
   const co = await loadCO(projectId, id);
   if (co.status !== "DRAFT") throw new Error("Only draft change orders can be sent");
   await db.changeOrder.update({ where: { id }, data: { status: "PENDING_APPROVAL", sentAt: new Date(), sentById: user.id } });
+  // Sent fresh: signatures from an earlier send don't count.
+  await clearSignatures({ changeOrderId: id });
   // The client is emailed when it needs their approval (and there's an address for them).
   const emailed = await emailChangeOrderToClient(id, user);
   await logActivity({

@@ -22,33 +22,57 @@ import type { PushKind } from "./push";
 
 type Person = { id: string; name: string; email: string };
 
-/** Where a client's email goes: the address on their page, and their portal sign-in's. */
+type Recipient = { personId: string | null; name: string; emails: string[]; portal: boolean };
+
+/**
+ * Where a client's email goes: everyone in the household (client-people.ts), each at the address on file
+ * and their portal sign-in's. `portal`: everyone reached has a sign-in.
+ */
 export async function clientContacts(clientId: string | null | undefined) {
-  if (!clientId) return { emails: [] as string[], portal: false, name: "", firstName: "" };
-  const c = await db.client.findUnique({ where: { id: clientId }, select: { firstName: true, lastName: true, email: true, user: { select: { email: true, active: true } } } });
-  if (!c) return { emails: [] as string[], portal: false, name: "", firstName: "" };
-  const portal = !!c.user?.active;
-  const emails = [...new Set([c.email ?? "", portal ? c.user!.email : ""].map((e) => e.trim().toLowerCase()).filter(Boolean))];
-  return { emails, portal, name: `${c.firstName} ${c.lastName}`.trim(), firstName: c.firstName };
+  const none = { emails: [] as string[], portal: false, name: "", firstName: "", people: [] as Recipient[] };
+  if (!clientId) return none;
+  const login = { select: { email: true, active: true } };
+  const c = await db.client.findUnique({
+    where: { id: clientId },
+    select: { firstName: true, lastName: true, name: true, email: true, user: login, people: { orderBy: { sort: "asc" }, select: { id: true, firstName: true, lastName: true, email: true, user: login } } },
+  });
+  if (!c) return none;
+  const one = (personId: string | null, first: string, last: string, email: string | null, user: { email: string; active: boolean } | null): Recipient => {
+    const portal = !!user?.active;
+    const emails = [...new Set([email ?? "", portal ? user!.email : ""].map((e) => e.trim().toLowerCase()).filter(Boolean))];
+    return { personId, name: `${first} ${last}`.trim(), emails, portal };
+  };
+  const seen = new Set<string>();
+  const people = [one(null, c.firstName, c.lastName, c.email, c.user), ...c.people.map((p) => one(p.id, p.firstName, p.lastName, p.email, p.user))]
+    // An address shared by two people (one family email) gets one copy.
+    .map((r) => ({ ...r, emails: r.emails.filter((e) => !seen.has(e) && !!seen.add(e)) }))
+    .filter((r) => r.emails.length);
+  return {
+    emails: people.flatMap((r) => r.emails),
+    portal: people.length > 0 && people.every((r) => r.portal),
+    name: `${c.firstName} ${c.lastName}`.trim(),
+    firstName: c.firstName,
+    people,
+  };
 }
 
 /**
- * A fresh portal invitation for a client with no sign-in yet — its link, not an email of its own.
+ * A fresh portal invitation for a client person with no sign-in yet — its link, not an email of its own.
  * Earlier links stay good (each lasts its 7 days): a client who gets three emails in a day can
  * click any of them. The first one used retires the rest.
  */
-async function inviteLink(clientId: string, email: string, name: string, from: Person) {
+async function inviteLink(clientId: string, personId: string | null, email: string, name: string, from: Person) {
   // An email signs in to one company: if it's already someone's login, there's no link to give.
   if (await systemDb.user.findUnique({ where: { email }, select: { id: true } })) return null;
   await db.invite.deleteMany({ where: { email, acceptedAt: null, expiresAt: { lt: new Date() } } });
   const token = randomToken();
   await db.invite.create({
-    data: { kind: "CLIENT", email, name: name || null, role: "CLIENT", clientId, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + LINK_LIFE.INVITE), invitedById: from.id },
+    data: { kind: "CLIENT", email, name: name || null, role: "CLIENT", clientId, personId, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + LINK_LIFE.INVITE), invitedById: from.id },
   });
   return appUrl(`/invite?token=${token}`);
 }
 
-/** One email to the client about something waiting in their portal. Returns the addresses it reached. */
+/** One email to each person in the client's household about something waiting in their portal. Returns the addresses it reached. */
 export async function tellClient(
   clientId: string | null | undefined,
   from: Person | null,
@@ -56,15 +80,21 @@ export async function tellClient(
 ) {
   const to = await clientContacts(clientId);
   if (!to.emails.length || !clientId) return [];
-  let button: { label: string; url: string } | undefined = { label: mail.label, url: appUrl(mail.path) };
-  let after: string[] = [];
-  if (!to.portal) {
-    const link = from ? await inviteLink(clientId, to.emails[0], to.name, from) : null;
-    button = link ? { label: "Set up your sign-in", url: link } : undefined;
-    after = link ? [`Choose a password, and you'll find it under ${mail.where}. The link expires in 7 days.`] : [];
+  const reached: string[] = [];
+  for (const person of to.people) {
+    let button: { label: string; url: string } | undefined = { label: mail.label, url: appUrl(mail.path) };
+    let after: string[] = [];
+    if (!person.portal) {
+      const link = from ? await inviteLink(clientId, person.personId, person.emails[0], person.name, from) : null;
+      button = link ? { label: "Set up your sign-in", url: link } : undefined;
+      after = link ? [`Choose a password, and you'll find it under ${mail.where}. The link expires in 7 days.`] : [];
+    }
+    // (No portal sign-in yet: nobody to buzz — the push goes to sign-ins only.)
+    reached.push(
+      ...(await sendCompanyMail(person.emails, { subject: mail.subject, heading: mail.heading, lines: mail.lines, sections: mail.sections, button, after, replyTo: from?.email, sendAs: from?.id, push: mail.push, customer: person.portal })),
+    );
   }
-  // (No portal sign-in yet: nobody to buzz — the push goes to sign-ins only.)
-  return sendCompanyMail(to.emails, { subject: mail.subject, heading: mail.heading, lines: mail.lines, sections: mail.sections, button, after, replyTo: from?.email, sendAs: from?.id, push: mail.push, customer: to.portal });
+  return reached;
 }
 
 const company = async () => (await db.company.findFirst({ select: { name: true } }))?.name ?? "Your builder";

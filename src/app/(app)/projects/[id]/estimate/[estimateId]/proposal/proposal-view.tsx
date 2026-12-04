@@ -14,7 +14,7 @@ import {
   type ProposalOptions,
   type ProposalSpec,
 } from "@/lib/proposal-options";
-import type { DocHead } from "@/lib/proposal-data";
+import type { ClientSignLine, DocHead } from "@/lib/proposal-data";
 import { DocFooter, DocHeader, PhotoRow, SectionTitle, SignBox, SignLine, TermsText, Th, docColors, type DocPill } from "@/components/doc-parts";
 import { buttonClasses } from "@/components/ui";
 import { LogoEditor } from "@/app/(app)/settings/logo-editor";
@@ -394,6 +394,7 @@ export function ProposalPaper({
       <Acceptance
         signer={o.signer.trim() || head.companyName}
         client={o.clientSignature ? (head.forName ?? "Client") : null}
+        clientLines={head.clientSigners ?? []}
         attachment={attachment}
         decision={decision ?? null}
       />
@@ -456,8 +457,10 @@ function pillFor(head: DocHead, decision: Decision): DocPill {
   return { ...st, label: `${st.label}${day}${decision?.kind === "APPROVED" ? " · signed" : ""}` };
 }
 
-function Acceptance({ signer, client, attachment, decision }: { signer: string; client: string | null; attachment: boolean; decision: Decision }) {
+function Acceptance({ signer, client, clientLines, attachment, decision }: { signer: string; client: string | null; clientLines: ClientSignLine[]; attachment: boolean; decision: Decision }) {
   const signed = decision?.kind === "APPROVED" ? decision : null;
+  // One line per signer in the client's household, each stamped when they sign; no household yet = one line.
+  const lines: ClientSignLine[] = client ? (clientLines.length ? clientLines : [{ name: client, typed: signed?.name ?? null, when: signed?.when ?? null }]) : [];
   return (
     <SignBox statement={`The specifications, prices and terms above${attachment ? ", including the allowances in Attachment A," : ""} are accepted.`}>
       {decision?.kind === "DECLINED" ? (
@@ -466,8 +469,10 @@ function Acceptance({ signer, client, attachment, decision }: { signer: string; 
           {decision.note ? <p className="whitespace-pre-line">{decision.note}</p> : null}
         </div>
       ) : (
-        <div className={cn("mt-5 grid grid-cols-1 gap-8", client && "sm:grid-cols-2")}>
-          {client ? <SignLine who={client} signed={signed?.name} stamp={signed ? `✓ Signed online ${signed.when}` : null} /> : null}
+        <div className={cn("mt-5 grid grid-cols-1 gap-8", lines.length && "sm:grid-cols-2")}>
+          {lines.map((l, i) => (
+            <SignLine key={i} who={l.name} signed={l.typed} stamp={l.typed ? `✓ Signed online${l.when ? ` ${l.when}` : ""}` : null} />
+          ))}
           <SignLine who={signer} />
         </div>
       )}

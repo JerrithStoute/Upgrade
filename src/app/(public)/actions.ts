@@ -170,8 +170,15 @@ export async function acceptInvite(_prev: FormState, fd: FormData): Promise<Form
     if (!count) throw new Error("This invitation has already been used.");
     const perms = invite.permissions ? (JSON.parse(invite.permissions) as Record<string, unknown>) : {};
     const role = invite.kind === "CLIENT" ? "CLIENT" : invite.kind === "VENDOR" ? "VENDOR" : invite.role === "ADMIN" ? "ADMIN" : "STAFF";
-    if (invite.kind === "CLIENT" && (!invite.clientId || !(await db.client.findFirst({ where: { id: invite.clientId, userId: null }, select: { id: true } }))))
-      throw new Error("This client already has a portal login.");
+    // A client's invitation is for its main contact (personId null) or someone else in the household.
+    if (
+      invite.kind === "CLIENT" &&
+      (!invite.clientId ||
+        !(invite.personId
+          ? await db.clientPerson.findFirst({ where: { id: invite.personId, clientId: invite.clientId, userId: null }, select: { id: true } })
+          : await db.client.findFirst({ where: { id: invite.clientId, userId: null }, select: { id: true } })))
+    )
+      throw new Error("This person already has a portal login.");
     if (invite.kind === "VENDOR" && (!invite.vendorId || !(await db.vendor.findFirst({ where: { id: invite.vendorId }, select: { id: true } }))))
       throw new Error("This vendor no longer exists.");
     const user = await db.user.create({
@@ -187,7 +194,10 @@ export async function acceptInvite(_prev: FormState, fd: FormData): Promise<Form
         vendorId: invite.kind === "VENDOR" ? invite.vendorId : null,
       },
     });
-    if (invite.kind === "CLIENT") await db.client.update({ where: { id: invite.clientId! }, data: { userId: user.id } });
+    if (invite.kind === "CLIENT") {
+      if (invite.personId) await db.clientPerson.update({ where: { id: invite.personId }, data: { userId: user.id } });
+      else await db.client.update({ where: { id: invite.clientId! }, data: { userId: user.id } });
+    }
     // Any other links waiting for this email are done with.
     await db.invite.deleteMany({ where: { email: invite.email, acceptedAt: null } });
     await logActivity({ userId: user.id, type: "user.joined", description: `${name} accepted an invitation (${invite.email})` });

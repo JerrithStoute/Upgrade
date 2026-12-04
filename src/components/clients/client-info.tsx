@@ -2,17 +2,15 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Mail, Pencil, Phone } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { fmtDate } from "@/lib/utils";
 import { saveClientInfo } from "@/app/(app)/(directory)/clients/actions";
 
 export type ClientInfoValues = {
   id: string;
-  firstName: string;
-  lastName: string;
+  /** The name typed for the household (null = made from its people: `autoName`). */
+  name: string | null;
   company: string | null;
-  email: string | null;
-  phone: string | null;
   address: string | null;
   city: string | null;
   state: string | null;
@@ -24,8 +22,11 @@ export type ClientInfoValues = {
 
 const box = "input !h-8 !py-0 text-sm";
 
-/** A client's info — and, with Edit, the same box as fields: saved right here, you stay on their page. */
-export function ClientInfo({ client: c, canEdit, startEditing }: { client: ClientInfoValues; canEdit: boolean; startEditing?: boolean }) {
+/**
+ * A client household's own info (its people have their own cards) — and, with Edit, the same box as fields:
+ * saved right here, you stay where you are. `autoName`: what it's called if no name is typed.
+ */
+export function ClientInfo({ client: c, autoName, canEdit, startEditing }: { client: ClientInfoValues; autoName: string; canEdit: boolean; startEditing?: boolean }) {
   const router = useRouter();
   const [editing, setEditing] = useState(!!startEditing && canEdit);
   const [error, setError] = useState<string | null>(null);
@@ -48,7 +49,6 @@ export function ClientInfo({ client: c, canEdit, startEditing }: { client: Clien
       aria-label={opts.label}
       maxLength={opts.maxLength}
       className={`${box} ${opts.className ?? ""}`}
-      required={key === "firstName" || key === "lastName"}
     />
   );
   const field = (name: string, children: React.ReactNode) => (
@@ -61,7 +61,7 @@ export function ClientInfo({ client: c, canEdit, startEditing }: { client: Clien
   return (
     <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
       <header className="flex items-center justify-between border-b border-slate-100 px-4 py-2.5">
-        <h2 className="text-sm font-semibold text-slate-900">Info</h2>
+        <h2 className="text-sm font-semibold text-slate-900">Household</h2>
         {canEdit && !editing ? (
           <button type="button" className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:underline" onClick={() => setEditing(true)}>
             <Pencil className="h-3 w-3" /> Edit
@@ -86,16 +86,8 @@ export function ClientInfo({ client: c, canEdit, startEditing }: { client: Clien
             });
           }}
         >
-          {field(
-            "Name",
-            <span className="grid grid-cols-2 gap-1.5">
-              {input("firstName", { label: "First name", placeholder: "First" })}
-              {input("lastName", { label: "Last name", placeholder: "Last" })}
-            </span>,
-          )}
+          {field("Client name", input("name", { label: "Client name", placeholder: autoName, maxLength: 120 }))}
           {field("Company", input("company", { label: "Company" }))}
-          {field("Email", input("email", { label: "Email", type: "email" }))}
-          {field("Phone", input("phone", { label: "Phone", type: "tel" }))}
           {field("Street", input("address", { label: "Street" }))}
           {field(
             "City, state, ZIP",
@@ -129,23 +121,8 @@ export function ClientInfo({ client: c, canEdit, startEditing }: { client: Clien
         </form>
       ) : (
         <div className="px-4 py-2">
+          {row("Client name", c.name ? c.name : <span className="text-slate-500">{autoName} <span className="text-xs text-slate-400">(from the people)</span></span>)}
           {row("Company", c.company)}
-          {row(
-            "Phone",
-            c.phone ? (
-              <a href={`tel:${c.phone}`} className="inline-flex items-center gap-1 text-blue-700 hover:underline">
-                <Phone className="h-3.5 w-3.5" /> {c.phone}
-              </a>
-            ) : null,
-          )}
-          {row(
-            "Email",
-            c.email ? (
-              <a href={`mailto:${c.email}`} className="inline-flex items-center gap-1 text-blue-700 hover:underline">
-                <Mail className="h-3.5 w-3.5" /> {c.email}
-              </a>
-            ) : null,
-          )}
           {row("Address", address)}
           {row("Source", c.source)}
           {row("Client since", fmtDate(c.createdAt))}

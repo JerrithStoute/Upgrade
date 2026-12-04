@@ -6,6 +6,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev"],
       "port": 3000
+    },
+    {
+      "name": "hybrid 3001",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "C:/Users/jerri/GitHub/Upgrade-hybrid", "run", "dev", "--", "-p", "3001"],
+      "port": 3001
     }
   ]
 }

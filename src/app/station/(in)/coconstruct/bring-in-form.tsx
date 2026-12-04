@@ -284,7 +284,7 @@ export function BringInForm({ builders }: { builders: { id: string; name: string
                     ))}
                     {zip.changeOrders.length === 0 ? <li className="py-1 text-slate-400">None</li> : null}
                   </ul>
-                  <p className="mt-1 text-xs text-slate-500">Approved ones come in as approved change orders. Declined and voided ones are excluded.</p>
+                  <p className="mt-1 text-xs text-slate-500">Approved ones come in as approved change orders. Declined and voided ones come in marked that way, for the record — they don’t count in the contract or budget.</p>
                 </div>
                 <div className="space-y-4">
                   <div>

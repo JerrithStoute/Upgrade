@@ -1,4 +1,5 @@
 import "server-only";
+import { householdName, signatureLines } from "./client-people";
 import { db } from "./db";
 import { getBrand } from "./company-brand";
 import { documentColors } from "./brand-style";
@@ -22,7 +23,7 @@ export async function loadProposal(projectId: string, estimateId: string) {
         specs: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] },
       },
     }),
-    db.project.findUnique({ where: { id: projectId }, include: { client: true } }),
+    db.project.findUnique({ where: { id: projectId }, include: { client: { include: { people: { orderBy: { sort: "asc" } } } } } }),
     db.company.findFirst(),
     db.selection.findMany({ where: { projectId }, include: { options: true } }),
     getBrand(),
@@ -81,13 +82,24 @@ export async function loadProposal(projectId: string, estimateId: string) {
   const tableAmounts = tableExtras(markup, estimate.items);
   const client = project.client;
   const companyName = company?.name ?? "Your Company";
-  const clientName = client ? `${client.firstName} ${client.lastName}`.trim() : null;
+  const clientName = client ? householdName(client) : null;
   const date = fmtDate(estimate.sentAt ?? estimate.updatedAt);
   const pricedOn = fmtDate(estimate.sentAt ?? estimate.updatedAt, "yyyy-MM-dd");
   const through = goodThroughDay(pricedOn, options.validDays);
   const { dateTime } = await companyClock();
   const colors = documentColors(brand.color);
   const decided = estimate.decidedAt ?? estimate.approvedAt;
+  // The client's signature lines: one per signer in the household, each with its own date stamp (client-people.ts).
+  const sigs = await db.clientSignature.findMany({ where: { estimateId }, orderBy: { signedAt: "asc" } });
+  const approved = estimate.status === "APPROVED";
+  const clientSigners: ClientSignLine[] = !client
+    ? []
+    : approved && !sigs.length
+      ? // Approved before signatures were kept one by one (or marked approved by you): the one line it had.
+        [{ name: householdName(client), typed: estimate.signedBy, when: estimate.signedBy ? dateTime(decided) : null }]
+      : signatureLines(client, sigs)
+          .lines.filter((l) => !approved || l.signature)
+          .map((l) => ({ name: l.person.name, typed: l.signature?.typed ?? null, when: l.signature ? dateTime(l.signature.signedAt) : null }));
 
   return {
     estimate,
@@ -129,6 +141,7 @@ export async function loadProposal(projectId: string, estimateId: string) {
       project: project.name,
       projectLines: [[project.address, cityLine(project)].filter(Boolean).join(", "), `Job #${project.number}`].filter(Boolean),
       footer: [companyName, company?.phone, company?.website].filter((x): x is string => !!x).join(" · "),
+      clientSigners,
     } satisfies DocHead,
     /** The client's approval (typed signature) or decline, once they've answered. */
     decision:
@@ -157,7 +170,12 @@ export type DocHead = {
   project: string;
   projectLines: string[];
   footer: string;
+  /** The client's signature lines (one per signer); empty = one plain line with the client's name. */
+  clientSigners?: ClientSignLine[];
 };
+
+/** One client signer's line: their name, and — once signed — what they typed and when. */
+export type ClientSignLine = { name: string; typed: string | null; when: string | null };
 
 const cityLine = (c: { city: string | null; state: string | null; zip: string | null } | null | undefined) =>
   c ? [[c.city, c.state].filter(Boolean).join(", "), c.zip].filter(Boolean).join(" ") : "";

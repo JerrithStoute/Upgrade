@@ -1,4 +1,5 @@
 import Link from "@/components/link";
+import { householdName } from "@/lib/client-people";
 import { Plus, Users } from "lucide-react";
 import { requireView } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -10,7 +11,7 @@ export default async function ClientsPage() {
   await requireView("leads");
 
   const clients = await db.client.findMany({
-    include: { _count: { select: { projects: true } } },
+    include: { _count: { select: { projects: true } }, people: { orderBy: { sort: "asc" } } },
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
   });
 
@@ -55,10 +56,10 @@ export default async function ClientsPage() {
           </THead>
           <tbody id="client-list" className="divide-y divide-slate-100">
             {clients.map((c) => (
-              <tr key={c.id} className="hover:bg-slate-50/60" data-find={[c.firstName, c.lastName, c.company, c.email, c.phone, c.city, c.state].filter(Boolean).join(" ").toLowerCase()}>
+              <tr key={c.id} className="hover:bg-slate-50/60" data-find={[householdName(c), ...c.people.flatMap((p) => [p.firstName, p.lastName, p.email, p.phone]), c.firstName, c.lastName, c.company, c.email, c.phone, c.city, c.state].filter(Boolean).join(" ").toLowerCase()}>
                 <Td>
                   <Link href={`/clients/${c.id}`} className="font-medium text-slate-900 hover:text-blue-700">
-                    {c.firstName} {c.lastName}
+                    {householdName(c)}
                   </Link>
                 </Td>
                 <Td>{c.company ?? <span className="text-slate-400">—</span>}</Td>

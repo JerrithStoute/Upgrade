@@ -6,13 +6,18 @@ import { changeOrderTotals, effectOnContract, parseApprovals, parseDocOptions, p
 import { companyClock } from "@/lib/company-zone";
 import { documentColors } from "./brand-style";
 import { photoCaption } from "./proposal-options";
+import { householdName, signatureLines } from "./client-people";
 
 /** Everything the printed change order shows: your letterhead, the client and job, lines, totals, effect on contract, signatures. */
 export async function loadChangeOrderDoc(projectId: string, coId: string) {
   const [co, company, brand, others, base, contract, files] = await Promise.all([
     db.changeOrder.findFirst({
       where: { id: coId, projectId },
-      include: { items: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] }, project: { include: { client: true } } },
+      include: {
+        items: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] },
+        project: { include: { client: { include: { people: { orderBy: { sort: "asc" } } } } } },
+        signatures: { orderBy: { signedAt: "asc" } },
+      },
     }),
     db.company.findFirst(),
     getBrand(),
@@ -35,6 +40,15 @@ export async function loadChangeOrderDoc(projectId: string, coId: string) {
   // Signed / declined at: shown on the company's clock.
   const { wall } = await companyClock();
   const onWall = (d: Date | null) => (d ? wall(d) : null);
+  // The client's lines: one per signer in the household, each with its own date stamp (client-people.ts).
+  function clientLines() {
+    const one = (name: string, at: Date | null, as: string | null) => ({ role: "Client", name, approvedAt: onWall(at), as });
+    // Approved before signatures were kept one by one (or with no client on the job): the one line it had.
+    if (!client || (co!.clientApprovedAt && !co!.signatures.length)) return [one(client ? householdName(client) : "Client", co!.clientApprovedAt, co!.decidedBy)];
+    const { lines } = signatureLines(client, co!.signatures);
+    // Once the client has approved, the lines are the people who signed it (someone added later never did).
+    return lines.filter((l) => !co!.clientApprovedAt || l.signature).map((l) => one(l.person.name, l.signature?.signedAt ?? null, l.signature?.typed ?? null));
+  }
   return {
     co: { ...co, decidedAt: onWall(co.decidedAt) },
     // What the client sees on the paper (the Print / PDF page's panel).
@@ -58,7 +72,7 @@ export async function loadChangeOrderDoc(projectId: string, coId: string) {
       ),
       logoUrl: brand.logoUrl,
     },
-    client: client ? `${client.firstName} ${client.lastName}`.trim() : null,
+    client: client ? householdName(client) : null,
     project: { name: project.name, number: project.number, lines: [project.address, cityLine(project)].filter((x): x is string => !!x) },
     contractDate: contract?.approvedAt ?? null,
     // Pictures print as a row of small pictures; other files as links.
@@ -71,9 +85,7 @@ export async function loadChangeOrderDoc(projectId: string, coId: string) {
     // Your team first, then the client.
     signers: [
       ...approvers.map((a) => ({ role: "Builder", name: a.name, approvedAt: approvals[a.id] ? wall(new Date(approvals[a.id])) : null, as: null as string | null })),
-      ...(co.clientApproval
-        ? [{ role: "Client", name: client ? `${client.firstName} ${client.lastName}`.trim() : "Client", approvedAt: onWall(co.clientApprovedAt), as: co.decidedBy }]
-        : []),
+      ...(co.clientApproval ? clientLines() : []),
     ],
   };
 }

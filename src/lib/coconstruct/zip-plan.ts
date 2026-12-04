@@ -40,7 +40,7 @@ export function zipCategoryPlan(c: CcCategory, s: CcSelectionInfo | undefined, p
   if (!s) return { plan, notes: ["Not found in CoConstruct's Specs & Selections"] };
   const co: CcChangeOrderInfo | null = changeOrderNamed(pd, s.changeOrder);
   if (co) {
-    notes.push(`Change order “${co.title}”: ${co.status}`);
+    notes.push(`Change order “${co.title}”: ${co.status}${co.approved ? "" : " (comes in as a record only, not in the contract)"}`);
     if (co.approved) return { plan: { ...plan, role: "CO", selection: false, coTitle: co.title, coDate: co.approvedOn ?? "" }, notes };
     return { plan: { ...plan, role: "SKIP", selection: false }, notes };
   }
@@ -78,3 +78,20 @@ export function clientNames(pd: CcProjectData) {
   return { first: p.slice(0, -1).join(" ") || p[0] || "", last: p.length > 1 ? p[p.length - 1] : "" };
 }
 
+/**
+ * CoConstruct's clients on a job as a household (two or more; one = none, the screen's name is used): split into
+ * first and last names, in the order the screen names them ("Floyd and Charlee" → Floyd first).
+ */
+export function ccHousehold(people: { name: string; email: string | null; phone: string | null }[], firstNames: string) {
+  const named = people.filter((p) => p.name.trim());
+  if (named.length < 2) return [];
+  const order = firstNames.toLowerCase();
+  return named
+    .map((p) => {
+      const w = p.name.trim().split(/\s+/);
+      return { firstName: w.length > 1 ? w.slice(0, -1).join(" ") : w[0], lastName: w.length > 1 ? w[w.length - 1] : "", email: p.email?.trim().toLowerCase() || null, phone: p.phone?.trim() || null };
+    })
+    .map((p, i) => ({ p, at: order.indexOf(p.firstName.toLowerCase()), i }))
+    .sort((a, b) => (a.at < 0 ? 1e6 + a.i : a.at) - (b.at < 0 ? 1e6 + b.i : b.at))
+    .map((x) => x.p);
+}

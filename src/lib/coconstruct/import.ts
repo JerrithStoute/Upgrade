@@ -8,8 +8,8 @@ import { allowanceAmount } from "../proposal-options";
 import { deleteUpload, saveUpload } from "../uploads";
 import { createHash } from "crypto";
 import { choiceOf, cents, estimateLines, plainName, type CcCategory, type CcEstimate, type CcItem, type CcPlan } from "./estimate";
-import { when, type CcProjectData, type CcSelectionInfo } from "./project-data";
-import { changeOrderNamed } from "./zip-plan";
+import { when, type CcChangeOrderInfo, type CcProjectData, type CcSelectionInfo } from "./project-data";
+import { ccHousehold, changeOrderNamed } from "./zip-plan";
 import type { CcZipFile } from "./zip";
 
 /**
@@ -81,12 +81,17 @@ export async function importCoConstructJob(companyId: string, est: CcEstimate, p
       return made.id;
     };
 
+    // Two or more clients in CoConstruct (husband and wife…): a household — the first named is the main contact,
+    // the others its people, each with their own email and signature line; the name is the one on the screen.
+    const household = ccHousehold(extra?.pd.clients ?? [], job.clientFirst);
+    const main = household[0];
     const client = await db.client.create({
       data: {
-        firstName: job.clientFirst.trim() || "Client",
-        lastName: job.clientLast.trim(),
-        email: job.email?.trim() || null,
-        phone: job.phone?.trim() || null,
+        firstName: main ? main.firstName : job.clientFirst.trim() || "Client",
+        lastName: main ? main.lastName || job.clientLast.trim() : job.clientLast.trim(),
+        name: main ? `${job.clientFirst} ${job.clientLast}`.replace(/\s+/g, " ").trim() || null : null,
+        email: (main ? main.email : null) ?? (job.email?.trim() || null),
+        phone: (main ? main.phone : null) ?? (job.phone?.trim() || null),
         notes: job.clientNotes?.trim() || null,
         address: job.address || null,
         city: job.city || null,
@@ -95,6 +100,8 @@ export async function importCoConstructJob(companyId: string, est: CcEstimate, p
         source: "CoConstruct",
       },
     });
+    for (const [i, p] of household.slice(1).entries())
+      await db.clientPerson.create({ data: { clientId: client.id, firstName: p.firstName, lastName: p.lastName || client.lastName, email: p.email, phone: p.phone, sort: i + 1 } });
     const project = await db.project.create({
       data: {
         number: await nextProjectNumber(),
@@ -217,16 +224,12 @@ export async function importCoConstructJob(companyId: string, est: CcEstimate, p
           data: { status: "APPROVED", sentAt: when, clientApproval: true, clientApprovedAt: when, decidedAt: when, decidedBy: `${job.clientFirst} ${job.clientLast}`.trim() },
         });
       const plain = { profitMode: "NONE", profitValue: 0, taxPct: 0 };
-      // In the order they were approved (CoConstruct's order), undated ones last.
-      const coCats = cats.filter((x) => x.p.role === "CO").sort((a, b) => (a.p.coDate || "9999").localeCompare(b.p.coDate || "9999"));
-      for (const { c, p } of coCats) {
-        const wording = extra ? changeOrderNamed(extra.pd, extra.match.get(c.row)?.changeOrder ?? null)?.text : null;
-        const co = await newChangeOrder(project.id, { title: p.coTitle.trim() || plainName(c.name), reason: REASON, description: wording || c.choice });
-        await db.changeOrder.update({ where: { id: co.id }, data: plain });
-        for (const [k, i] of c.items.filter((x) => !p.skip.includes(x.row)).entries())
+      // A category's lines on a change order (their profit in the lines).
+      const categoryLines = async (coId: string, c: CcCategory, skip: number[]) => {
+        for (const [k, i] of c.items.filter((x) => !skip.includes(x.row)).entries())
           await db.changeOrderItem.create({
             data: {
-              changeOrderId: co.id,
+              changeOrderId: coId,
               kind: "LINE",
               description: i.description || "Item",
               quantity: i.quantity,
@@ -239,8 +242,63 @@ export async function importCoConstructJob(companyId: string, est: CcEstimate, p
               taxed: false,
             },
           });
-        await approve(co.id, day(p.coDate));
+      };
+      // CoConstruct's own lines on a change order (one price each) — when no estimate category has them.
+      const ccLines = async (coId: string, cc: CcChangeOrderInfo) => {
+        for (const [k, l] of cc.lines.entries())
+          await db.changeOrderItem.create({
+            data: {
+              changeOrderId: coId,
+              kind: "LINE",
+              description: [l.selection, l.choice].filter(Boolean).join(": ") || l.category || "Item",
+              quantity: 1,
+              unit: "ls",
+              unitCost: l.difference,
+              markupPct: 0,
+              clientPrice: l.difference,
+              sortOrder: k,
+              taxed: false,
+            },
+          });
+      };
+      const made: { date: string; make: () => Promise<void> }[] = [];
+      for (const { c, p } of cats.filter((x) => x.p.role === "CO"))
+        made.push({
+          date: p.coDate,
+          make: async () => {
+            const cc = extra ? changeOrderNamed(extra.pd, extra.match.get(c.row)?.changeOrder ?? null) : null;
+            const co = await newChangeOrder(project.id, { title: p.coTitle.trim() || plainName(c.name), reason: REASON, description: cc?.text || c.choice });
+            await db.changeOrder.update({ where: { id: co.id }, data: plain });
+            if (!c.items.length && cc) await ccLines(co.id, cc);
+            else await categoryLines(co.id, c, p.skip);
+            await approve(co.id, day(p.coDate));
+          },
+        });
+      // Declined and voided ones come over too, for the record — they never count in the contract or budget.
+      // Their lines from the estimate category that was on them, else from CoConstruct's change order itself.
+      for (const cc of extra?.pd.changeOrders ?? []) {
+        const status = cc.approved ? null : /declin/i.test(cc.status) ? "DECLINED" : /void/i.test(cc.status) ? "VOID" : null;
+        if (!status || !extra) continue;
+        const cat = est.categories.find((c) => changeOrderNamed(extra.pd, extra.match.get(c.row)?.changeOrder ?? null) === cc);
+        const date = cc.documentDate ?? cc.approvedOn ?? "";
+        made.push({
+          date,
+          make: async () => {
+            const co = await newChangeOrder(project.id, { title: cc.title.trim() || "Change order", reason: `${REASON} — ${cc.status}`, description: cc.text });
+            await db.changeOrder.update({ where: { id: co.id }, data: plain });
+            if (cat?.items.length) await categoryLines(co.id, cat, []);
+            else await ccLines(co.id, cc);
+            const when = day(date);
+            await db.changeOrder.update({
+              where: { id: co.id },
+              data: { status, sentAt: when, decidedAt: when, decidedBy: status === "DECLINED" ? `${job.clientFirst} ${job.clientLast}`.trim() : null },
+            });
+          },
+        });
       }
+      // Numbered in CoConstruct's order (by date), undated ones last.
+      made.sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999"));
+      for (const m of made) await m.make();
 
       // The choices' over/under: final ones on one change order, the rest on the draft the app keeps in step.
       const selectionsCo = async (list: typeof finals, approved: boolean, auto: boolean) => {

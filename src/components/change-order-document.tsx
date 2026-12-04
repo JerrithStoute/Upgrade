@@ -155,7 +155,8 @@ export function ChangeOrderDocument({ d }: { d: ChangeOrderDoc }) {
       <SignBox statement="The changes, price and schedule above are approved, and become part of the contract.">
         <div className={cn("mt-5 grid grid-cols-1 gap-8", signers.length > 1 && "sm:grid-cols-2")}>
           {signers.map((s, i) => {
-            const declined = !s.approvedAt && co.status === "DECLINED" && s.role === "Client";
+            // Declined: said once, on the first client line not signed.
+            const declined = co.status === "DECLINED" && i === signers.findIndex((x) => x.role === "Client" && !x.approvedAt);
             return (
               <div key={i}>
                 <SignLine

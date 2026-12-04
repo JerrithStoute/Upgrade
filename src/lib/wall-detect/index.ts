@@ -23,7 +23,7 @@
  */
 
 /** Which rules the wall finder runs: saved with each Find walls click (WallFindLog). Change it with them. */
-export const WALL_DETECT_VERSION = "2026-11-30a";
+export const WALL_DETECT_VERSION = "2026-12-03a";
 
 export type Pt = [number, number];
 export type WallKind = "exterior" | "interior";
@@ -1265,6 +1265,35 @@ function findWallsAt(segments: Float32Array | number[], click: Pt, opts: WallFin
       // A door: the wall closed at the opening (on at least one side), and both sides free ends —
       // a wall that runs into another wall there is a hallway's side, not a door's.
       const [a, b] = w.s1 <= p.s0 ? [w, p] : [p, w];
+      // …but a door swing hung right in the gap — hinged at one end, shut at the other, its shut end on the wall's
+      // line — is a door, whatever runs into the wall at its jambs (a hall's sides at an outside door: 2026-12-03,
+      // Option 1). The user's rule: a door drawn in an opening is measured through.
+      if (gap <= maxDoor && !(globalThis as { __noSwingGap?: boolean }).__noSwingGap) {
+        const rhoW = (w.rho + p.rho) / 2;
+        const lo = a.s1 - half - 4 * inch, hi = b.s0 + half + 4 * inch;
+        // (On the wall's line, within the gap — the gap can run on to a hall wall's center, past the jamb.)
+        const inGap = (q: Pt) => Math.abs(q[0] * w.nx + q[1] * w.ny - rhoW) <= half + inch && q[0] * w.ux + q[1] * w.uy >= lo && q[0] * w.ux + q[1] * w.uy <= hi;
+        // (Shut along the wall, open square to it — a door hung in a straight wall; one hung on a slant is step 8's.)
+        const sinTo = (e: Pt, d: { x: number; y: number }) => {
+          const L = Math.hypot(e[0] - d.x, e[1] - d.y) || 1;
+          return Math.abs(((e[0] - d.x) * w.uy - (e[1] - d.y) * w.ux) / L);
+        };
+        const swung = (opts.doors ?? []).some(
+          (d) =>
+            d.a && d.b && d.r >= 0.6 * gap && d.r <= gap + 4 * inch && inGap([d.x, d.y]) &&
+            ([[d.a, d.b], [d.b, d.a]] as [Pt, Pt][]).some(([e, o]) => inGap(e) && Math.hypot(e[0] - d.x, e[1] - d.y) >= 0.9 * d.r && sinTo(e, d) < Math.sin(10 * DEG) && sinTo(o, d) > Math.sin(60 * DEG)),
+        );
+        if (swung) return true;
+        // A pocket or sliding door: its panel (two lines close together, between the wall's faces, 1½–4½' long) in the
+        // wall at the gap's end and sliding out into the gap — not across all of it (that's a window's glass).
+        // (2026-12-03, Option 1: the kitchen's double pocket doors.)
+        const inBand = [...parallelIn(buckets, w.ang, rhoW - half + 0.3 * inch, rhoW + half - 0.3 * inch)].filter((l) => l.s1 - l.s0 >= 1.5 * upf && l.s1 - l.s0 <= 4.5 * upf);
+        const panelAt = (out: (l: Line) => boolean) =>
+          inBand.some((l) => out(l) && inBand.some((m) => m !== l && out(m) && Math.abs(m.rho - l.rho) >= 0.3 * inch && Math.abs(m.rho - l.rho) <= 2.5 * inch && Math.abs(m.s0 - l.s0) <= 2 * inch && Math.abs(m.s1 - l.s1) <= 2 * inch));
+        const fromA = (l: Line) => l.s0 <= a.s1 - 3 * inch && l.s1 >= a.s1 + 3 * inch && l.s1 <= b.s0 - 3 * inch;
+        const fromB = (l: Line) => l.s1 >= b.s0 + 3 * inch && l.s0 <= b.s0 - 3 * inch && l.s0 >= a.s1 + 3 * inch;
+        if (!(globalThis as { __noPocket?: boolean }).__noPocket && (panelAt(fromA) || panelAt(fromB))) return true;
+      }
       // …unless another wall runs right alongside the whole gap (its center within about two walls'
       // thickness): that's the back of a niche or recess (a stone column's C), not a doorway. (A step
       // or stoop line outside a door isn't a wall, so doors stay doors.)
@@ -1538,6 +1567,9 @@ function findWallsAt(segments: Float32Array | number[], click: Pt, opts: WallFin
     // End feet read outside by their own lines with the porch or yard out past a dimension line (see below): only for
     // splitting off a porch's stub and keeping a short one — not the wall's yard share (that brings whole walls in).
     const stubLooks = looked.map((l) => new Uint8Array(l.n));
+    // A short wall with the house along both faces — no yard within 2' either side, anywhere along it (2026-12-03,
+    // Option 1: a closet's 2' side wall beside a cabinet, the cabinet's double line read as siding).
+    const houseBoth = looked.map(() => false);
     if (map) {
       // Where the map's wrong — it got into the house through a wall it couldn't read, or a garage door
       // it couldn't close — it shows the yard along the inside face of a wall sided outside, or along both
@@ -1567,6 +1599,17 @@ function findWallsAt(segments: Float32Array | number[], click: Pt, opts: WallFin
         }
         return out;
       };
+      if (!(globalThis as { __noHouseBoth?: boolean }).__noHouseBoth)
+        walls.forEach((w, wi) => {
+          const { n, step, looks } = looked[wi];
+          if (n > 3 || !looks.some((l) => l?.faces)) return;
+          houseBoth[wi] = looks.every((l, k) => {
+            if (!l?.faces) return true;
+            if (l.brick || l.stone || l.wrapped) return false;
+            const s = w.s0 + step * (k + 0.5);
+            return [6, 12, 18, 24].every((d) => cellAt(w, s, l.faces![0] - d * inch) < 0 && cellAt(w, s, l.faces![1] + d * inch) < 0);
+          });
+        });
       const wrong: number[] = [];
       const porch: { look: Look[]; k: number; cells: number[]; wi: number }[] = [];
       const oneSide: { wi: number; k: number; cells: number[] }[] = [];
@@ -1653,6 +1696,7 @@ function findWallsAt(segments: Float32Array | number[], click: Pt, opts: WallFin
       let says = looks.map((l) => l?.kind ?? null);
       const glass = looks.map((_, k) => glassAt(w, w.s0 + step * (k + 0.5)));
       says = says.map((k, i) => (glass[i] ? "exterior" : k));
+      if (houseBoth[wi] && !glass.some(Boolean)) says = says.map((k) => (k ? "interior" : k));
       // A short wall (a bump-out's side) with brick along it is outside — too short to out-vote one look the other way.
       if (poche && n <= 3 && looks.some((l) => l?.brick)) says = says.map(() => "exterior");
       // A wall of windows in a brick house: brick at both ends (the corners) and, between, only the
@@ -1805,6 +1849,65 @@ function findWallsAt(segments: Float32Array | number[], click: Pt, opts: WallFin
       });
     });
     walls = sections;
+    // A step in the house's outline: an outside wall ends, a short wall (3' at most) steps over, and the next outside
+    // wall starts off the other way — a Z. That short wall is outside, too, even drawn as an inside wall's tail (where
+    // the house steps back for a porch: 2026-12-03, Option 1's front porch corners).
+    if (!(globalThis as { __noZStep?: boolean }).__noZStep) {
+      const endsOf = (v: Piece) => [at(v, v.s0), at(v, v.s1)];
+      const square = (v: Piece, w: Piece) => Math.abs(Math.sin(v.ang - w.ang)) > Math.sin(60 * DEG);
+      for (let i = 0; i < walls.length; i++) {
+        if (kinds[i] !== "interior") continue;
+        const w = walls[i];
+        for (const end of [w.s1, w.s0]) {
+          const dir = end === w.s1 ? -1 : 1;
+          const E = at(w, end);
+          // The outside wall ending right at this end: which way it runs off (across this wall).
+          let side2 = 0;
+          let len2 = 0;
+          for (let j = 0; j < walls.length && !side2; j++) {
+            const v = walls[j];
+            if (kinds[j] !== "exterior" || !square(v, w)) continue;
+            const [p, q] = endsOf(v);
+            for (const [e, o] of [[p, q], [q, p]])
+              if (Math.hypot(e[0] - E[0], e[1] - E[1]) <= join) {
+                side2 = Math.sign((o[0] - e[0]) * w.nx + (o[1] - e[1]) * w.ny);
+                len2 = lengthOf(v);
+              }
+          }
+          if (!side2) continue;
+          // Within 3' back along this wall, another outside wall ending on it, running off the other way.
+          let cut = NaN;
+          for (let k = 0; k < walls.length && isNaN(cut); k++) {
+            const v = walls[k];
+            // (Both of them real lengths of outside wall, 6' or more: the house's outline, not a stray piece read outside.)
+            if (kinds[k] !== "exterior" || lengthOf(v) < 6 * upf || len2 < 6 * upf || !square(v, w)) continue;
+            const [p, q] = endsOf(v);
+            for (const [e, o] of [[p, q], [q, p]]) {
+              const t = (e[0] * w.ux + e[1] * w.uy - end) * dir;
+              if (Math.abs(e[0] * w.nx + e[1] * w.ny - w.rho) > join || t < 0.5 * upf || t > 3 * upf) continue;
+              if (Math.sign((o[0] - e[0]) * w.nx + (o[1] - e[1]) * w.ny) === -side2) cut = end + dir * t;
+            }
+          }
+          if (isNaN(cut)) continue;
+          // (The whole wall, or its tail split off.)
+          if (Math.abs(cut - (dir > 0 ? w.s1 : w.s0)) <= join) {
+            kinds[i] = "exterior";
+            yard[i] = 1;
+          } else {
+            const tail: Piece = { ...w, s0: Math.min(end, cut), s1: Math.max(end, cut) };
+            if (dir > 0) w.s0 = cut;
+            else w.s1 = cut;
+            walls.push(tail);
+            kinds.push("exterior");
+            layers.push(layers[i]);
+            wrappedWall.push(false);
+            stoneWall.push(false);
+            yard.push(1);
+          }
+          break;
+        }
+      }
+    }
     cached.sorted.set(stipple, cloneSorted({ walls, kinds, layers, wrappedWall, stoneWall, yard }));
   }
 

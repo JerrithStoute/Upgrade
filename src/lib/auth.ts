@@ -109,7 +109,7 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   // Before the company is known, so past the gatekeeper (it's how the gatekeeper learns the company).
   const user = await systemDb.user.findUnique({
     where: { id: userId },
-    include: { client: { select: { id: true } }, position: { select: { access: true } } },
+    include: { client: { select: { id: true } }, clientPerson: { select: { clientId: true } }, position: { select: { access: true } } },
   });
   // Signed out everywhere since this sign-in (or deactivated): no longer valid.
   if (!user || !user.active || user.sessionVersion !== session.version) return null;
@@ -121,7 +121,8 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
     name: user.name,
     role: user.role as Role,
     companyId: user.companyId,
-    clientId: user.client?.id ?? null,
+    // The household's main contact, or someone else in it (client-people.ts): the same client either way.
+    clientId: user.client?.id ?? user.clientPerson?.clientId ?? null,
     access: user.role === "ADMIN" || user.role === "STAFF" ? resolveAccess(user.role, user.position?.access, user.access) : NO_ACCESS,
     vendorId: user.vendorId,
     termsOk: acceptedTerms(user.termsVersion),
