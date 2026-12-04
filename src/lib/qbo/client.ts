@@ -73,9 +73,18 @@ export class QboError extends Error {
     message: string,
     readonly status = 0,
     readonly reconnect = false,
+    /** Intuit's id for the call (its intuit_tid header), for Intuit support. */
+    readonly tid: string | null = null,
   ) {
     super(message);
   }
+}
+
+/** Intuit's id for a call, logged when it fails so Intuit support can find it. */
+function failed(res: Response, what: string, err: QboError): QboError {
+  const tid = res.headers.get("intuit_tid");
+  console.error(`[quickbooks online] ${what} failed: ${res.status} ${err.message}${tid ? ` intuit_tid=${tid}` : ""}`);
+  return new QboError(err.message, err.status, err.reconnect, tid);
 }
 
 async function tokenCall(body: Record<string, string>): Promise<Tokens> {
@@ -89,7 +98,7 @@ async function tokenCall(body: Record<string, string>): Promise<Tokens> {
   if (!res.ok || typeof j.access_token !== "string") {
     // invalid_grant: the refresh token was turned down (disconnected in QuickBooks, or 100 days unused).
     const reconnect = j.error === "invalid_grant";
-    throw new QboError(reconnect ? "QuickBooks must be reconnected. Click Connect QuickBooks Online." : `Intuit sign-in was declined (${String(j.error ?? res.status)})`, res.status, reconnect);
+    throw failed(res, "sign-in", new QboError(reconnect ? "QuickBooks must be reconnected. Click Connect QuickBooks Online." : `Intuit sign-in was declined (${String(j.error ?? res.status)})`, res.status, reconnect));
   }
   const now = Date.now();
   return {
@@ -144,11 +153,11 @@ export function qboApi(conn: Conn) {
       cache: "no-store",
     });
     const j = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-    if (res.status === 401) throw new QboError("QuickBooks must be reconnected. Click Connect QuickBooks Online.", 401, true);
+    if (res.status === 401) throw failed(res, path, new QboError("QuickBooks must be reconnected. Click Connect QuickBooks Online.", 401, true));
     const fault = (j.Fault ?? j.fault) as { Error?: { Message?: string; Detail?: string }[] } | undefined;
     if (!res.ok || fault) {
       const e = fault?.Error?.[0];
-      throw new QboError(e ? [e.Message, e.Detail].filter(Boolean).join(": ") : `QuickBooks returned ${res.status}`, res.status);
+      throw failed(res, path, new QboError(e ? [e.Message, e.Detail].filter(Boolean).join(": ") : `QuickBooks returned ${res.status}`, res.status));
     }
     return j as T;
   }
