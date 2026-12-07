@@ -325,8 +325,17 @@ function findOne(segments: Float32Array | number[], click: Pt, opts: Opts, short
       if (crossing.some((p) => p.s0 < lo - inch || p.s1 > hi + inch)) return null;
       // (A line across it is the window's when the wall picks up right where it stops, both ends: a stretch of wall run
       // to a corner, with the next piece in line far off, isn't one.)
-      if (crossing.length && !crossing.some((p) => Math.abs(p.s0 - lo) <= 2 * inch && Math.abs(p.s1 - hi) <= 2 * inch)) return null;
-      return { r: f.reduce((n, p) => n + p.r, 0) / f.length, lo, hi, runs: f, raw: pieces, drawnIn: crossing.length > 0 };
+      if (crossing.length && !crossing.some((p) => Math.abs(p.s0 - lo) <= 2 * inch && Math.abs(p.s1 - hi) <= 2 * inch)) {
+        // (Windows in a row between posts: this one's line ends on a post's cap both ends, and the next window's starts
+        // past the post, 2"–8" on, at its far cap — the post is the jamb, not wall going on. Tatanka, 2026-12-05: 2018 FXD.)
+        const inPosts = crossing.find((p) => capAt(p.s0, p.r) && capAt(p.s1, p.r) && p.s0 - lo >= 2 * inch && p.s0 - lo <= 8 * inch && hi - p.s1 >= 2 * inch && hi - p.s1 <= 8 * inch && capAt(lo, p.r) && capAt(hi, p.r));
+        if (!inPosts) return null;
+        lo = inPosts.s0;
+        hi = inPosts.s1;
+      }
+      // (Only a line across it — a window's between two posts: where that line is.)
+      const at = f.length ? f : pieces;
+      return { r: at.reduce((n, p) => n + p.r, 0) / at.length, lo, hi, runs: f, raw: pieces, drawnIn: crossing.length > 0 };
     };
     const gaps = faces.map(gapOf).filter((g): g is NonNullable<typeof g> => !!g && (Number.isFinite(g.lo) || Number.isFinite(g.hi)));
 
@@ -445,6 +454,20 @@ function findOne(segments: Float32Array | number[], click: Pt, opts: Opts, short
       for (let j = i + 1; j < gaps.length; j++) {
         const [g1, g2] = [gaps[i], gaps[j]];
         const t = g2.r - g1.r;
+        // (A window's two glass lines alone stopping, the wall's faces drawn straight past — each end capped by a line
+        // across the whole wall: the window, as thick as its caps. Tatanka, 2026-12-05: the 2-2030 casements.)
+        if (t < 2 * inch && t >= 0.5 * inch && g1.drawnIn && g2.drawnIn && Math.abs(g1.lo - g2.lo) <= 0.5 * inch && Math.abs(g1.hi - g2.hi) <= 0.5 * inch && sc - g1.lo >= 2 * inch && g1.hi - sc >= 2 * inch) {
+          const capOf = (v: number) => across.find((c) => Math.abs(c.s - v) <= 0.75 * inch && c.r0 <= g1.r - 0.5 * inch && c.r1 >= g2.r + 0.5 * inch && c.r1 - c.r0 >= 2 * inch && c.r1 - c.r0 <= 14 * inch && rc >= c.r0 - inch && rc <= c.r1 + inch);
+          const [c0, c1] = [capOf(g1.lo), capOf(g1.hi)];
+          const w = g1.hi - g1.lo;
+          if (c0 && c1 && w >= minW && w <= maxW && !onWallAcross(ang)) {
+            const mid = (c0.r0 + c0.r1) / 2, off = Math.abs(rc - mid) + 0.5;
+            if (!best || off < best.off) {
+              const at = (v: number): Pt => [ux * v + nx * mid, uy * v + ny * mid];
+              best = { a: at(g1.lo), b: at(g1.hi), widthIn: w / inch, off, t: c0.r1 - c0.r0, crossed: 0 };
+            }
+          }
+        }
         if (t < 2 * inch || t > 14 * inch || rc < g1.r - 1 * inch || rc > g2.r + 1 * inch) continue;
         // Each side: both faces stop there (within 2"), or a line square across the wall there (its cap, or the face of
         // a wall the opening runs into) — the nearest.
@@ -455,6 +478,8 @@ function findOne(segments: Float32Array | number[], click: Pt, opts: Opts, short
           return s;
         };
         let crossed = 0;
+        // (An end taken from a panel: 9' at most — a slider or a door, not a run of wall. 222" of Reed's wall, 2026-12-05.)
+        let byPanel = false;
         // (Faces stopping at different places: a scrap on one — a label's stroke, a tick — inside the opening isn't wall.
         // Its runs between there and where the other stops, up to 2' on: under 12" each, it stops where the other does.)
         const scrapsOnly = (g: (typeof gaps)[number], from: number, to: number) =>
@@ -470,6 +495,17 @@ function findOne(segments: Float32Array | number[], click: Pt, opts: Opts, short
             if (Math.abs(farV - nearV) <= 24 * inch && farSide && nearMatch && scrapsOnly(nearG, nearV, farV)) return farV;
             // (Or a foot or less: a door's frame drawn on one face into the opening, its own piece from where the other face
             // stops — 2026-11-25, Gaspard's 2'-8" door.)
+            // (Or the nearer face stops with nothing across the wall there — a slider's panel drawn on the face, ending
+            // in the opening — and a cap runs face to face where the farther one stops: that's the jamb. Tatanka,
+            // 2026-12-05: the porch's 6080 sliders, walls drawn as boxes.)
+            if (Math.abs(farV - nearV) <= 48 * inch && farSide) {
+              const capFull = across.some((c) => Math.abs(c.s - farV) <= 0.75 * inch && c.r0 <= g1.r + 0.5 * inch && c.r1 >= g2.r - 0.5 * inch && c.r1 - c.r0 <= t + 2 * inch);
+              const capNear = across.some((c) => Math.abs(c.s - nearV) <= 0.75 * inch && c.r0 <= nearG.r + inch && c.r1 >= nearG.r - inch && c.r0 >= g1.r - 2 * inch && c.r1 <= g2.r + 2 * inch);
+              if (capFull && !capNear) {
+                byPanel = true;
+                return farV;
+              }
+            }
             if (Math.abs(farV - nearV) <= 12 * inch && farSide && nearG.raw.some((p) => (dir < 0 ? Math.abs(p.s0 - farV) <= 0.5 * inch && Math.abs(p.s1 - nearV) <= 0.5 * inch : Math.abs(p.s1 - farV) <= 0.5 * inch && Math.abs(p.s0 - nearV) <= 0.5 * inch))) return farV;
           }
           crossed++;
@@ -548,6 +584,7 @@ function findOne(segments: Float32Array | number[], click: Pt, opts: Opts, short
         if (crossed >= 2) continue;
         // (A jamb taken from a wall crossing the end: 8' at most — a doorway beside a wall, not across a room.)
         if (w < minW || w > (crossed ? Math.min(maxW, 8 * upf) : maxW)) continue;
+        if (byPanel && w > 9 * upf) continue;
         const mid = (g1.r + g2.r) / 2;
         // (The narrowest: a wider pair skipped a jamb — the lines a door or window is drawn with stop short of the wall.
         // A tie: the thicker pair, the wall's own faces.)
@@ -597,7 +634,12 @@ function findOne(segments: Float32Array | number[], click: Pt, opts: Opts, short
           } else if (!capAt(g1.lo) || !capAt(g1.hi)) continue;
           // (Nothing along the wall in the doorway — a line there, half its width or more, is the wall's face a hair off:
           // the wall between two windows. Jordan Williams, 2026-11-29.)
-          if (par.some((p) => p.r >= r0 - inch && p.r <= r1 - 0.4 * inch && !f.includes(p) && Math.min(p.s1, g1.hi) - Math.max(p.s0, g1.lo) >= 0.5 * w)) continue;
+          // (But a window's glass, an inch or more in from both faces and running cap to cap, is the window's. Tatanka,
+          // 2026-12-05: the pantry's 2840, the wall's line run straight across its outside.)
+          const glassIn = (p: P) => p.r >= r0 + 0.75 * inch && p.r <= r1 - 0.75 * inch && Math.abs(p.s0 - slo) <= inch && Math.abs(p.s1 - shi) <= inch;
+          // (Two glass lines at least, and a window's size — 8' at most: not a run of Harrison's windows read as one.)
+          const glassy = shi - slo <= 8 * upf && new Set(par.filter(glassIn).map((p) => Math.round(p.r / (0.4 * inch)))).size >= 2;
+          if (par.some((p) => p.r >= r0 - inch && p.r <= r1 - 0.4 * inch && !f.includes(p) && !(glassy && glassIn(p)) && Math.min(p.s1, g1.hi) - Math.max(p.s0, g1.lo) >= 0.5 * w)) continue;
           if (onWallAcross(ang)) continue;
           const mid = (r0 + r1) / 2, off = 1e5 + Math.abs(rc - mid);
           if (best && off >= best.off) continue;

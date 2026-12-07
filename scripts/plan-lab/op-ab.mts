@@ -10,7 +10,7 @@ import { readFileSync } from "fs";
 import { PrismaClient } from "@prisma/client";
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
 import { extractSegments } from "../../src/app/(app)/projects/[id]/takeoff/[planId]/_components/pdf-vectors";
-const { findOpening: NEW } = await import("../../src/lib/opening-detect/index.ts");
+const { findOpening: NEW } = await import(process.env.NEW ?? "../../src/lib/opening-detect/index.ts");
 const { findOpening: OLD } = await import(process.env.OLD ?? "../../src/lib/opening-detect/_oldop.ts");
 const db = new PrismaClient({ datasources: { db: { url: process.env.SYSTEM_DATABASE_URL ?? process.env.DATABASE_URL } } });
 const ms = await db.takeoffMeasurement.findMany({ where: { condition: { type: "OPENING" }, ...(process.env.SHEET ? { sheetId: process.env.SHEET } : {}) }, select: { sheetId: true, points: true } });
@@ -20,7 +20,7 @@ const sheets = await db.takeoffSheet.findMany({ where: { id: { in: [...bySheet.k
 await db.$disconnect();
 const T = { old: { ok: 0, fake: 0 }, new: { ok: 0, fake: 0 } }; let n = 0, w = 0;
 const better = [], worse = [], fakeNew = [], fakeGone = [];
-for (const s of sheets) {
+for (const s of sheets.filter((_, i) => i % Number(process.env.SHARDS ?? 1) === Number(process.env.SHARD ?? 0))) {
   let page; try { page = await (await pdfjs.getDocument({ data: new Uint8Array(readFileSync("uploads/" + s.plan.file.storagePath)), verbosity: 0 }).promise).getPage(s.pageNumber); } catch { continue; }
   const fills = [], doors = []; const segs = await extractSegments(pdfjs, page, undefined, fills, doors);
   const upf = s.unitsPerFoot, inch = upf / 12, o = { unitsPerFoot: upf, swings: doors };

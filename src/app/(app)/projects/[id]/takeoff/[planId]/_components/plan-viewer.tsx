@@ -21,6 +21,7 @@ import {
   Ruler,
   RulerDimensionLine,
   Scaling,
+  TriangleAlert,
   Trash2,
   ZoomIn,
   ZoomOut,
@@ -85,7 +86,7 @@ import { PlanCanvas, renderPatchGray, renderSheetGray, sheetLinesAndText } from 
 import type { DoorSwing, FillShape } from "./pdf-vectors";
 import { AutoCountPanel, FoundMarkers, autoCountPlan, newAutoCount, type AutoCount } from "./auto-count";
 import { drawnStud } from "./wall-find";
-import { WALL_DETECT_VERSION, findWalls } from "@/lib/wall-detect";
+import { WALL_DETECT_VERSION, findWalls, kindFromName } from "@/lib/wall-detect";
 import { cutArea, cutLine, mergeAreas, withoutExisting } from "@/lib/deduct";
 
 /** Total length of runs (plan units). */
@@ -861,6 +862,8 @@ export function PlanViewer({
   const [doorSwings, setDoorSwings] = useState<DoorSwing[]>([]);
   // The sheet's recommended scale — only marked in the scale list; the contractor picks it (or not).
   const [scaleRec, setScaleRec] = useState<ScaleRecommendation | null>(null);
+  // The scale the page's written dimensions measure (page units per foot), when they agree on one.
+  const [dimsUpf, setDimsUpf] = useState<number | null>(null);
   const snapIndex = useMemo(() => (vectors && vectors.length ? buildSnapIndex(vectors) : null), [vectors]);
   // Find area works in the background (room-find.ts): the page never waits on a plan. A floor plan is read
   // ahead as soon as it opens (worked out from its doors — nobody's asked), so the first click is ready;
@@ -1017,6 +1020,7 @@ export function PlanViewer({
     setFills([]);
     setDoorSwings([]);
     setScaleRec(null);
+    setDimsUpf(null);
     setSnapHit(null);
     setDrag(null);
     setHistoryCounts({ undo: 0, redo: 0 });
@@ -1118,6 +1122,9 @@ export function PlanViewer({
   // The pitch / wall height card over the plan, for the next shape drawn with this takeoff.
   const nextCard = !!active && tool === "measure" && !editor && (hasShapePitch(active.type) || active.type === "LINEAR");
   const unitsPerFoot = sheet?.unitsPerFoot ?? null;
+  // The set scale vs what the written dimensions measure: a page printed smaller or larger (110 Temporary Lane,
+  // Hoffman at 95%, 2026-12-04). Only told, never changed: the contractor calibrates.
+  const dimsPercent = unitsPerFoot && dimsUpf && Math.abs(dimsUpf / unitsPerFoot - 1) > 0.04 ? Math.round((dimsUpf / unitsPerFoot) * 100) : null;
 
   // Online, each save takes a trip to the server, and the plan's refreshed shapes arrive a little
   // later (after every save in a batch). Until they include a change, the change stays on screen
@@ -2937,7 +2944,7 @@ export function PlanViewer({
         return setError("This sheet has no line work to read (it may be scanned), so walls can't be found here. Trace them with Measure.");
       const click = toPage(e.clientX, e.clientY);
       const t0 = performance.now();
-      const r = findWalls(vectors, click, { unitsPerFoot, clickRadius: (SNAP_PX * 1.5) / zoom, outside: outsideFor(vectors, unitsPerFoot), doors: doorSwings, fills });
+      const r = findWalls(vectors, click, { unitsPerFoot, clickRadius: (SNAP_PX * 1.5) / zoom, outside: outsideFor(vectors, unitsPerFoot), doors: doorSwings, fills, kind: kindFromName(active.name) });
       // Saved quietly, to improve the wall finder from real use (WallFindLog).
       const log = { projectId, sheetId: sheet.id, conditionId: active.id, click, unitsPerFoot, version: WALL_DETECT_VERSION, ms: performance.now() - t0 };
       if (!r.ok) {
@@ -4225,6 +4232,21 @@ export function PlanViewer({
             <input type="checkbox" checked={applyToPlan} onChange={(e) => setApplyToPlan(e.target.checked)} className="h-3.5 w-3.5 rounded border-slate-300" />
             all sheets
           </label>
+          {dimsPercent ? (
+            <button
+              type="button"
+              className="inline-flex items-center gap-1 rounded border border-amber-300 bg-amber-50 px-2 py-1 text-xs font-medium text-amber-800 hover:bg-amber-100"
+              title={`This page's written dimensions measure ${dimsPercent}% of the scale it's set to, so lengths would be off. It was likely printed smaller or larger. Calibrate on a long dimension.`}
+              onClick={() => {
+                setAfterCalibrate(null);
+                setTool("calibrate");
+                setCalib([]);
+                resetDraft();
+              }}
+            >
+              <TriangleAlert className="h-3.5 w-3.5" /> Dimensions don&apos;t match · Calibrate
+            </button>
+          ) : null}
         </div>
 
         <div className="mx-1 h-6 w-px bg-slate-200" />
@@ -4996,7 +5018,14 @@ export function PlanViewer({
                       setFills(f);
                       setDoorSwings(d);
                     }}
-                    onScaleClues={plan.kind === "PDF" ? (c) => setScaleRec(recommendScale(c)) : undefined}
+                    onScaleClues={
+                      plan.kind === "PDF"
+                        ? (c) => {
+                            setScaleRec(recommendScale(c));
+                            setDimsUpf(c.dimensionsUpf ?? null);
+                          }
+                        : undefined
+                    }
                   />
                   {compare && prevRev && pairSheet && size ? (
                     <RevisionOverlay

@@ -4,7 +4,7 @@ import { pdfErrorMessage } from "@/lib/pdf-error";
 import { useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from "pdfjs-dist";
 import { extractSegments, extractTextBoxes, extractTextItems, pageText, type DoorSwing, type FillShape, type TextBox } from "./pdf-vectors";
-import type { ScaleClues } from "@/lib/scale-recommend";
+import { scaleFromDimensions, type ScaleClues } from "@/lib/scale-recommend";
 
 const ASSETS = "/api/pdfjs";
 
@@ -155,7 +155,12 @@ export function PlanCanvas({
               callbacks.current.onVectors?.(segments, fills, swings);
               if (callbacks.current.onScaleClues) {
                 const text = await pageText(p).catch(() => "");
-                if (!cancelled) callbacks.current.onScaleClues?.({ arcRadii, text });
+                // (The written dimensions measured against their lines: what the page's scale really is.)
+                const items = await loadPdfJs()
+                  .then((pdfjs) => extractTextItems(pdfjs, p))
+                  .catch(() => []);
+                const dimensionsUpf = scaleFromDimensions(items, segments);
+                if (!cancelled) callbacks.current.onScaleClues?.({ arcRadii, text, dimensionsUpf });
               }
             })
             .catch(() => !cancelled && callbacks.current.onVectors?.(new Float32Array(), [], []));

@@ -23,7 +23,7 @@
  */
 
 /** Which rules the wall finder runs: saved with each Find walls click (WallFindLog). Change it with them. */
-export const WALL_DETECT_VERSION = "2026-12-03a";
+export const WALL_DETECT_VERSION = "2026-12-06b";
 
 export type Pt = [number, number];
 export type WallKind = "exterior" | "interior";
@@ -56,7 +56,19 @@ export type WallFindOptions = {
   doors?: { x: number; y: number; r: number; a?: Pt; b?: Pt }[];
   /** The sheet's filled shapes (color, rings as [x, y, …]): a plan that fills its outside and inside walls in different shades says which is which. */
   fills?: { color: string; rings: number[][] }[];
+  /**
+   * The kind the takeoff asks for — its name says "Ext" or "Int" (`kindFromName`). The clicked wall is taken as that
+   * kind whatever it looks like (the user, 2026-12-06: the takeoff already says which); the rest is read as before.
+   */
+  kind?: WallKind;
 };
+
+/** "Ext 2x6 Wall" → exterior, "Interior Walls" → interior; a name that says neither (or both) → undefined. */
+export function kindFromName(name: string): WallKind | undefined {
+  const ext = /\b(ext|exterior|outside)\b/i.test(name);
+  const int = /\b(int|interior|inside)\b/i.test(name);
+  return ext === int ? undefined : ext ? "exterior" : "interior";
+}
 
 export type WallFindResult =
   | {
@@ -109,6 +121,56 @@ function distToSeg(px: number, py: number, l: { x1: number; y1: number; x2: numb
 
 const bucketOf = (ang: number) => (Math.round(ang / DEG) + 180) % 180;
 const near = (a: number, b: number) => Math.min(Math.abs(a - b), 180 - Math.abs(a - b)) <= 1;
+
+/**
+ * The dashes of dashed lines: four or more short pieces (a foot or less) in a row on one line, alike in length and
+ * spacing (to 1½" and 1"), 1"–8" apart — a beam, header or soffit drawn overhead, however long its dashes. Never a
+ * wall's face. (220 Sycamore Court, 2026-12-06: a beam's 7" dashes 4" apart, each drawn as an outline — the porch and
+ * carport beams read as walls, closing both porches into the house.)
+ */
+function evenDashes(lines: Line[], inch: number): Set<Line> {
+  const out = new Set<Line>();
+  if ((globalThis as { __noEvenDash?: boolean }).__noEvenDash) return out;
+  const byDir = new Map<number, Line[]>();
+  for (const l of lines) {
+    const len = l.s1 - l.s0;
+    if (len > 12 * inch || len < 0.5 * inch) continue;
+    const k = bucketOf(l.ang);
+    const list = byDir.get(k);
+    if (list) list.push(l);
+    else byDir.set(k, [l]);
+  }
+  for (const list of byDir.values()) {
+    list.sort((a, b) => a.rho - b.rho);
+    for (let i = 0; i < list.length; ) {
+      let j = i + 1;
+      // (Within ¼" of the first: a dash's two outlined sides are apart, not one row strung through the lines between.)
+      while (j < list.length && list[j].rho - list[i].rho <= 0.3 * inch) j++;
+      const row = list.slice(i, j).sort((a, b) => a.s0 - b.s0);
+      i = j;
+      let chain: Line[] = [];
+      let gap = NaN;
+      const close = () => {
+        if (chain.length >= 4) for (const l of chain) out.add(l);
+      };
+      for (const l of row) {
+        const prev = chain[chain.length - 1];
+        const g = prev ? l.s0 - prev.s1 : NaN;
+        const fits = prev && g >= 0.75 * inch && g <= 8 * inch && Math.abs(l.s1 - l.s0 - (prev.s1 - prev.s0)) <= 1.5 * inch && (chain.length < 2 || Math.abs(g - gap) <= inch);
+        if (fits) {
+          chain.push(l);
+          gap = g;
+        } else {
+          close();
+          chain = [l];
+          gap = NaN;
+        }
+      }
+      close();
+    }
+  }
+  return out;
+}
 
 /** Lines grouped by direction (1° buckets), each group sorted by offset — for fast partner lookups. */
 function index(lines: Line[]) {
@@ -728,9 +790,17 @@ function findWallsAt(segments: Float32Array | number[], click: Pt, opts: WallFin
     const b = at(p, p.s1);
     // Where along it (to the inch): a stroke drawn twice over (plans often double their lines) is one stroke.
     const seen = new Set<number>();
+    const rungs = new Set<number>();
     for (const l of strokesNear(a[0], a[1], b[0], b[1])) {
-      // Hatching runs on a slant; square-across strokes are wall ends, jambs, joints.
+      // Hatching runs on a slant; square-across strokes are wall ends, jambs, joints — unless they're a ladder (below).
       const slant = Math.abs(Math.sin(l.ang - p.ang));
+      if (slant > Math.sin(85 * DEG) && l.s1 - l.s0 <= 2 * half + 1.5 * inch) {
+        const o1 = l.x1 * p.nx + l.y1 * p.ny - p.rho;
+        const o2 = l.x2 * p.nx + l.y2 * p.ny - p.rho;
+        const s = ((l.x1 + l.x2) / 2) * p.ux + ((l.y1 + l.y2) / 2) * p.uy;
+        if (Math.abs(Math.abs(o1) - half) <= 0.75 * inch && Math.abs(Math.abs(o2) - half) <= 0.75 * inch && Math.sign(o1) !== Math.sign(o2) && s >= p.s0 && s <= p.s1) rungs.add(Math.round(s / inch));
+        continue;
+      }
       if (slant < Math.sin(20 * DEG) || slant > Math.sin(75 * DEG) || l.s1 - l.s0 > 6 * half) continue;
       const o1 = l.x1 * p.nx + l.y1 * p.ny - p.rho;
       const o2 = l.x2 * p.nx + l.y2 * p.ny - p.rho;
@@ -740,7 +810,15 @@ function findWallsAt(segments: Float32Array | number[], click: Pt, opts: WallFin
     }
     const n = seen.size;
     // Brick hatching is a stroke every few inches; a dimension tick or two across a wall is not.
-    return n >= 4 && n >= len / upf;
+    if (n >= 4 && n >= len / upf) return true;
+    // Brick drawn as a ladder: square-across strokes from face to face, evenly spaced, a foot apart at most — a wall's
+    // ends and jambs come where they come. (220 Sycamore Court, 2026-12-06: its brick, every 4", outside each outside wall.)
+    if ((globalThis as { __noLadder?: boolean }).__noLadder || rungs.size < 4 || rungs.size < len / upf) return false;
+    const spots = [...rungs].sort((x, y) => x - y);
+    const gaps = spots.slice(1).map((v, i) => v - spots[i]).filter((g) => g > 1);
+    if (gaps.length < 3) return false;
+    const mid = [...gaps].sort((x, y) => x - y)[gaps.length >> 1];
+    return mid <= 12 && gaps.filter((g) => Math.abs(g - mid) <= 1).length >= 0.8 * gaps.length;
   };
 
   // Hatching: a row of short strokes alike, side by side — brick, or (on some plans) the stud space itself.
@@ -1623,9 +1701,13 @@ function findWallsAt(segments: Float32Array | number[], click: Pt, opts: WallFin
           if (left.length >= 2 && !right.length) oneSide.push({ wi, k, cells: left });
           else if (right.length >= 2 && !left.length) oneSide.push({ wi, k, cells: right });
           if (left.length >= 2 && right.length >= 2) wrong.push(...left, ...right);
+          // (Not the yard along only the face read as inside: that's the look misread — a garage door's lines beside
+          // its beam taken for siding facing in — not the map. Doubting the map for 30' around there threw out the
+          // yard along the outside wall next to it, and the whole house came back inside walls. Tatanka, 2026-12-05;
+          // all logged clicks: 2,898 more feet on the right takeoff, 971 fewer on the wrong one. A map that got into the
+          // house shows the yard along both faces, above.)
           else if (l.kind === "exterior" && l.outer) {
-            const inner = l.outer < 0 ? right : left;
-            if (inner.length >= 2) wrong.push(...inner);
+            // (Outside wall read outside: nothing to add.)
           } else if (l.kind === "interior") {
             const yard = (near: number[], face: number, side: number) => [...near, ...farYard(w, s, face, side)];
             if (!right.length && (left.length >= 2 || (left = yard(left, l.faces[0], -1)).length >= 2)) porch.push({ look: looks as Look[], k, cells: left, wi });
@@ -1932,6 +2014,8 @@ function findWallsAt(segments: Float32Array | number[], click: Pt, opts: WallFin
   // The outside walls go around the house one to the next; inside walls can hang off them.
   // Walls are drawn alike: a counter or cabinet edge has fewer lines at a face than the wall
   // you clicked (its drywall, sheathing…).
+  // The takeoff's name says which kind: the clicked wall is that kind.
+  if (opts.kind && !(globalThis as { __noNameKind?: boolean }).__noNameKind) kinds[start] = opts.kind;
   const kind = kinds[start];
   const enough = Math.min(2, layers[start]);
   // (Not a short wall with the yard or a porch along one face — a porch's stub wall is too short to show its layers.)
@@ -2189,4 +2273,4 @@ function findWallsAt(segments: Float32Array | number[], click: Pt, opts: WallFin
 }
 
 // The line helpers, shared with the room finder (room-detect).
-export { DEG, bucketOf, distToSeg, grid, index as indexLines, near, overlapOf, parallelIn, toLine, type Line };
+export { DEG, bucketOf, distToSeg, evenDashes, grid, index as indexLines, near, overlapOf, parallelIn, toLine, type Line };

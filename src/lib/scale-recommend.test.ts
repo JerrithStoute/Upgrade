@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { recommendScale, scalesInText } from "./scale-recommend";
+import { feetOf, recommendScale, scaleFromDimensions, scalesInText } from "./scale-recommend";
 import { quarterCircleRadius } from "../app/(app)/projects/[id]/takeoff/[planId]/_components/pdf-vectors";
 
 /** Door swings of these widths (inches), drawn at paper inches per foot → radii in page units. */
@@ -54,5 +54,71 @@ describe("door swing radius", () => {
     assert.ok(Math.abs(quarterCircleRadius([130, 100], [130, 100 + k], [100 + k, 130], [100, 130])! - 30) < 0.01);
     // A half circle's worth of turn, or a wobbly S-curve: not a door swing.
     assert.equal(quarterCircleRadius([0, 0], [10, 20], [20, -20], [30, 0]), null);
+  });
+});
+
+describe("scale from the written dimensions", () => {
+  it("reads feet-and-inches dimensions", () => {
+    assert.equal(feetOf(`12'-7"`), 12 + 7 / 12);
+    assert.equal(feetOf(`39'-3 1/8"`), 39 + (3 + 1 / 8) / 12);
+    assert.equal(feetOf(`14'`), 14);
+    assert.equal(feetOf(`2'-6"`), null); // too short to go on
+    assert.equal(feetOf(`3068`), null);
+    assert.equal(feetOf(`BEDROOM 2`), null);
+  });
+
+  // A chain of dimensions along one line, each between ticks, its text above the middle — at `upf` units per foot.
+  const chain = (upf: number, feet: number[]) => {
+    const segs: number[] = [];
+    const texts: { str: string; box: [number, number, number, number] }[] = [];
+    let x = 100;
+    const y = 500;
+    segs.push(x, y, x + feet.reduce((a, b) => a + b, 0) * upf, y); // the dimension line
+    for (const f of [0, ...feet]) {
+      x += f * upf;
+      segs.push(x - 2, y + 2, x + 2, y - 2); // a tick
+      segs.push(x, y + 6, x, y - 30); // an extension line (it runs on up to the wall)
+    }
+    x = 100;
+    for (const f of feet) {
+      const mid = x + (f * upf) / 2;
+      texts.push({ str: `${f}'`, box: [mid - 6, y - 7, mid + 6, y - 1] });
+      x += f * upf;
+    }
+    return { segs: new Float32Array(segs), texts };
+  };
+
+  it("measures each dimension between its ticks: a chain on one line", () => {
+    const { segs, texts } = chain(18, [12, 14, 8, 10, 6]);
+    assert.ok(Math.abs(scaleFromDimensions(texts, segs)! - 18) < 0.05);
+  });
+
+  it("one dimension repeated (ceiling heights on sections) isn't a scale", () => {
+    const { segs, texts } = chain(16, [9, 9, 9, 9, 9]);
+    assert.equal(scaleFromDimensions(texts, segs), null);
+  });
+
+  it("a 1/4\" plan printed on letter paper: the dimensions say the page as it is", () => {
+    const { segs, texts } = chain(5.5, [12, 14, 8, 10, 6]);
+    assert.ok(Math.abs(scaleFromDimensions(texts, segs)! - 5.5) < 0.05);
+  });
+
+  it("too few dimensions: nothing", () => {
+    const { segs, texts } = chain(18, [12, 14]);
+    assert.equal(scaleFromDimensions(texts, segs), null);
+  });
+
+  it("no recommendation when the dimensions fit no standard scale (110 Temporary Lane), or another one", () => {
+    const note = `FLOOR PLAN  SCALE: 1/4" = 1'-0"`;
+    assert.equal(recommendScale({ arcRadii: [], text: note })?.label, `1/4" = 1'-0"`);
+    assert.equal(recommendScale({ arcRadii: [], text: note, dimensionsUpf: 5.49 }), null);
+    assert.equal(recommendScale({ arcRadii: [], text: note, dimensionsUpf: 13.5 }), null);
+    assert.equal(recommendScale({ arcRadii: [], text: note, dimensionsUpf: 18.1 })?.label, `1/4" = 1'-0"`);
+  });
+
+  it("the dimensions alone are enough", () => {
+    const r = recommendScale({ arcRadii: [], text: "", dimensionsUpf: 13.45 });
+    assert.equal(r?.label, `3/16" = 1'-0"`);
+    assert.match(r!.why, /dimensions/);
   });
 });
