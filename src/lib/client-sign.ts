@@ -52,6 +52,10 @@ export async function addSignature(t: SignTarget, clientId: string, userId: stri
 /** A fresh send: any signatures from before don't count (it may have changed). */
 export async function clearSignatures(t: SignTarget) {
   await db.clientSignature.deleteMany({ where: where(t) });
+  // The builder signs after the client: sent fresh, theirs goes too.
+  const builder = { builderSignedBy: null, builderSignedAt: null, builderSignerId: null };
+  if ("estimateId" in t) await db.estimate.updateMany({ where: { id: t.estimateId }, data: builder });
+  else await db.changeOrder.updateMany({ where: { id: t.changeOrderId }, data: builder });
 }
 
 /**

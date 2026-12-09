@@ -240,7 +240,7 @@ export function UnitListPanel({
                     <button
                       type="button"
                       className={cn("shrink-0 rounded p-0.5 hover:text-slate-700", editing?.line.id === l.id ? "text-blue-700" : "text-slate-400")}
-                      title={`Change this ${noun}. Every one placed on the job is updated.`}
+                      title={`Edit this ${noun} (updates all placed)`}
                       aria-label={`Change ${l.name}`}
                       onClick={() => (editing?.line.id === l.id ? stopEdit() : startEdit(l))}
                     >
@@ -251,8 +251,8 @@ export function UnitListPanel({
                       className="shrink-0 rounded p-0.5 text-slate-400 hover:text-rose-600"
                       title={
                         (counts[l.id] ?? 0)
-                          ? `Take it off the list — and its ${noun}s off the plan (asks first)`
-                          : "Take it off this job's list (it stays on the Item List)"
+                          ? `Remove from the list and plan`
+                          : "Remove from this job's list"
                       }
                       aria-label={`Take ${l.name} off the list`}
                       onClick={() => {
@@ -366,7 +366,7 @@ export function UnitListPanel({
                     </label>
                   ))}
                 </div>
-                <p className="text-[11px] text-slate-500">Applies to all future jobs. Appears in the name only when a value is selected.</p>
+                <p className="text-[11px] text-slate-500">Applies to all future jobs.</p>
               </div>
             ) : (
               <button
@@ -400,7 +400,7 @@ export function UnitListPanel({
               target="_blank"
               rel="noreferrer"
               className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-              title={`The parts and choices that describe a ${noun} (Catalog → ${kind === "window" ? "Windows" : "Doors"}, opens in a new tab)`}
+              title={`Set up ${noun} details in Catalog → ${kind === "window" ? "Windows" : "Doors"}`}
               aria-label={`Set up ${noun}s`}
             >
               <Settings2 className="h-3.5 w-3.5" />

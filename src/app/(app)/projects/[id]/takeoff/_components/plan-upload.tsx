@@ -33,7 +33,7 @@ async function uploadOne(projectId: string, file: File, clientVisible: boolean, 
       body: JSON.stringify({ projectId, ticket: started.ticket, clientVisible }),
     });
     const body = (await res.json().catch(() => ({}))) as { error?: string };
-    if (!res.ok) throw new Error(body.error ?? `Upload failed (${res.status})`);
+    if (!res.ok) throw new Error(body.error ?? "Upload failed. Try again.");
     return;
   }
   return new Promise<void>((resolve, reject) => {
@@ -46,7 +46,7 @@ async function uploadOne(projectId: string, file: File, clientVisible: boolean, 
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(Math.round((e.loaded / e.total) * 100));
     xhr.onload = () => {
       if (xhr.status >= 200 && xhr.status < 300) return resolve();
-      let message = `Upload failed (${xhr.status})`;
+      let message = "Upload failed. Try again.";
       try {
         message = JSON.parse(xhr.responseText).error ?? message;
       } catch {
@@ -86,7 +86,7 @@ export function PlanUpload({ projectId }: { projectId: string }) {
         await uploadOne(projectId, item.file, clientVisible, (progress) => patch(item.key, { progress }));
         patch(item.key, { status: "done", progress: 100 });
       } catch (err) {
-        patch(item.key, { status: "error", error: err instanceof Error ? err.message : "Upload failed" });
+        patch(item.key, { status: "error", error: err instanceof Error ? err.message : "Upload failed. Try again." });
       }
     }
     router.refresh();

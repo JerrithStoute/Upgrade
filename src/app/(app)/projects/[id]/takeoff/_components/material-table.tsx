@@ -31,7 +31,7 @@ export function MaterialTable({
   const insteadOf = new Map((edit?.substitutions ?? []).map((s) => [itemNameKey(s.toName), s.fromName]));
   const cols = showPrices ? 7 : 5;
   if (lines.length === 0)
-    return <EmptyState icon={ClipboardList} title="No items to list yet" description="Measure takeoffs on your plans; their assembly items appear here." />;
+    return <EmptyState icon={ClipboardList} title="No items to list yet" description="No materials yet." />;
   return (
     <div className="overflow-x-auto" data-find-group>
       <table className="w-full min-w-[760px] text-left text-sm">
@@ -102,7 +102,7 @@ export function MaterialTable({
                       ) : l.extended > 0 ? (
                         money(l.unitCost)
                       ) : (
-                        <span title="No price. This item goes to the estimate at $0. Price it in the takeoff.">No price</span>
+                        <span title="No price. Goes to the estimate at $0.">No price</span>
                       )}
                       {l.materialItemId && !l.pinned && stale?.[l.materialItemId] ? (
                         <span className="no-print block whitespace-nowrap text-xs font-medium text-amber-700" title={stale[l.materialItemId]}>
@@ -143,7 +143,7 @@ export function CutSheet({ cutLists }: { cutLists: CutList[] }) {
         <section className="break-inside-avoid rounded-xl border border-slate-200 bg-white shadow-sm">
           <header className="border-b border-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-900">Framing cut sheet</header>
           <p className="border-b border-slate-100 px-4 py-2 text-xs text-slate-500">
-            What each stock board is cut into. Short pieces within a condition share boards; identical boards are grouped. 1/8&quot; saw kerf allowed per cut.
+            Cuts per stock board. Allows 1/8&quot; kerf per cut.
           </p>
           <div className="space-y-3 px-4 py-3">
             {cutLists.map((c, i) => (

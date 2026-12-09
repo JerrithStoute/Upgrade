@@ -9,6 +9,7 @@ import { SubmitButton, buttonClasses } from "@/components/ui";
 import { ClientEmailNote } from "@/components/client-email-note";
 import { sendChangeOrder } from "../../actions";
 import { ChangeOrderDocument } from "@/components/change-order-document";
+import { BuilderSign } from "@/components/builder-sign";
 import { PrintButton } from "../../../_components/print-button";
 import { DocPanel } from "./doc-panel";
 
@@ -70,7 +71,21 @@ export default async function ChangeOrderPrintPage({ params }: { params: Promise
           />
         ) : null}
         <div className="min-w-0 flex-1">
-          <ChangeOrderDocument d={doc} />
+          <ChangeOrderDocument
+            d={doc}
+            companySign={
+              // Admins sign the company's line once the client has approved (not shown when team members approve on their own lines).
+              user.role === "ADMIN" && co.status !== "VOID" && co.status !== "DECLINED" ? (
+                <BuilderSign
+                  target={{ projectId: project.id, changeOrderId: co.id }}
+                  company={doc.company.name}
+                  myName={user.name}
+                  signed={!!doc.builderSigned}
+                  ready={co.status === "APPROVED"}
+                />
+              ) : null
+            }
+          />
         </div>
       </div>
     </div>

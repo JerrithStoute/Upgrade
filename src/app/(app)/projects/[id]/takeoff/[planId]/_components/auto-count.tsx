@@ -95,7 +95,7 @@ export function FoundMarkers({
                 onToggle(key);
               }}
             >
-              <title>{off ? "Left out — click to count it" : `Match ${Math.round(m.score * 100)}% — click to leave it out`}</title>
+              <title>{off ? "Excluded · Click to include" : `Match ${Math.round(m.score * 100)}% · Click to exclude`}</title>
               <circle
                 cx={cx}
                 cy={cy}
@@ -161,7 +161,7 @@ export function AutoCountPanel({
 
       {auto.status === "pick" ? (
         <p className="text-slate-700">
-          <strong>Drag a box around one symbol</strong> on the plan, such as an outlet, a light or a door tag. The box does not need to be exact.
+          <strong>Drag a box around one symbol</strong> on the plan (outlet, light, door tag).
         </p>
       ) : null}
 
@@ -192,7 +192,7 @@ export function AutoCountPanel({
               </p>
               {auto.allSheets && sheetCount > 1 ? (
                 <p className="text-xs text-slate-600">
-                  {total} on all {sheetCount} sheets. Flip through the sheets to review them.
+                  {total} on all {sheetCount} sheets.
                 </p>
               ) : null}
             </div>
@@ -218,7 +218,7 @@ export function AutoCountPanel({
               <span>Stricter (fewer)</span>
             </span>
           </label>
-          <p className="text-xs text-slate-500">Click a dashed ring to exclude it{plan.off ? `(${plan.off} excluded)` : ""}. Check the plan, as similar symbols may be included.</p>
+          <p className="text-xs text-slate-500">Click a dashed ring to exclude it{plan.off ? `(${plan.off} excluded)` : ""}. Similar symbols may be included.</p>
           {assigns ? (
             <p className={cn("text-xs", assigns.name ? "text-slate-600" : "text-amber-700")}>
               {assigns.name ? (

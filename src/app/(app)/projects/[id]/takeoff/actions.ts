@@ -310,7 +310,7 @@ export async function copyConditionForShape(input: { projectId: string; measurem
   });
   if (!shapes.length) throw new Error("Measurement not found");
   const first = shapes.find((m) => m.id === ids[0]) ?? shapes[0];
-  if (shapes.some((m) => m.condition.type !== first.condition.type)) throw new Error("Select shapes from one type of takeoff (all walls, all areas, etc.).");
+  if (shapes.some((m) => m.condition.type !== first.condition.type)) throw new Error("Select shapes of one takeoff type.");
   const copy = await copyConditionRow(data.projectId, user.id, first.conditionId, data.name || undefined);
   // Off a span table: you're picking this one by hand, so the new takeoff is one fixed size.
   if (first.condition.spanTableId) await db.takeoffCondition.update({ where: { id: copy.id }, data: { spanTableId: null, sizeGroup: null } });
@@ -636,7 +636,7 @@ async function assertMeasurable(sheetIds: string[]) {
     where: { id: { in: sheetIds }, plan: { supersededAt: { not: null } } },
     select: { plan: { select: { revision: true } } },
   });
-  if (old) throw new Error(`Rev ${old.plan.revision} has been replaced by a newer revision. Measure on the newest revision.`);
+  if (old) throw new Error(`Rev ${old.plan.revision} has been replaced. Use the latest revision.`);
 }
 
 // --- Revisions -----------------------------------------------------------------------
@@ -659,7 +659,7 @@ export async function saveUpperFloor(projectId: string, sheetId: string, raw: un
     const data = upperFloorSchema.parse(raw);
     if (!(await db.takeoffSheet.findFirst({ where: { id: data.sourceSheetId, plan: { projectId } }, select: { id: true } })))
       throw new Error("That sheet is not on this job.");
-    if (alignScale(data.align) < 0.05 || alignScale(data.align) > 20) throw new Error("The two sheets' scales don't match. Check that both are set.");
+    if (alignScale(data.align) < 0.05 || alignScale(data.align) > 20) throw new Error("Sheet scales don't match. Set the scale on both sheets.");
     await db.takeoffSheet.update({ where: { id: sheet.id }, data: { upperFloor: JSON.stringify(data) } });
   }
   revalidate(projectId);
@@ -1512,7 +1512,7 @@ export async function createDoorItem(input: {
   const existing = await db.materialItem.findFirst({ where: { nameKey }, select: { id: true, name: true, kind: true } });
   if (existing) {
     if (existing.kind === place.kind) return { id: existing.id, name: existing.name };
-    throw new Error(`"${name}" is already on the Item List as a different item. Enter another name for this ${isWindow ? "window" : "door"}.`);
+    throw new Error(`"${name}" already exists on the Item List. Enter a different name.`);
   }
   const item = await db.materialItem.create({
     data: {
@@ -1665,7 +1665,7 @@ export async function addJobUnit(input: {
   if (!size)
     return {
       ok: false,
-      error: kind === "window" ? `Enter the size in standard format: 3050 for 3'0" by 5'0" (or 36x60 in inches)` : `Enter the size in standard format: 2868 for 2'8" by 6'8" (or 32x80 in inches)`,
+      error: kind === "window" ? `Enter the size as 3050 or 36x60 (inches).` : `Enter the size as 2868 or 32x80 (inches).`,
     };
   const { parts, aliases } = await loadUnitParts(kind);
   const values = cleanValues(parts, input.values ?? {});

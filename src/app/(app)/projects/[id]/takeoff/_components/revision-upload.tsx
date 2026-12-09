@@ -38,10 +38,10 @@ export function RevisionUpload({ projectId, planId, nextRevision }: { projectId:
         res = await fetch("/api/takeoff/plans", { method: "POST", body: fd });
       }
       const body = (await res.json().catch(() => ({}))) as { id?: string; error?: string };
-      if (!res.ok || !body.id) throw new Error(body.error ?? `Upload failed (${res.status})`);
+      if (!res.ok || !body.id) throw new Error(body.error ?? "Upload failed. Try again.");
       router.push(`/projects/${projectId}/takeoff/${body.id}`);
     } catch (e) {
-      setError(actionMessage(e, "Upload failed"));
+      setError(actionMessage(e, "Upload failed. Try again."));
       setBusy(false);
     }
   };

@@ -83,7 +83,7 @@ export function SheetNames({ projectId, planId, sheets }: { projectId: string; p
   return (
     <div className="space-y-2 rounded-lg border border-blue-200 bg-blue-50/40 p-3">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-slate-600">Type over a page&apos;s name to rename it. Changes save when you click away or press Enter. Click ↗ to open the page.</p>
+        <p className="text-xs text-slate-600">Type to rename. Changes save automatically.</p>
         {toggle}
       </div>
       <div className="grid grid-cols-1 gap-x-4 gap-y-1.5 sm:grid-cols-2 lg:grid-cols-3">

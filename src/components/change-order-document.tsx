@@ -17,16 +17,19 @@ const STATUS: Record<string, DocPill> = {
  * the changes and their prices, the effect on the contract and the schedule, the terms, the closing
  * text, and the approvals — a line for each signer. The client's portal page and both printouts.
  */
-export function ChangeOrderDocument({ d }: { d: ChangeOrderDoc }) {
+export function ChangeOrderDocument({ d, companySign }: { d: ChangeOrderDoc; companySign?: React.ReactNode }) {
   const { co, totals, doc } = d;
   const hasSelections = d.lines.some((l) => l.kind === "SELECTION");
   const prices = co.showPrices;
   // Client choices' price and allowance beside the difference (the panel can leave them off).
   const allow = hasSelections && prices && doc.allowance;
   const clientSide = d.signers.length ? [] : [{ role: "Client", name: d.client ?? "Client", approvedAt: null, as: null }];
-  // The builder always has a line: the team members who approve it, else one for the company (signed on paper).
-  const builderSide = d.signers.some((x) => x.role === "Builder") ? [] : [{ role: "Company", name: d.company.name, approvedAt: null, as: null }];
-  const signers = [...builderSide, ...d.signers, ...clientSide];
+  // The builder always has a line: the team members who approve it, else one for the company — signed by an admin
+  // after the client (in the app), or on paper. It comes after the client's, as on the proposal.
+  const builderSide = d.signers.some((x) => x.role === "Builder")
+    ? []
+    : [{ role: "Company", name: d.builderSigned?.typed ?? d.company.name, approvedAt: d.builderSigned?.at ?? null, as: d.builderSigned?.typed ?? null }];
+  const signers = [...d.signers, ...clientSide, ...builderSide];
   const st = STATUS[co.status] ?? { label: co.status, tone: "draft" as const };
   const decided = co.status === "APPROVED" || co.status === "DECLINED" ? co.decidedAt : null;
   const days = co.scheduleImpactDays;
@@ -164,11 +167,11 @@ export function ChangeOrderDocument({ d }: { d: ChangeOrderDoc }) {
               <div key={i}>
                 <SignLine
                   who={s.name}
-                  sub={s.role === "Builder" ? d.company.name : null}
+                  sub={s.role === "Builder" || (s.role === "Company" && d.builderSigned) ? d.company.name : null}
                   signed={s.approvedAt ? (s.as ?? s.name) : null}
                   stamp={
                     s.approvedAt
-                      ? `✓ Approved${s.role === "Client" ? " online" : ""} ${fmtDateTime(s.approvedAt)}`
+                      ? `✓ ${s.role === "Company" ? "Signed" : "Approved"} ${fmtDateTime(s.approvedAt)}`
                       : declined
                         ? `Declined${co.decidedBy ? ` by ${co.decidedBy}` : ""}${co.decidedAt ? ` ${fmtDateTime(co.decidedAt)}` : ""}`
                         : null
@@ -176,6 +179,7 @@ export function ChangeOrderDocument({ d }: { d: ChangeOrderDoc }) {
                   declined={declined}
                 />
                 {declined && co.decisionNote ? <p className="mt-1 text-sm text-slate-600">Reason: {co.decisionNote}</p> : null}
+                {s.role === "Company" ? companySign : null}
               </div>
             );
           })}

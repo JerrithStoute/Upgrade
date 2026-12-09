@@ -18,7 +18,7 @@
 import { DEG, bucketOf, distToSeg, evenDashes, grid, toLine, type Line, type Pt } from "../wall-detect";
 
 /** Which rules the room finder runs: saved with each Find area click (AreaFindLog). Change it with them. */
-export const ROOM_DETECT_VERSION = "2026-12-07a";
+export const ROOM_DETECT_VERSION = "2026-12-07b";
 
 export type RoomFindOptions = {
   /** The sheet's scale: page units per real foot. */
@@ -759,7 +759,7 @@ function findRoomOnce(segments: Float32Array | number[], click: Pt, opts: RoomFi
   // fills its walls when the filled ones are a good share — a quarter or more — of all the pairs here.)
   // (A short filled piece — under 2' — counts when it's tied into a longer filled wall: a door's return,
   // a wall's end. On its own it's something else drawn with a zigzag — a toilet's tank, say.)
-  (globalThis as any).__bnear?.('const filledAll = ba', bands);
+  (globalThis as any).__bnear?.('filledAll', bands);
   const filledAll = bands.filter(filled);
   const longFilled = bandGrid(
     filledAll.filter((w) => w.s1 - w.s0 >= 2 * upf),
@@ -1376,7 +1376,8 @@ function findRoomOnce(segments: Float32Array | number[], click: Pt, opts: RoomFi
   // 2b. A wall ending short of another wall (a door beside a corner, a closet's opening): closed to it.
   // Only a wall that comes off another one at its other end — a label's box or a piece of furniture
   // standing in the room isn't stretched to the walls.
-  (globalThis as any).__bnear?.('const solid = [...ba', bands);
+  (globalThis as any).__bnear?.('solid', bands);
+  (globalThis as any).__br?.({ heavy, mixed: false, filledLength: 0, bandsLen: 0, bands, bridges, hatched: new Set(), filledAll: [] });
   const solid = [...bands, ...bridges];
   const nearBy = bandGrid(solid, 2 * upf);
   const nearReal = bandGrid(bands, 2 * upf);
@@ -2150,6 +2151,114 @@ function findRoomOnce(segments: Float32Array | number[], click: Pt, opts: RoomFi
     for (let k = 0; k < top; k++) if (outsideHouse[stack[k]]) out++;
     const sf = (out * cell * cell) / (upf * upf);
     if (sf > Math.max(10, (0.03 * top * cell * cell) / (upf * upf))) return { ok: false, reason: "open" };
+  }
+
+  // 3d. A hall that serves only this room (220 Sycamore Court bonus room, 2026-12-07 — the user: "yes, build the hall
+  // version"): across an inside opening wider than 3', no door and nothing drawn across it, a closed-in strip about
+  // as wide as the opening, under 150 sq ft, come into from its end, whose only other ways out are doors, is part of
+  // the room.
+  if (!opts.piecesOnly && !(globalThis as { __noHallJoin?: boolean }).__noHallJoin) {
+    const passageOf = (b: Band) => {
+      const span = openSpan.get(b);
+      if (!span || span[1] - span[0] <= 3 * upf || span[1] - span[0] > 8 * upf || 2 * b.half >= 5 * inch) return null;
+      return isDoorway(b, span[0], span[1]) ? null : span;
+    };
+    const passages = walls.filter((b) => passageOf(b));
+    const cellOf = (x: number, y: number) => {
+      const i = Math.floor((x - box.x0) / cell), j = Math.floor((y - box.y0) / cell);
+      return i >= 0 && j >= 0 && i < W && j < H ? j * W + i : -1;
+    };
+    // The two sides of a passage, just past its closing — and past any others stacked beside it.
+    const sidesOf = (b: Band) => {
+      const span = openSpan.get(b)!, m = (span[0] + span[1]) / 2;
+      const [x, y] = [b.ux * m + b.nx * b.rho, b.uy * m + b.ny * b.rho];
+      return [1, -1].map((side) => {
+        for (let off = b.half + 2 * cell; off <= b.half + 2 * cell + 12 * inch; off += cell / 2) {
+          const k = cellOf(x + side * b.nx * off, y + side * b.ny * off);
+          if (k < 0 || !wallsOnly[k]) return k;
+        }
+        return -1;
+      });
+    };
+    const most = Math.round((150 * upf * upf) / (cell * cell));
+    // (On the walls alone — not cut off by an AI fence drawn around the room without its hall.)
+    const region = (k0: number, limit: number) => {
+      const seen = new Uint8Array(W * H), list = [k0];
+      seen[k0] = 1;
+      for (let h = 0; h < list.length; h++) {
+        const k = list[h], i = k % W;
+        if (i === 0 || k < W || i === W - 1 || k >= W * (H - 1) || list.length > limit) return null;
+        for (const n of [k - 1, k + 1, k - W, k + W]) if (!seen[n] && !wallsOnly[n]) { seen[n] = 1; list.push(n); }
+      }
+      return { seen, list };
+    };
+    // (Closings across the same opening — a few, a hair apart — go together.)
+    const sameOpening = (c: Band, via: Band) => {
+      const [sc, sv] = [openSpan.get(c)!, openSpan.get(via)!];
+      return Math.abs(Math.sin(c.ang - via.ang)) < 0.05 && Math.abs(c.rho * (c.nx * via.nx + c.ny * via.ny) - via.rho) < 6 * inch &&
+        Math.min(sc[1], sv[1]) - Math.max(sc[0], sv[0]) > 0.5 * (sv[1] - sv[0]);
+    };
+    // (A door drawn as its leaf alone, no swing: a line about the opening's width off one of its ends, swung 15° to 50°
+    // open — not a neighbouring opening's door, hinged at the same corner, swung from the other way.)
+    const leafIn = (c: Band) => {
+      const sp = openSpan.get(c)!, wd = sp[1] - sp[0];
+      return [sp[0], sp[1]].some((e) => {
+        const [x, y] = [c.ux * e + c.nx * c.rho, c.uy * e + c.ny * c.rho];
+        return strokesNear(x - 4 * inch, y - 4 * inch, x + 4 * inch, y + 4 * inch).some((l) => {
+          const len = l.s1 - l.s0, k = Math.abs(Math.sin(l.ang - c.ang));
+          return len >= 0.6 * wd && len <= 1.15 * wd && k > Math.sin(15 * DEG) && k < Math.sin(50 * DEG) && Math.min(Math.hypot(l.x1 - x, l.y1 - y), Math.hypot(l.x2 - x, l.y2 - y)) <= 4 * inch;
+        });
+      });
+    };
+    // A hall: long and narrow — twice as long as wide, its short side about the opening's width — and its only doorless
+    // way out this one passage. (An
+    // opening with something drawn across it — a door's leaf, even with no swing drawn — isn't a way out.)
+    const isHall = (r: { seen: Uint8Array; list: number[] }, via: Band) => {
+      if (r.list.length > most) return false;
+      let [i0, j0, i1, j1] = [W, H, 0, 0];
+      for (const k of r.list) { const i = k % W, j = (k - i) / W; i0 = Math.min(i0, i); i1 = Math.max(i1, i); j0 = Math.min(j0, j); j1 = Math.max(j1, j); }
+      const [a, b] = [(i1 - i0 + 1) * cell, (j1 - j0 + 1) * cell];
+      const span = openSpan.get(via)!;
+      if (Math.min(a, b) > span[1] - span[0] + 1.5 * upf || Math.max(a, b) < 2 * Math.min(a, b)) return false;
+      // (Come into from its end — the opening across its narrow way, most of it: not along a closet's long side.)
+      if (span[1] - span[0] < 0.6 * Math.min(a, b) || Math.abs(a < b ? via.ux : via.uy) < 0.9) return false;
+      return !passages.some((c) => !sameOpening(c, via) && drawnAlong(c, ...openSpan.get(c)!) < 0.25 && !leafIn(c) && sidesOf(c).some((k) => k >= 0 && r.seen[k]));
+    };
+    let joined: Band | null = null;
+    let joinedSide: number[] = [];
+    for (const b of passages) {
+      const [p, q] = sidesOf(b);
+      if (p < 0 || q < 0 || !!floor[p] === !!floor[q]) continue;
+      const [mine, far] = floor[p] ? [p, q] : [q, p];
+      // (Nothing drawn across its mouth — not even a beam or header overhead, dashed: open areas split there.)
+      const sp = openSpan.get(b)!;
+      if (wallsOnly[far] || blocked[mine] || leafIn(b) || drawnAlong(b, sp[0], sp[1]) >= 0.25 ||
+        parallelNear(b.ang, b.rho - b.half - 6 * inch, b.rho + b.half + 6 * inch, sp[0], sp[1]).some((l) => dash.has(l))) continue;
+      const other = region(far, most + 1);
+      const own = { seen: floor, list: Array.from(stack.subarray(0, top)) };
+      // (Not the other way — a click in a hall taking in the room past it: a hall opening on a kitchen with bedrooms
+      // off it, Ngyuen, ran through the whole house.)
+      if (other && isHall(other, b) && !(own.list.length <= most && isHall(own, b))) [joined, joinedSide] = [b, other.list];
+      if (joined) break;
+    }
+    if (joined) {
+      const saved = blocked.slice();
+      blocked.fill(0);
+      for (const w of walls) if (!(passages.includes(w) && sameOpening(w, joined))) block(w);
+      if (opts.fence) {
+        wallsOnly = blocked.slice();
+        fenceIn();
+        // (What it joins, and the opening, past the fence.)
+        const gap = new Uint8Array(W * H);
+        for (const w of walls) if (passages.includes(w) && sameOpening(w, joined)) block(w, gap);
+        for (let k = 0; k < W * H; k++) if (gap[k] && !wallsOnly[k]) blocked[k] = 0;
+        for (const k of joinedSide) if (!wallsOnly[k]) blocked[k] = 0;
+      }
+      if (!fill()) {
+        blocked.set(saved);
+        fill();
+      }
+    }
   }
 
   // 4. Whatever stands inside the room (an island, a label) is floor too: fill its holes — anything not

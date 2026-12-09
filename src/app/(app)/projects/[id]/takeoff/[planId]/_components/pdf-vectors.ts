@@ -4,6 +4,7 @@ type PdfJs = typeof import("pdfjs-dist");
 type Matrix = [number, number, number, number, number, number];
 
 import { drawnDoors } from "@/lib/room-detect/sheet-kind";
+import { cutAtTicks, joinLines, oneSlash, traceLines, traceSwings, trimInFill, alignFaces, linesInFill, markFill, type FillMask } from "@/lib/picture-lines";
 
 // pdf.js path commands inside a constructPath operation (not exported by the library).
 const DrawOPS = { moveTo: 0, lineTo: 1, curveTo: 2, quadraticCurveTo: 3, closePath: 4 } as const;
@@ -30,9 +31,10 @@ function mul(m: Matrix, n: Matrix): Matrix {
  * `arcs`, when given, collects the radius of every quarter circle drawn (door swings —
  * a clue to the sheet's scale). `fills`, when given, collects every filled shape with its color
  * (a plan that fills its walls solid marks them that way). `swings`, when given, collects every quarter
- * circle as a door swing: its hinge (the circle's center), radius and two ends.
+ * circle as a door swing: its hinge (the circle's center), radius and two ends. `images`, when given, collects the box
+ * of every picture drawn on the page.
  */
-export async function extractSegments(pdfjs: PdfJs, page: PDFPageProxy, arcs?: number[], fills?: FillShape[], swings?: DoorSwing[]): Promise<Float32Array> {
+export async function extractSegments(pdfjs: PdfJs, page: PDFPageProxy, arcs?: number[], fills?: FillShape[], swings?: DoorSwing[], images?: number[][]): Promise<Float32Array> {
   const { OPS } = pdfjs;
   const list = await page.getOperatorList();
   const vt = page.getViewport({ scale: 1 }).transform as Matrix;
@@ -64,6 +66,12 @@ export async function extractSegments(pdfjs: PdfJs, page: PDFPageProxy, arcs?: n
       const m = args?.[0] as Matrix | null;
       if (Array.isArray(m) || (m && typeof m === "object" && "length" in m)) ctm = mul(ctm, Array.from(m as ArrayLike<number>) as Matrix);
     } else if (fn === OPS.paintFormXObjectEnd) ctm = stack.pop() ?? ctm;
+    // (Where pictures sit on the page, as boxes [x0, y0, x1, y1] — a plan whose drawing is a picture, 240 Wren.)
+    else if (images && (fn === OPS.paintImageXObject || fn === OPS.paintInlineImageXObject || fn === OPS.paintImageMaskXObject)) {
+      const m = mul(vt, ctm);
+      const xs = [m[4], m[0] + m[4], m[2] + m[4], m[0] + m[2] + m[4]], ys = [m[5], m[1] + m[5], m[3] + m[5], m[1] + m[3] + m[5]];
+      images.push([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]);
+    }
     else if (fn === OPS.constructPath) {
       const paintOp = args?.[0] as number;
       if (paintOp === OPS.endPath) continue; // clipping paths aren't drawn
@@ -409,4 +417,115 @@ export async function extractTextItems(pdfjs: PdfJs, page: PDFPageProxy): Promis
     out.push({ str: item.str.trim(), box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] });
   }
   return out;
+}
+
+/**
+ * A sheet whose drawing is a picture (240 Wren, 2026-12-07): pictures cover most of the page and few lines are drawn
+ * — the text, the sheet's frame. A plan drawn in lines with a logo or a photo on it isn't one.
+ */
+export function isPicturePage(width: number, height: number, images: number[][], segmentCount: number): boolean {
+  let cover = 0;
+  for (const b of images) cover += Math.max(0, Math.min(b[2], width) - Math.max(b[0], 0)) * Math.max(0, Math.min(b[3], height) - Math.max(b[1], 0));
+  return cover >= 0.8 * width * height && segmentCount < PICTURE_MAX_SEGMENTS;
+}
+const PICTURE_MAX_SEGMENTS = 8_000;
+
+export type MakeCanvas = (w: number, h: number) => { canvas: unknown; ctx: CanvasRenderingContext2D };
+
+/**
+ * `wallsOnly`: only the lines drawn thick — a picture sheet's walls; the hairlines (doors, windows, a garage door's
+ * dashes, dimensions) left out, so a room squares up to its walls, not a door drawn shut (2026-12-07, 240 Wren: the
+ * garage, closet, bath and bedroom each stopped at one).
+ *
+ * `fillOut`: given (sized to the page, a cell per unit), gets where the drawing is filled gray — a wall's poché.
+ * `allOut`: given, gets every line traced, hairlines too (joined, not cut) — the stairs are read from them.
+ *
+ * The straight lines of a picture sheet's drawing, traced from the page drawn sharp (3 pixels a page unit — at ¼" = 1',
+ * about 4½ a real inch), a tile at a time, the tiles overlapping so a line along a seam is whole in one of them.
+ */
+/** `seg` without the sheet's border frame: lines running 85% of the page's width or height (a picture's frame is traced as
+ * thick as a wall, and Find walls took it for one — the yard along both its faces. 245 Balsam, 2026-12-07.) */
+function withoutBorder(seg: number[], pageW: number, pageH: number): number[] {
+  const out: number[] = [];
+  for (let i = 0; i + 3 < seg.length; i += 4) {
+    if (Math.abs(seg[i + 2] - seg[i]) >= 0.85 * pageW || Math.abs(seg[i + 3] - seg[i + 1]) >= 0.85 * pageH) continue;
+    out.push(seg[i], seg[i + 1], seg[i + 2], seg[i + 3]);
+  }
+  return out;
+}
+/** `seg` without its slanted lines (neither level nor plumb) shorter than `min` page units. */
+function withoutShortSlants(seg: number[], min: number): number[] {
+  const out: number[] = [];
+  for (let i = 0; i + 3 < seg.length; i += 4) {
+    const dx = Math.abs(seg[i + 2] - seg[i]), dy = Math.abs(seg[i + 3] - seg[i + 1]);
+    if (dx > 0.5 && dy > 0.5 && Math.hypot(dx, dy) < min) continue;
+    out.push(seg[i], seg[i + 1], seg[i + 2], seg[i + 3]);
+  }
+  return out;
+}
+
+export async function pictureLines(page: PDFPageProxy, makeCanvas: MakeCanvas, swings?: DoorSwing[], wallsOnly = false, scale = 3, allOut?: number[], fillOut?: FillMask): Promise<Float32Array> {
+  const vp = page.getViewport({ scale });
+  const [Wt, Ht] = [Math.ceil(vp.width), Math.ceil(vp.height)];
+  // (Overlap enough for a door: its whole swing in the tile its hinge is in.)
+  const TILE = 2048, PAD = 220;
+  // (Hairlines — dimensions and their extension lines among them — apart from the rest: only they're cut at ticks.
+  // A wall's face often has a dimension's tick on it, and stays whole.)
+  const segs: number[] = [], hairlines: number[] = [];
+  // (The page drawn once, the tiles read from it: drawn tile by tile, the whole picture was decoded again for each —
+  // 12 s of 15 on 240 Wren, 2026-12-07.)
+  const { ctx } = makeCanvas(Wt, Ht);
+  ctx.fillStyle = "white";
+  ctx.fillRect(0, 0, Wt, Ht);
+  await page.render({ canvasContext: ctx, viewport: vp } as never).promise;
+  for (let ty = 0; ty < Ht; ty += TILE)
+    for (let tx = 0; tx < Wt; tx += TILE) {
+      // (A breath between tiles: traced in the browser, the page keeps answering.)
+      await new Promise((done) => setTimeout(done, 0));
+      const [x0, y0] = [Math.max(0, tx - PAD), Math.max(0, ty - PAD)];
+      const [w, h] = [Math.min(Wt, tx + TILE + PAD) - x0, Math.min(Ht, ty + TILE + PAD) - y0];
+      const rgba = ctx.getImageData(x0, y0, w, h).data;
+      const gray = new Uint8Array(w * h);
+      for (let i = 0; i < w * h; i++) gray[i] = (rgba[i * 4] * 299 + rgba[i * 4 + 1] * 587 + rgba[i * 4 + 2] * 114) / 1000;
+      // (Each stroke kept by the one tile whose own part — the overlap shared out — its middle falls in.)
+      const keep: [number, number, number, number] = [tx - x0, ty - y0, tx - x0 + TILE, ty - y0 + TILE];
+      const at = { scale, ox: x0 / scale, oy: y0 / scale };
+      const thin: number[] = [];
+      const raw: number[] = [];
+      const traced0 = traceLines(gray, w, h, { ...at, thin: raw });
+      // (Faces cut where they run on through a wall's gray fill, so they meet at the corners — 245 Balsam.)
+      const trimmed = trimInFill(gray, w, h, traced0, raw, at);
+      const traced = trimmed.seg;
+      for (const v of trimmed.thin) thin.push(v); // (one by one: a dense scan's lines are too many to spread into push)
+      // (The lines between a wall's layers — stud wall, brick — are black ink inside its gray fill: the fill read as
+      // one stroke hides them. Traced again with the fill taken out, the ink alone; kept where they're inside a fill.)
+      if (wallsOnly) {
+        const ink = gray.map((v) => (v > 60 && v < 200 ? 255 : v));
+        const inkThin: number[] = [];
+        const inkLines = traceLines(ink, w, h, { ...at, thin: inkThin });
+        const inside = linesInFill(gray, w, h, inkLines, inkLines.map(() => 1).slice(0, inkLines.length / 4), at);
+        for (const k of inside) {
+          traced.push(inkLines[k * 4], inkLines[k * 4 + 1], inkLines[k * 4 + 2], inkLines[k * 4 + 3]);
+          thin.push(1);
+        }
+      }
+      const layers = linesInFill(gray, w, h, traced, thin, at);
+      for (let i = 0; i < traced.length; i += 4) {
+        const [mx, my] = [((traced[i] + traced[i + 2]) / 2) * scale - x0, ((traced[i + 1] + traced[i + 3]) / 2) * scale - y0];
+        // (A hairline inside a wall's fill — between a stud wall and its brick — goes with the walls.)
+        if (mx >= keep[0] && mx < keep[2] && my >= keep[1] && my < keep[3]) (thin[i / 4] && !layers.has(i / 4) ? hairlines : segs).push(traced[i], traced[i + 1], traced[i + 2], traced[i + 3]);
+      }
+      if (swings) swings.push(...traceSwings(gray, w, h, traced, { ...at, keep }));
+      if (fillOut) markFill(gray, w, h, at, keep, fillOut);
+    }
+  const joined = oneSlash(joinLines(segs));
+  // (Ticks are slanted strokes of either kind; the cutting is of the hairlines.)
+  const thinJoined = oneSlash(joinLines(hairlines));
+  if (allOut) for (const list of [joined, thinJoined]) for (const v of list) allOut.push(v); // (one by one: a dense scan overflows push(...))
+  // (Walls only: no short slanted strokes — a dimension's slash, the hatching inside a wall's gray fill, both drawn as
+  // thick as a wall. 245 Balsam, 2026-12-07: 7,000 of them; Find walls took slashes for exterior walls. A real
+  // angled wall runs longer — 36 page units, 2' at ¼" = 1'.)
+  // (And each wall face's pieces lined up, so a wall reads one thickness all along it — 245 Balsam.)
+  if (wallsOnly) return new Float32Array(joinLines(alignFaces(withoutShortSlants(withoutBorder(joined, Wt / scale, Ht / scale), 36))));
+  return new Float32Array([...joined, ...cutAtTicks(thinJoined, [...joined, ...thinJoined])]);
 }

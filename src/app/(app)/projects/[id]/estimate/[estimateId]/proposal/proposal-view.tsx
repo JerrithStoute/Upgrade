@@ -17,6 +17,7 @@ import {
 import type { ClientSignLine, DocHead } from "@/lib/proposal-data";
 import { DocFooter, DocHeader, PhotoRow, SectionTitle, SignBox, SignLine, TermsText, Th, docColors, type DocPill } from "@/components/doc-parts";
 import { buttonClasses } from "@/components/ui";
+import { BuilderSign } from "@/components/builder-sign";
 import { LogoEditor } from "@/app/(app)/settings/logo-editor";
 import { saveProposalOptions, saveProposalText, setProjectCover, setProposalPhotos, uploadProposalPhoto } from "../../actions";
 
@@ -48,6 +49,7 @@ export function ProposalView({
   jobPhotos,
   standard,
   canEditText,
+  myName,
 }: {
   projectId: string;
   estimateId: string;
@@ -75,6 +77,8 @@ export function ProposalView({
   standard: { intro: string | null; terms: string | null };
   /** May type the introduction and terms (sees costs and may change estimates). */
   canEditText: boolean;
+  /** Your name: what the Sign box starts with when you sign for the company (admins). */
+  myName: string;
 }) {
   const router = useRouter();
   const [o, setO] = useState(initial);
@@ -279,6 +283,12 @@ export function ProposalView({
         decision={decision}
         photoEdit={{ projectId, estimateId, jobPhotos }}
         textEdit={canEditText ? { projectId, estimateId, isAdmin, standard } : undefined}
+        companySign={
+          // Admins sign the company's line once the client has approved.
+          isAdmin && head.status !== "DECLINED" ? (
+            <BuilderSign target={{ projectId, estimateId }} company={companyName} myName={myName} signed={!!head.builderSigned} ready={head.status === "APPROVED"} />
+          ) : null
+        }
       />
     </div>
   );
@@ -313,6 +323,7 @@ export function ProposalPaper({
   decision,
   photoEdit,
   textEdit,
+  companySign,
 }: {
   doc: ProposalDoc;
   o: PaperOptions;
@@ -324,6 +335,8 @@ export function ProposalPaper({
   decision?: Decision;
   photoEdit?: PhotoEdit;
   textEdit?: TextEdit;
+  /** Under the company's signature line: the builder's Sign button (the builder's page only). */
+  companySign?: React.ReactNode;
 }) {
   const kind = o.heading.trim() || "Proposal";
   const payments = o.payments.show ? paymentSchedule(doc.total, o.payments.rows) : null;
@@ -397,6 +410,9 @@ export function ProposalPaper({
         clientLines={head.clientSigners ?? []}
         attachment={attachment}
         decision={decision ?? null}
+        company={head.companyName}
+        builderSigned={head.builderSigned ?? null}
+        companySign={companySign}
       />
 
       <DocFooter left={head.footer} right={`${kind} ${head.number}${attachment ? " · Allowances attached" : ""}`} />
@@ -457,7 +473,25 @@ function pillFor(head: DocHead, decision: Decision): DocPill {
   return { ...st, label: `${st.label}${day}${decision?.kind === "APPROVED" ? " · signed" : ""}` };
 }
 
-function Acceptance({ signer, client, clientLines, attachment, decision }: { signer: string; client: string | null; clientLines: ClientSignLine[]; attachment: boolean; decision: Decision }) {
+function Acceptance({
+  signer,
+  client,
+  clientLines,
+  attachment,
+  decision,
+  company,
+  builderSigned,
+  companySign,
+}: {
+  signer: string;
+  client: string | null;
+  clientLines: ClientSignLine[];
+  attachment: boolean;
+  decision: Decision;
+  company: string;
+  builderSigned: DocHead["builderSigned"];
+  companySign?: React.ReactNode;
+}) {
   const signed = decision?.kind === "APPROVED" ? decision : null;
   // One line per signer in the client's household, each stamped when they sign; no household yet = one line.
   const lines: ClientSignLine[] = client ? (clientLines.length ? clientLines : [{ name: client, typed: signed?.name ?? null, when: signed?.when ?? null }]) : [];
@@ -471,9 +505,16 @@ function Acceptance({ signer, client, clientLines, attachment, decision }: { sig
       ) : (
         <div className={cn("mt-5 grid grid-cols-1 gap-8", lines.length && "sm:grid-cols-2")}>
           {lines.map((l, i) => (
-            <SignLine key={i} who={l.name} signed={l.typed} stamp={l.typed ? `✓ Signed online${l.when ? ` ${l.when}` : ""}` : null} />
+            <SignLine key={i} who={l.name} signed={l.typed} stamp={l.typed ? `✓ Approved${l.when ? ` ${l.when}` : ""}` : null} />
           ))}
-          <SignLine who={signer} />
+          <div>
+            {builderSigned ? (
+              <SignLine who={builderSigned.typed} sub={company} signed={builderSigned.typed} stamp={`✓ Signed${builderSigned.when ? ` ${builderSigned.when}` : ""}`} />
+            ) : (
+              <SignLine who={signer} />
+            )}
+            {companySign}
+          </div>
         </div>
       )}
     </SignBox>

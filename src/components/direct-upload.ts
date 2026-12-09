@@ -14,7 +14,7 @@ export async function startDirect(projectId: string, purpose: "plan" | "file", f
     body: JSON.stringify({ projectId, purpose, name: file.name, size: file.size }),
   });
   const body = (await res.json().catch(() => ({}))) as Started & { error?: string };
-  if (!res.ok || body.error) throw new Error(body.error ?? `Upload failed (${res.status}).`);
+  if (!res.ok || body.error) throw new Error(body.error ?? "Upload failed. Try again.");
   return body;
 }
 

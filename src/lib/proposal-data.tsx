@@ -143,6 +143,8 @@ export async function loadProposal(projectId: string, estimateId: string) {
       projectLines: [[project.address, cityLine(project)].filter(Boolean).join(", "), `Job #${project.number}`].filter(Boolean),
       footer: [companyName, company?.phone, company?.website].filter((x): x is string => !!x).join(" · "),
       clientSigners,
+      // The company's line, signed by an admin after the client approves (builder-sign-actions.ts).
+      builderSigned: estimate.builderSignedBy && estimate.builderSignedAt ? { typed: estimate.builderSignedBy, when: dateTime(estimate.builderSignedAt) } : null,
     } satisfies DocHead,
     /** The client's approval (typed signature) or decline, once they've answered. */
     decision:
@@ -173,6 +175,8 @@ export type DocHead = {
   footer: string;
   /** The client's signature lines (one per signer); empty = one plain line with the client's name. */
   clientSigners?: ClientSignLine[];
+  /** The builder's signature on the company's line, once an admin has signed (after the client). */
+  builderSigned?: { typed: string; when: string | null } | null;
 };
 
 /** One client signer's line: their name, and — once signed — what they typed and when. */

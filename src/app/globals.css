@@ -141,3 +141,10 @@ textarea.input {
     color: #64748b;
   }
 }
+
+/* Takeoff/markup crosshair drawn by the app (black, thin light edge) so a
+   Windows pointer theme change can't turn it white. */
+:root {
+  --cross-cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='25' height='25'%3E%3Cpath d='M12.5 0v25M0 12.5h25' stroke='%23fff' stroke-width='3'/%3E%3Cpath d='M12.5 0v25M0 12.5h25' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E") 12 12, crosshair;
+}
+.cursor-crosshair { cursor: var(--cross-cursor); }

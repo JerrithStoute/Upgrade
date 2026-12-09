@@ -120,7 +120,7 @@ export function ClientSwitch({ projectId, planId, fileId, visible, here }: { pro
       <input type="hidden" name="returnTo" value={here} />
       <button
         type="submit"
-        title={visible ? "The client can see this in their portal — click to hide it" : "Only your team sees this — click to share it with the client"}
+        title={visible ? "Visible to client · Click to hide" : "Team only · Click to share with client"}
         className={cn(
           "tap inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset",
           visible ? "bg-emerald-50 text-emerald-800 ring-emerald-200" : "bg-slate-50 text-slate-600 ring-slate-200",

@@ -470,6 +470,10 @@ model Estimate {
   signedBy          String?
   decidedAt         DateTime?
   decisionNote      String?
+  // The builder's signature on the proposal, after the client's: the name typed, when, and by whom (an admin).
+  builderSignedBy   String?
+  builderSignedAt   DateTime?
+  builderSignerId   String?
   // Locked by hand: no automatic updates from the takeoff, no edits, until unlocked.
   lockedAt          DateTime?
   // "What changed": automatic updates from the takeoff since the last save (JSON, see takeoff-changes.ts).
@@ -924,6 +928,10 @@ model ChangeOrder {
   teamApprovals      String? // JSON { userId: ISO date }
   clientApproval     Boolean   @default(true)
   clientApprovedAt   DateTime?
+  // The builder's signature on the company's line, after the client's: the name typed, when, and by whom (an admin).
+  builderSignedBy    String?
+  builderSignedAt    DateTime?
+  builderSignerId    String?
   // If declined: KEEP the client's choices, or CLEAR them.
   ifDeclined         String    @default("KEEP")
   createdAt          DateTime  @default(now())

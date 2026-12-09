@@ -105,7 +105,7 @@ export function TotalsPanel({
                         </span>
                         <span className="w-24 text-right text-sm font-semibold tabular-nums text-slate-900">
                           {num(c.job)} <span className="text-[11px] font-normal">{c.unit}</span>
-                          {c.wastePct > 0 ? <span className="block text-[11px] font-normal text-slate-500">{num(c.withWaste)} w/ waste</span> : null}
+                          {c.wastePct > 0 ? <span className="block text-[11px] font-normal text-slate-500">{num(c.withWaste)} with waste</span> : null}
                         </span>
                       </summary>
                       {c.lines.length ? (
@@ -128,7 +128,7 @@ export function TotalsPanel({
                 <span>Takeoff cost</span>
                 <span className="tabular-nums">{money(total)}</span>
               </div>
-              <p className="px-4 pb-4 text-[11px] text-slate-500">Job totals are before waste. Click a takeoff to see what it orders.</p>
+              <p className="px-4 pb-4 text-[11px] text-slate-500">Job totals exclude waste.</p>
             </>
           )
         ) : (
@@ -141,7 +141,7 @@ export function TotalsPanel({
               <ArrowRight className="h-3.5 w-3.5" /> Full list — print, show / hide prices, CSV
             </Link>
             {data.materials.lines.length === 0 ? (
-              <p className="px-4 py-6 text-sm text-slate-500">Nothing to list yet. Measure takeoffs that have items.</p>
+              <p className="px-4 py-6 text-sm text-slate-500">No materials yet.</p>
             ) : (
               categories.map((cat) => (
                 <div key={cat}>

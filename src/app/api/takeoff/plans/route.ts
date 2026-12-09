@@ -46,7 +46,7 @@ export async function POST(req: Request) {
       revalidatePath(`/projects/${project.id}/files`);
       return NextResponse.json({ id: plan.id, name: plan.name });
     } catch (err) {
-      return NextResponse.json({ error: err instanceof Error ? err.message : "Upload failed" }, { status: 400 });
+      return NextResponse.json({ error: err instanceof Error ? err.message : "Upload failed. Try again." }, { status: 400 });
     }
   }
 
@@ -78,6 +78,6 @@ export async function POST(req: Request) {
     revalidatePath(`/projects/${projectId}/files`);
     return NextResponse.json({ id: plan.id, name: plan.name });
   } catch (err) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Upload failed" }, { status: 400 });
+    return NextResponse.json({ error: err instanceof Error ? err.message : "Upload failed. Try again." }, { status: 400 });
   }
 }

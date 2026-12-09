@@ -91,7 +91,7 @@ export function LibraryPicker({
           <Library className="h-5 w-5 text-blue-700" />
           <div className="min-w-0 flex-1">
             <h2 className="text-base font-semibold text-slate-900">Takeoff Library</h2>
-            <p className="text-sm text-slate-600">The takeoffs saved in your templates. Add the ones this job needs, including their items.</p>
+            <p className="text-sm text-slate-600">Takeoffs saved in your templates, with their items.</p>
           </div>
           <button type="button" aria-label="Close" className="rounded p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" onClick={() => onDone(added.lastId)}>
             <X className="h-5 w-5" />
@@ -241,10 +241,10 @@ export function LibraryPicker({
                   <>
                     <label className="flex items-start gap-2 text-slate-700">
                       <input type="checkbox" name="update" value="1" className="mt-0.5 h-3.5 w-3.5 rounded border-slate-300" />
-                      <span>Also update the takeoffs it already has (same name) with this job&apos;s settings and items</span>
+                      <span>Also update existing takeoffs with the same name</span>
                     </label>
                     <p className="text-slate-500">
-                      Adds the takeoffs the template doesn&apos;t have yet, including their items. Existing takeoffs stay as they are unless you select the checkbox.
+                      Adds takeoffs the template doesn&apos;t have yet, with their items.
                     </p>
                   </>
                 ) : saveMode === "replace" ? (

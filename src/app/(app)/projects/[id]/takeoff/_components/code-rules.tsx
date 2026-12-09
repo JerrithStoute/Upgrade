@@ -62,7 +62,7 @@ function RuleRow({ group, costCodes, rule, hidden }: { group: CodeGroup; costCod
       </span>
       <select
         aria-label={`Cost code for all ${g.label}`}
-        title={same && !code ? `Select one. Otherwise new ${g.plural} have no cost code and you will be asked later.` : "Every new one is assigned this cost code (existing codes on items do not change)"}
+        title={same && !code ? `Otherwise new ${g.plural} get no cost code.` : "Every new one is assigned this cost code (existing codes on items do not change)"}
         className={cn("input min-w-40 flex-1", same && !code && "border-amber-400 ring-2 ring-amber-200")}
         value={value}
         onChange={(e) => {

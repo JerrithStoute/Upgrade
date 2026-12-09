@@ -181,7 +181,7 @@ test("uploads a plan, adds a takeoff from the new-takeoff panel, renames the pla
   await page.getByRole("button", { name: /^Flow plank/ }).click();
   page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Remove…" }).click();
-  await expect(page.getByText(/^No items yet/)).toBeVisible();
+  await expect(page.getByText(/^No items./)).toBeVisible();
   await edit.getByRole("button", { name: "Save", exact: true }).first().click();
   await expect(page.getByText('Saved "Flow LVP"')).toBeVisible();
 
@@ -487,6 +487,45 @@ test("writes a change order", async () => {
   await expect(page.getByRole("link", { name: "Upgrade the front door" })).toBeVisible();
   await page.getByPlaceholder("Find a change order…").fill("zzz");
   await expect(page.getByText("None match.")).toBeVisible();
+});
+
+test("signs a change order for the company after the client approves, then removes the signature", async () => {
+  await page.goto(`${job}/change-orders/new`);
+  await page.locator("[name=title]").fill("Builder signs this one");
+  await page.getByRole("button", { name: "Create change order" }).click();
+  await expect(page).toHaveURL(/\/change-orders\/c[a-z0-9]+/);
+  const coUrl = page.url();
+  await page.getByRole("button", { name: "+ New item" }).click();
+  await page.getByLabel("New item").fill("Extra outlet");
+  await page.getByLabel("Amount").fill("150");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByRole("row", { name: /Extra outlet/ })).toBeVisible();
+  await page.getByRole("link", { name: "Review and send →" }).click();
+  // Before the client approves: the company's line waits.
+  await page.getByRole("button", { name: "Send for approval" }).click();
+  await page.goto(`${coUrl}/print`);
+  await expect(page.getByText("Signs after the client")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Sign for / })).toHaveCount(0);
+  // The client said yes on paper; now the builder signs.
+  await page.goto(coUrl);
+  await page.getByRole("button", { name: "Record approval" }).click();
+  await expect(page.getByText("Approved", { exact: true }).first()).toBeVisible();
+  await page.goto(`${coUrl}/print`);
+  await page.getByRole("button", { name: /^Sign for / }).click();
+  await page.getByLabel(/Type your name to sign/).fill("Flow Builder");
+  await page.getByRole("button", { name: "Sign", exact: true }).click();
+  await expect(page.getByText(/✓ Signed /)).toBeVisible();
+  await expect(page.getByText("Flow Builder").first()).toBeVisible();
+  // Taken off again.
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Remove signature" }).click();
+  await expect(page.getByText(/✓ Signed /)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Sign for / })).toBeVisible();
+  // Voided, so it doesn't count toward the contract.
+  await page.goto(coUrl);
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Void…" }).click();
+  await expect(page.getByText("Void", { exact: true }).first()).toBeVisible();
 });
 
 test("invoices the client", async () => {

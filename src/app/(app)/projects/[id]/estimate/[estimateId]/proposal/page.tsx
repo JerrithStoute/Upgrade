@@ -67,6 +67,7 @@ export default async function ProposalPage({ params }: { params: Promise<{ id: s
         jobPhotos={jobPhotos}
         standard={p.standard}
         canEditText={user.access.costs && allows(user.access, "estimates", 2)}
+        myName={user.name}
       />
     </div>
   );

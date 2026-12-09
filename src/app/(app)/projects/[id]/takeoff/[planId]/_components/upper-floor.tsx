@@ -88,7 +88,7 @@ export function UpperFloorButton({
           type="button"
           disabled={busy}
           onClick={() => setOpen((o) => !o)}
-          title="Overlay the floor above (2nd floor) on this sheet to draw its floor joists here"
+          title="Overlay the floor above to draw its joists"
           className={cn(
             "inline-flex h-8 items-center gap-1.5 border px-2.5 text-xs font-medium text-slate-600 hover:bg-slate-50",
             placed ? "rounded-r-md border-l-0 border-slate-300 bg-white px-1.5" : "rounded-md border-slate-300 bg-white",
@@ -114,7 +114,7 @@ export function UpperFloorButton({
               <p className="mt-1 border-t border-slate-100 px-2.5 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Or select it again</p>
             </>
           ) : (
-            <p className="px-2.5 pb-1 pt-0.5 text-xs text-slate-500">Where is the floor above drawn? Its walls must be traced first (use Find walls).</p>
+            <p className="px-2.5 pb-1 pt-0.5 text-xs text-slate-500">Select the sheet with the floor above. Its walls must be traced first.</p>
           )}
           <button type="button" className={item} onClick={() => (setOpen(false), onPickHere())}>
             <span className="font-medium">On this sheet</span>

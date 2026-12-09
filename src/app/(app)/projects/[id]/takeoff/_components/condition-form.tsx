@@ -76,10 +76,10 @@ const TYPE_HINTS: Record<ConditionType, string> = {
   FRAMING: "Outline the framed area; joists or rafters are laid out at your spacing.",
   HIP_VALLEY: "Trace each hip, valley or ridge on the roof plan, wall corner to ridge. Every line is one piece of lumber.",
   BEAM: "Trace each beam from bearing to bearing, one line per beam. Bearing is added at both ends, and plies order that many pieces per beam.",
-  WALL: 'Trace walls corner to corner. Double-click to finish a run, or end on the first corner to close it. Name the takeoff for the wall (e.g. "Ext 2x6 Wall").',
+  WALL: 'Trace walls corner to corner. Double-click to finish a run, or end on the first corner to close it.',
   DOOR: "Click each door on the plan, then select which door it is. Doors are counted by name, and casing is added for each one.",
   WINDOW: "Click each window on the plan, then select which window it is. Windows are counted by name, with casing, stool and apron added for each one.",
-  OPENING: "Draw a line across each door or window opening, one line per opening. The line's length is the opening width. Headers and king & jack studs are calculated from these lines.",
+  OPENING: "Draw a line across each opening. Headers and studs are calculated from the width.",
 };
 
 export function ConditionForm({
@@ -188,7 +188,7 @@ export function ConditionForm({
       id={p("memberSizeId")}
       name="memberSizeId"
       aria-label={type === "FRAMING" && spanTableId ? "This takeoff's size" : "Size"}
-      title={type === "FRAMING" && spanTableId ? "Leave blank to draw with this takeoff; each area goes to a takeoff of its size (created automatically)" : "Sizes are managed in Catalog → Member sizes"}
+      title={type === "FRAMING" && spanTableId ? "Blank: each area moves to a takeoff of its size" : "Sizes are managed in Catalog → Member sizes"}
       className="input !w-auto"
       value={sizeId}
       onChange={(e) => {
@@ -403,7 +403,7 @@ export function ConditionForm({
             in o.c.
           </Line>
           {newSizeBox}
-          {spanTableId ? <Line>Each area uses the size its span requires, in that size&apos;s takeoff (created automatically).</Line> : null}
+          {spanTableId ? <Line>Each area is sized by its span.</Line> : null}
           <Line>
             Pitch {pitchBox} /12 ·
             <input id={p("overhang")} name="overhang" inputMode="decimal" aria-label="Overhang (in)" title="Horizontal, added to each member" className="input !w-11" defaultValue={values?.overhang || ""} placeholder="0" />
@@ -467,7 +467,7 @@ export function ConditionForm({
                   id={p("stockLengths")}
                   name="stockLengths"
                   aria-label="Stock lengths (ft)"
-                  title="Stock lengths to purchase. Each member rounds up to the next length; longer members use several pieces. Blank = even lengths from 8'."
+                  title="Lengths to order. Blank = even lengths from 8'."
                   className="input !w-20"
                   value={stockText}
                   onChange={(e) => setStockText(e.target.value)}
@@ -733,7 +733,7 @@ function PackingFields({
             </tbody>
           </table>
           <p className="border-t border-slate-100 px-3 py-1.5 text-[11px] text-slate-500">
-            Click a row to use it. Stock length and board length changes appear here immediately; waste uses the saved Waste %. Save to apply.
+            Click a row to use it. Save to apply.
           </p>
         </div>
       ) : null}

@@ -82,6 +82,8 @@ export async function loadChangeOrderDoc(projectId: string, coId: string) {
     colors: documentColors(brand.color),
     clientLines: client ? [client.company, client.address, cityLine(client), client.phone, client.email].filter((x): x is string => !!x) : [],
     footer: [company?.name ?? "Your Company", company?.phone, company?.website].filter((x): x is string => !!x).join(" · "),
+    // The company's line, signed by an admin after the client approves (builder-sign-actions.ts).
+    builderSigned: co.builderSignedBy && co.builderSignedAt ? { typed: co.builderSignedBy, at: wall(co.builderSignedAt) } : null,
     // Your team first, then the client.
     signers: [
       ...approvers.map((a) => ({ role: "Builder", name: a.name, approvedAt: approvals[a.id] ? wall(new Date(approvals[a.id])) : null, as: null as string | null })),
