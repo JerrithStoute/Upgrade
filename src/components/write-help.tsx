@@ -1,27 +1,22 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { createContext, useContext, useEffect, useState, useTransition } from "react";
 import { Sparkles } from "lucide-react";
-import { getWritingHelp, writeHelp, type WriteRequest } from "@/app/account/write-actions";
+import { writeHelp, type WriteRequest } from "@/app/account/write-actions";
 import type { WritingHelp } from "@/lib/writing-help";
 import { buttonClasses } from "@/components/ui";
 
-type Flags = WritingHelp & { ready: boolean };
-// The switches, asked once per page load (every box on the page shares the answer).
-let flagsOnce: Promise<Flags | null> | null = null;
-const loadFlags = () => (flagsOnce ??= getWritingHelp().catch(() => null));
+export type WritingFlags = WritingHelp & { ready: boolean };
+// The switches come with the page (the app's layout), so nothing is asked in the background as a page opens.
+const FlagsContext = createContext<WritingFlags | null>(null);
 
-/** Writing help's switches for this company (null while loading or when off everywhere). */
+export function WritingHelpProvider({ flags, children }: { flags: WritingFlags; children: React.ReactNode }) {
+  return <FlagsContext.Provider value={flags}>{children}</FlagsContext.Provider>;
+}
+
+/** Writing help's switches for this company (null outside the team's pages: nothing shows). */
 export function useWritingHelp() {
-  const [flags, setFlags] = useState<Flags | null>(null);
-  useEffect(() => {
-    let live = true;
-    void loadFlags().then((f) => live && setFlags(f));
-    return () => {
-      live = false;
-    };
-  }, []);
-  return flags;
+  return useContext(FlagsContext);
 }
 
 /**

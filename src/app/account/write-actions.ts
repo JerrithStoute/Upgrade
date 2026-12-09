@@ -32,7 +32,8 @@ export async function saveWritingHelp(area: string, on: boolean): Promise<{ ok: 
   if (!c) return { ok: false };
   const next = { ...parseWritingHelp(c.writingHelp), [area]: on };
   await db.company.update({ where: { id: c.id }, data: { writingHelp: JSON.stringify(next) } });
-  revalidatePath("/settings/company");
+  // Every page carries the switches (the app's layout): refresh them all.
+  revalidatePath("/", "layout");
   return { ok: true };
 }
 

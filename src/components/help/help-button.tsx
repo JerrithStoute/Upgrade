@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { ArrowLeft, BookOpen, CircleHelp, List, Search, Sparkles, X } from "lucide-react";
@@ -15,14 +15,12 @@ import {
 } from "@/help/find";
 import { HelpArticleView, Rich } from "./help-article";
 import { OPEN_HELP, type OpenHelp } from "./help-link";
-import { AskThread, type AskTurn } from "./help-ask";
-import { askHelp } from "@/app/account/help-actions";
-import { getWritingHelp } from "@/app/account/write-actions";
+import { askAi } from "./ask-ai-event";
+import { useWritingHelp } from "@/components/write-help";
 
 type View =
   | { kind: "toc" }
-  | { kind: "article"; slug: string; section?: string | null }
-  | { kind: "ask" };
+  | { kind: "article"; slug: string; section?: string | null };
 
 /**
  * The ? in the top bar: the manual in a panel at the side, opened to the article for the page
@@ -30,8 +28,8 @@ type View =
  */
 export function HelpButton({ role, access, canAsk: keySet = false }: { role: string; access: Access; canAsk?: boolean }) {
   // Ask: on when the AI key is set and the company hasn't switched the help bot off (Settings → Company).
-  const [askOff, setAskOff] = useState(false);
-  const canAsk = keySet && !askOff;
+  const flags = useWritingHelp();
+  const canAsk = keySet && !!flags?.help;
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [all, setAll] = useState<HelpArticle[] | null>(null);
@@ -40,9 +38,6 @@ export function HelpButton({ role, access, canAsk: keySet = false }: { role: str
   const [query, setQuery] = useState("");
   const body = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null);
-  // Ask: questions answered by AI from the manual (src/app/account/help-actions.ts), this panel's thread.
-  const [turns, setTurns] = useState<AskTurn[]>([]);
-  const [asking, startAsk] = useTransition();
 
   const articles = useMemo(
     () => (all ? visibleArticles(all, role, access) : []),
@@ -63,38 +58,26 @@ export function HelpButton({ role, access, canAsk: keySet = false }: { role: str
     setOpen(true);
     setBack([]);
     setQuery("");
-    setTurns([]);
     setView({ kind: "toc" });
-    if (keySet) void getWritingHelp().then((f) => setAskOff(!f.help), () => {});
     setTimeout(() => search.current?.focus(), 0);
-    // (The box works while the articles load: what's typed meanwhile stays, and a question asked stays open.)
+    // (The box works while the articles load: what's typed meanwhile stays.)
     const list = all ?? (await import("@/help")).ARTICLES;
     if (!all) setAll(list);
     const visible = visibleArticles(list, role, access);
     const page = to && visible.some((a) => a.slug === to.slug) ? visible.find((a) => a.slug === to.slug) : articlesForPath(visible, pathname)[0];
-    setView((v) => (v.kind === "ask" && !to ? v : page ? { kind: "article", slug: page.slug, section: to?.section ?? null } : { kind: "toc" }));
+    setView(page ? { kind: "article", slug: page.slug, section: to?.section ?? null } : { kind: "toc" });
   };
   const go = (v: View) => {
     setBack((b) => [...b, view]);
     setView(v);
     setQuery("");
   };
+  // A question: answered in Ask AI (the round button, lower right); the manual closes.
   const ask = (text: string) => {
-    const question = text.trim();
-    if (!question || asking) return;
-    const earlier = turns.filter((t) => t.answer?.found).map((t) => ({ question: t.question, answer: t.answer!.steps.join(" ") }));
-    setTurns((ts) => [...ts, { question }]);
-    if (view.kind !== "ask") go({ kind: "ask" });
-    else setQuery("");
-    startAsk(async () => {
-      const r = await askHelp(question, pathname, earlier);
-      setTurns((ts) => ts.map((t, i) => (i === ts.length - 1 ? (r.ok ? { ...t, answer: r.answer } : { ...t, error: r.error }) : t)));
-    });
-  };
-  const newQuestion = () => {
-    setTurns([]);
+    if (!text.trim()) return;
+    setOpen(false);
     setQuery("");
-    search.current?.focus();
+    askAi(text.trim());
   };
 
   // ? opens it (when you're not typing in a box); Esc closes it.
@@ -135,8 +118,8 @@ export function HelpButton({ role, access, canAsk: keySet = false }: { role: str
         return;
       }
     }
-    body.current.scrollTop = view.kind === "ask" ? body.current.scrollHeight : 0;
-  }, [view, open, turns]);
+    body.current.scrollTop = 0;
+  }, [view, open]);
 
   const article =
     view.kind === "article"
@@ -286,16 +269,6 @@ export function HelpButton({ role, access, canAsk: keySet = false }: { role: str
                       </p>
                     )}
                     </>
-                  ) : view.kind === "ask" ? (
-                    <AskThread
-                      turns={turns}
-                      asking={asking}
-                      articles={articles}
-                      pathname={pathname}
-                      onNew={newQuestion}
-                      onOpen={(slug, section) => go({ kind: "article", slug, section })}
-                      onLeave={() => setOpen(false)}
-                    />
                   ) : article ? (
                     <div className="space-y-5">
                       <HelpArticleView

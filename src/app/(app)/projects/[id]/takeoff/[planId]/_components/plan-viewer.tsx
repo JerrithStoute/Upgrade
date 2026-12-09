@@ -4482,7 +4482,7 @@ export function PlanViewer({
       {saving || catchingUp ? (
         <div
           role="status"
-          className="no-print pointer-events-none fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-full bg-slate-900/85 px-3 py-1.5 text-xs font-medium text-white shadow-lg"
+          className="no-print pointer-events-none fixed bottom-[5.75rem] right-4 z-40 flex items-center gap-2 rounded-full md:bottom-[1.375rem] md:right-20 bg-slate-900/85 px-3 py-1.5 text-xs font-medium text-white shadow-lg"
         >
           <span className="h-2 w-2 animate-pulse rounded-full bg-amber-400" />
           {saving ? "Saving…" : "Updating totals…"}
@@ -4972,7 +4972,7 @@ export function PlanViewer({
             <span
               className={cn(
                 "pointer-events-none absolute top-3 z-30",
-                panel && !editor ? (nextCard ? (nextCardMin ? "left-40" : "left-[19.5rem]") : "left-3") : "right-3",
+                panel && !editor ? (nextCard ? (nextCardMin ? "left-40" : "left-[19.5rem]") : "left-3") : sel?.c || multiShapes.length > 1 ? "right-[21.5rem]" : "right-3",
                 "rounded bg-slate-900 px-2 py-0.5 text-xs font-medium tabular-nums text-white shadow",
               )}
             >
@@ -6199,7 +6199,7 @@ export function PlanViewer({
                 const type = types.size === 1 ? [...types][0] : null;
                 const ids = multiShapes.map((m) => m.id);
                 return (
-                  <div className="absolute bottom-4 right-4 z-10 w-80 rounded-xl border border-slate-200 bg-white p-3 text-sm shadow-lg">
+                  <div className="absolute right-3 top-3 z-10 max-h-[calc(100%-1.5rem)] w-80 overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 text-sm shadow-lg">
                     <div className="flex items-center gap-2">
                       <span className="flex-1 font-medium text-slate-900">{multiShapes.length} shapes selected</span>
                       <button
@@ -6353,7 +6353,7 @@ export function PlanViewer({
 
           {/* Selected shape panel */}
           {sel?.c ? (
-            <div className="absolute bottom-4 right-4 z-10 w-80 rounded-xl border border-slate-200 bg-white p-3 text-sm shadow-lg">
+            <div className="absolute right-3 top-3 z-10 max-h-[calc(100%-1.5rem)] w-80 overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 text-sm shadow-lg">
               {isUnitType(sel.c.type) && !sel.m.pending ? (
                 <div className="mb-2 border-b border-slate-100 pb-2">
                   <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Which {unitKind(sel.c.type)} is this?</p>

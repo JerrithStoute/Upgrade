@@ -137,7 +137,7 @@ export function ParametersForm({ initial, usage, compact, onSaved }: { initial: 
         </button>
       </div>
 
-      <div className="sticky bottom-0 z-10 flex items-center justify-end gap-2 rounded-xl border border-slate-200 bg-white/95 px-4 py-3 shadow-sm backdrop-blur">
+      <div className="sticky bottom-0 z-10 flex items-center justify-end gap-2 rounded-xl border border-slate-200 bg-white/95 py-3 pl-4 pr-16 shadow-sm backdrop-blur">
         <span className={cn("mr-auto text-xs", error ? "text-rose-700" : "text-amber-700")}>{error ?? (dirty ? "Not saved yet" : "")}</span>
         <button
           type="button"

@@ -8,6 +8,9 @@ import { navPages } from "@/lib/access";
 import { ViewOnly } from "@/components/layout/view-only";
 import { workScreenCss } from "@/lib/brand-style";
 import { providerOf } from "@/lib/mailbox";
+import { AskAi } from "@/components/help/ask-ai";
+import { WritingHelpProvider } from "@/components/write-help";
+import { parseWritingHelp } from "@/lib/writing-help";
 
 /** Today (a function, so the layout itself stays free of the clock). */
 const nowDate = () => new Date();
@@ -28,7 +31,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const allowed = navPages(user.role, user.access, MENU);
   // The company's look for the work screens (highlight color, Soft, dimmed plans) — the same for everyone on the team.
   const screenCss = workScreenCss(brand.style);
+  // Writing help and Ask AI: on when the AI key is set, each part per the company's switches (Settings → Company).
+  const writing = { ...parseWritingHelp(company?.writingHelp), ready: !!process.env.ANTHROPIC_API_KEY };
   return (
+    <WritingHelpProvider flags={writing}>
     <div className="flex min-h-screen shrink-0">
       {screenCss ? <style dangerouslySetInnerHTML={{ __html: screenCss }} /> : null}
       <Sidebar allowed={allowed} companyName={company?.name ?? "Your Company"} logoUrl={brand.logoUrl} menu={brand.style.menu} />
@@ -49,6 +55,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </AppMain>
       </div>
       <MobileNav allowed={allowed} />
+      <AskAi role={user.role} access={user.access} />
     </div>
+    </WritingHelpProvider>
   );
 }

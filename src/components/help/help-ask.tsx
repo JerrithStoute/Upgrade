@@ -43,7 +43,7 @@ export function AskThread({
       ))}
       {!asking ? (
         <div className="flex items-center gap-3 border-t border-slate-200 pt-2 text-xs">
-          <button type="button" className="font-medium text-slate-600 hover:text-slate-900" onClick={onNew}>
+          <button type="button" className="shrink-0 font-medium text-slate-600 hover:text-slate-900" onClick={onNew}>
             New question
           </button>
           <span className="text-slate-400">AI answers can be wrong. Check the manual if unsure.</span>

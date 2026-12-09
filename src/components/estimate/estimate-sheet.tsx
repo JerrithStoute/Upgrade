@@ -1015,7 +1015,7 @@ export function EstimateSheet({
       </div>
 
       {/* Bottom bar: always the same size, so nothing jumps when you start editing. */}
-      <div className="sticky bottom-0 z-20 -mx-1 rounded-xl border border-slate-200 bg-white/95 px-4 py-3 shadow-[0_-4px_12px_-6px_rgba(15,23,42,0.15)] backdrop-blur">
+      <div className="sticky bottom-0 z-20 -mx-1 rounded-xl border border-slate-200 bg-white/95 py-3 pl-4 pr-16 shadow-[0_-4px_12px_-6px_rgba(15,23,42,0.15)] backdrop-blur">
         <SideScroll box={sheetBox} />
         {/* Ticked items: their bar floats right above this one, so it's there wherever you're working. */}
         {pickedLines.length ? (

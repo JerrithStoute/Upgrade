@@ -1070,18 +1070,27 @@ test("reports a problem", async () => {
   await page.getByRole("dialog").getByRole("button", { name: "Close" }).last().click();
 });
 
-test("asks Help a question and gets steps from the manual", async () => {
+test("asks AI a question from the round button and gets steps from the manual", async () => {
   test.skip(!process.env.ANTHROPIC_API_KEY, "Ask needs ANTHROPIC_API_KEY (it calls the AI service, about a tenth of a cent).");
   await page.goto("/dashboard");
-  await page.getByRole("button", { name: "Help" }).click();
-  const help = page.getByRole("dialog", { name: "Help" });
-  const box = help.getByLabel("Search help or ask a question");
+  await page.getByRole("button", { name: "Ask AI", exact: true }).click();
+  const ai = page.getByRole("dialog", { name: "Ask AI" });
+  const box = ai.getByLabel("Ask a question");
   await box.fill("How do I send a change order to the client?");
   await box.press("Enter");
-  await expect(help.getByText("From the help manual:")).toBeVisible({ timeout: 60_000 });
-  await expect(help.getByRole("button", { name: /change order/i }).last()).toBeVisible();
-  if (process.env.FLOWS_SHOT) await help.screenshot({ path: process.env.FLOWS_SHOT });
-  await page.keyboard.press("Escape");
+  await expect(ai.getByText("From the help manual:")).toBeVisible({ timeout: 60_000 });
+  await expect(ai.getByRole("button", { name: /change order/i }).last()).toBeVisible();
+  if (process.env.FLOWS_SHOT) await page.screenshot({ path: process.env.FLOWS_SHOT });
+  await page.getByRole("button", { name: "Close Ask AI" }).click();
+  await expect(ai).toHaveCount(0);
+  // Help's search box hands a question to the same window.
+  await page.getByRole("button", { name: "Help" }).click();
+  const help = page.getByRole("dialog", { name: "Help" });
+  await help.getByLabel("Search help or ask a question").fill("How do I add paint to a wall takeoff?");
+  await help.getByLabel("Search help or ask a question").press("Enter");
+  await expect(ai.getByText("How do I add paint to a wall takeoff?")).toBeVisible();
+  await expect(ai.getByText("From the help manual:")).toBeVisible({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Close Ask AI" }).click();
 });
 
 test("drafts a change order intro, uses it, and turns Writing help off for change orders", async () => {
