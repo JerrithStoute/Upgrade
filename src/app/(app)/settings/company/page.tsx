@@ -13,6 +13,8 @@ import { backupDir, backupHealth, backupsInCloud, companyDefaultDir, listBackups
 import { fmtDateTime, timeAgo } from "@/lib/utils";
 import { DEFAULT_ZONE, ZONES, isZone } from "@/lib/zone";
 import { companyClock } from "@/lib/company-zone";
+import { parseWritingHelp } from "@/lib/writing-help";
+import { WritingHelpCard } from "./writing-help-card";
 
 export const metadata = { title: "Company settings" };
 
@@ -58,6 +60,7 @@ export default async function CompanySettingsPage({
           <span className="font-mono">{undo}</span> . Restore that backup.
         </p>
       ) : null}
+      <WritingHelpCard initial={parseWritingHelp(company?.writingHelp)} ready={!!process.env.ANTHROPIC_API_KEY} />
       <Card>
         <div id="backups" className="scroll-mt-20" />
         <CardHeader

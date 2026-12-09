@@ -10,6 +10,7 @@ import { logSecurity } from "@/lib/security-log";
 import { sendSecurityNotice } from "@/lib/account";
 import { isPlatformAdmin } from "@/lib/builder-invites";
 import { makeSetupLink, stationLog } from "@/lib/station-auth";
+import { isLang } from "@/lib/languages";
 
 export type AccountState = { error?: string; ok?: string; codes?: string[] } | undefined;
 
@@ -40,6 +41,15 @@ export async function setMorningEmail(fd: FormData) {
   const me = await requireUser();
   await systemDb.user.update({ where: { id: me.id }, data: { morningEmail: fd.get("on") === "1" } });
   revalidatePath("/account");
+}
+
+/** The language I read job messages in (null = English). */
+export async function setLanguage(fd: FormData) {
+  const me = await requireUser();
+  const v = String(fd.get("language") ?? "");
+  await systemDb.user.update({ where: { id: me.id }, data: { language: isLang(v) && v !== "en" ? v : null } });
+  revalidatePath("/account");
+  redirect("/account?language=1");
 }
 
 export async function signOutAll() {

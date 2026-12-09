@@ -1,4 +1,5 @@
 import "server-only";
+import { messageForEmail } from "@/lib/translate";
 import { db, systemDb } from "./db";
 import { hashToken, LINK_LIFE, randomToken } from "./account";
 import { appUrl, type MailSection } from "./mail";
@@ -156,14 +157,16 @@ export async function emailInvoiceToClient(invoiceId: string, sender: Person) {
 }
 
 /** The team wrote in a conversation the client can see. */
-export async function emailMessageToClient(threadId: string, body: string, sender: Person) {
+export async function emailMessageToClient(threadId: string, body: string, sender: Person, messageId?: string) {
   const thread = await db.messageThread.findUnique({ where: { id: threadId }, select: { id: true, subject: true, clientVisible: true, projectId: true, project: { select: { name: true, clientId: true } } } });
   if (!thread?.clientVisible) return [];
   const brand = await company();
+  // In the client's language when it was translated for them.
+  const text = await messageForEmail(messageId, body, (await clientContacts(thread.project.clientId)).emails);
   return tellClient(thread.project.clientId, sender, {
     subject: `New message from ${brand}: ${thread.subject}`,
     heading: thread.subject,
-    lines: [`${sender.name} wrote about ${thread.project.name}:`, body.length > 600 ? `${body.slice(0, 600)}…` : body],
+    lines: [`${sender.name} wrote about ${thread.project.name}:`, ...text],
     label: "Read and reply",
     path: `/portal/messages?project=${thread.projectId}&thread=${thread.id}`,
     where: "Messages",
@@ -227,14 +230,16 @@ export async function emailSelectionChosen(selectionId: string) {
 }
 
 /** The client wrote in a conversation. */
-export async function emailMessageFromClient(threadId: string, body: string, clientName: string) {
+export async function emailMessageFromClient(threadId: string, body: string, clientName: string, messageId?: string) {
   const thread = await db.messageThread.findUnique({ where: { id: threadId }, select: { id: true, subject: true, projectId: true, project: { select: { name: true } }, messages: { select: { authorId: true }, distinct: ["authorId"] } } });
   if (!thread) return [];
   // The job's manager, and anyone on the team already in the conversation.
-  return sendCompanyMail(await jobRecipients("clientMessage", thread.projectId, { inThread: thread.messages.map((m) => m.authorId) }), {
+  const to = await jobRecipients("clientMessage", thread.projectId, { inThread: thread.messages.map((m) => m.authorId) });
+  const text = await messageForEmail(messageId, body, to);
+  return sendCompanyMail(to, {
     subject: `${thread.project.name}: message from ${clientName}`,
     heading: thread.subject,
-    lines: [`${clientName} wrote about ${thread.project.name}:`, body.length > 600 ? `${body.slice(0, 600)}…` : body],
+    lines: [`${clientName} wrote about ${thread.project.name}:`, ...text],
     button: { label: "Read and reply", url: appUrl(`/projects/${thread.projectId}/messages?thread=${thread.id}`) },
     push: "MESSAGES",
   });

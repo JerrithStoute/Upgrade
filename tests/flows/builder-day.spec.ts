@@ -387,6 +387,44 @@ test("starts an internal conversation, replies, finds it and deletes it", async 
   await expect(page.getByRole("heading", { name: "Flow framing question" })).toHaveCount(0);
 });
 
+test("reads a teammate's Spanish message in English, with the original a click away", async () => {
+  test.skip(!process.env.ANTHROPIC_API_KEY, "Translation needs ANTHROPIC_API_KEY (it calls the AI service, under a tenth of a cent).");
+  // A teammate who reads English (made here, removed at the end); I read Spanish for this step.
+  const me = await systemDb.user.findUniqueOrThrow({ where: { email: FLOW_EMAIL }, select: { companyId: true } });
+  const mate = await systemDb.user.create({ data: { companyId: me.companyId, email: "flows-pablo@example.test", passwordHash: "-", name: "Pablo Flow", role: "STAFF" } });
+  try {
+    await page.goto("/account");
+    await page.getByLabel("Language").selectOption("es");
+    await page.locator("#language").getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Language saved.")).toBeVisible();
+    await page.goto(`${job}/messages`);
+    await page.getByLabel("Subject").fill("Flow trusses");
+    await page.getByLabel("Client sees it").uncheck();
+    await page.getByLabel("First message").fill("¿Ya pidieron las cerchas? Necesito 2x6 de 16 pies para el jueves.");
+    await page.getByRole("button", { name: "Start conversation" }).click();
+    await expect(page.getByRole("heading", { name: "Flow trusses" })).toBeVisible({ timeout: 60_000 });
+    const thread = page.url();
+    // Back to English: the message reads in English, sizes as written, and the Spanish is one click away.
+    await page.goto("/account");
+    await page.getByLabel("Language").selectOption("en");
+    await page.locator("#language").getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Language saved.")).toBeVisible();
+    await page.goto(thread);
+    const line = page.getByText("Translated · Español · Show original");
+    await expect(line).toBeVisible();
+    await expect(page.getByText(/trusses/i).last()).toBeVisible();
+    await expect(page.getByText(/2x6.*Thursday/).last()).toBeVisible();
+    if (process.env.FLOWS_SHOT_TRANSLATE) await page.locator("main").screenshot({ path: process.env.FLOWS_SHOT_TRANSLATE });
+    await line.click();
+    await expect(page.getByText("¿Ya pidieron las cerchas?").last()).toBeVisible();
+    page.once("dialog", (d) => d.accept());
+    await page.getByRole("button", { name: "Delete…" }).click();
+    await expect(page.getByRole("heading", { name: "Flow trusses" })).toHaveCount(0);
+  } finally {
+    await systemDb.user.delete({ where: { id: mate.id } });
+  }
+});
+
 test("opens the Bids tab with its sections in order", async () => {
   await page.goto(`${job}/bids`);
   for (const name of ["What to send and to whom", "Send to subs", "Sent", "Compare and take"])
@@ -1030,6 +1068,59 @@ test("reports a problem", async () => {
   await page.getByRole("dialog").getByRole("button", { name: "Send" }).click();
   await expect(page.getByText("Thank you. Your report has been sent.")).toBeVisible();
   await page.getByRole("dialog").getByRole("button", { name: "Close" }).last().click();
+});
+
+test("asks Help a question and gets steps from the manual", async () => {
+  test.skip(!process.env.ANTHROPIC_API_KEY, "Ask needs ANTHROPIC_API_KEY (it calls the AI service, about a tenth of a cent).");
+  await page.goto("/dashboard");
+  await page.getByRole("button", { name: "Help" }).click();
+  const help = page.getByRole("dialog", { name: "Help" });
+  const box = help.getByLabel("Search help or ask a question");
+  await box.fill("How do I send a change order to the client?");
+  await box.press("Enter");
+  await expect(help.getByText("From the help manual:")).toBeVisible({ timeout: 60_000 });
+  await expect(help.getByRole("button", { name: /change order/i }).last()).toBeVisible();
+  if (process.env.FLOWS_SHOT) await help.screenshot({ path: process.env.FLOWS_SHOT });
+  await page.keyboard.press("Escape");
+});
+
+test("drafts a change order intro, uses it, and turns Writing help off for change orders", async () => {
+  test.skip(!process.env.ANTHROPIC_API_KEY, "Writing help needs ANTHROPIC_API_KEY (it calls the AI service, about a cent).");
+  await page.goto(`${job}/change-orders/new`);
+  await page.locator("[name=title]").fill("Add a pot filler");
+  await page.getByRole("button", { name: "Create change order" }).click();
+  await expect(page).toHaveURL(/\/change-orders\/c[a-z0-9]+/);
+  const co = page.url();
+  await page.getByRole("button", { name: "+ New item" }).click();
+  await page.getByLabel("New item").fill("Pot filler faucet over the range, chrome");
+  await page.getByLabel("Amount").fill("650");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByRole("row", { name: /Pot filler faucet/ })).toBeVisible();
+  // Empty intro: Draft writes one from the change order; Use this puts it in the box, still yours to edit.
+  await page.getByRole("button", { name: "+ Add intro text" }).click();
+  await page.getByRole("button", { name: "Draft", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Use this" })).toBeVisible({ timeout: 90_000 });
+  if (process.env.FLOWS_SHOT_DRAFT) await page.locator("#co-intro").locator("..").screenshot({ path: process.env.FLOWS_SHOT_DRAFT });
+  await page.getByRole("button", { name: "Use this" }).click();
+  await expect(page.locator("#co-intro")).not.toHaveValue("");
+  await expect(page.locator("#co-intro")).toHaveValue(/pot filler/i);
+  // With text in the box, the button offers to tidy it instead.
+  await expect(page.getByRole("button", { name: "Make this clearer" })).toBeVisible();
+  // Settings → Company: switched off, the button is gone; typing still works.
+  await page.goto("/settings/company");
+  const sw = page.getByRole("switch", { name: "Change orders" });
+  await expect(sw).toHaveAttribute("aria-checked", "true");
+  await sw.click();
+  await expect(sw).toHaveAttribute("aria-checked", "false");
+  await page.waitForLoadState("networkidle");
+  await page.goto(co);
+  await page.getByRole("button", { name: "+ Add intro text" }).click();
+  await expect(page.locator("#co-intro")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Draft", exact: true })).toHaveCount(0);
+  await page.goto("/settings/company");
+  await page.getByRole("switch", { name: "Change orders" }).click();
+  await expect(page.getByRole("switch", { name: "Change orders" })).toHaveAttribute("aria-checked", "true");
+  await page.waitForLoadState("networkidle");
 });
 
 test("starts a spec home and sets its listing right on the Spec sale tab", async () => {

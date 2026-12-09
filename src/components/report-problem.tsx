@@ -11,6 +11,8 @@ import { actionMessage } from "@/lib/action-message";
 /** Opens "Report a problem" from anywhere — the "Something went wrong" page, with what it said. */
 export const OPEN_REPORT = "open-report-problem";
 export const openReportProblem = (said?: string) => window.dispatchEvent(new CustomEvent(OPEN_REPORT, { detail: said ?? "" }));
+/** Opens "Report a problem" with the box already started (Help's Ask: the question and its answer). */
+export const openReportProblemWith = (text: string) => window.dispatchEvent(new CustomEvent(OPEN_REPORT, { detail: { text } }));
 
 /**
  * The top bar's "Report a problem": say what happened, add a picture if you like (pick one, or paste a
@@ -28,11 +30,12 @@ export function ReportProblemButton() {
   const box = useRef<HTMLTextAreaElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
-  const show = (said = "") => {
+  const show = (said: string | { text: string } = "") => {
     setOpen(true);
     setSent(false);
     setError(null);
-    if (said) setMessage((m) => m || `The page said: “${said}”\n\nWhat I was doing: `);
+    if (typeof said !== "string") setMessage((m) => m || said.text);
+    else if (said) setMessage((m) => m || `The page said: “${said}”\n\nWhat I was doing: `);
     setTimeout(() => box.current?.focus(), 0);
   };
   const pick = (f: File | null) => {
@@ -49,7 +52,7 @@ export function ReportProblemButton() {
   };
 
   useEffect(() => {
-    const onOpen = (e: Event) => show((e as CustomEvent<string>).detail);
+    const onOpen = (e: Event) => show((e as CustomEvent<string | { text: string }>).detail);
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     window.addEventListener(OPEN_REPORT, onOpen);
     window.addEventListener("keydown", onKey);

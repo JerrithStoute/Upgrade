@@ -52,6 +52,8 @@ model Company {
   allowanceProfit     Boolean         @default(false)
   // Change order defaults ("Use as default"): JSON { introText, closingText, terms, ifDeclined, profitMode, profitValue, profitShown }.
   changeOrderDefaults String?
+  // Writing help switches (Settings → Company): JSON { help, proposals, changeOrders, messages, logs, selections, matchStyle }; missing = on (src/lib/writing-help.ts).
+  writingHelp         String?
   // Bid emails: your own words in the middle of every one (the greeting, the job and the signature are filled in); null = the built-in message.
   bidMessage          String?
   // Windows: more details every window has, past size, type and black (Settings → Windows):
@@ -124,6 +126,8 @@ model User {
   passwordHash      String
   name              String
   role              String       @default("STAFF") // ADMIN | STAFF | CLIENT | SUB
+  // The language they read job messages in (src/lib/languages.ts); null = English.
+  language          String?
   phone             String?
   title             String?
   active            Boolean      @default(true)
@@ -1734,6 +1738,9 @@ model Message {
   authorId  String?
   author    User?         @relation(fields: [authorId], references: [id], onDelete: SetNull)
   body      String
+  // Translated messages (src/lib/translate.ts): the language it's written in, and { es: "…", en: "…" } for readers in other languages.
+  lang         String?
+  translations String?
   createdAt DateTime      @default(now())
 
   @@index([companyId])

@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import { cn, money } from "@/lib/utils";
 import { SPEC_KINDS, type SheetSpec, type Totals } from "@/lib/estimate-sheet";
 import { buttonClasses } from "@/components/ui";
+import { WriteHelp } from "@/components/write-help";
 
 type Patch = Partial<Omit<SheetSpec, "key" | "id" | "lines">>;
 
@@ -160,6 +161,7 @@ export function SpecPanel({
               onChange={(e) => onChange({ specText: e.target.value })}
             />
           </label>
+          <WriteHelp className="-mt-3" area="proposals" value={spec.specText} onUse={(t) => onChange({ specText: t })} facts={() => specFacts(spec)} />
 
           {items ? (
             <div className="space-y-2">
@@ -265,4 +267,20 @@ export function SpecPanel({
       </aside>
     </div>
   );
+}
+
+/** What a Specifications draft is written from: the category and its items' names (never prices or amounts). */
+function specFacts(spec: SheetSpec) {
+  const items = spec.lines.filter((l) => !l.isOptional && l.description.trim()).map((l) => `- ${l.description.trim()}`);
+  const optional = spec.lines.filter((l) => l.isOptional && l.description.trim()).map((l) => `- ${l.description.trim()}`);
+  return [
+    `Category: ${spec.name}`,
+    `Division: ${spec.category}`,
+    spec.kind === "SELECTION" ? "The client makes this selection." : "",
+    spec.isAllowance ? "It's an allowance (the client's choice is measured against an amount)." : "",
+    items.length ? `Its items:\n${items.join("\n")}` : "",
+    optional.length ? `Optional items (not included unless chosen):\n${optional.join("\n")}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
 }

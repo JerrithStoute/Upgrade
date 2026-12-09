@@ -9,11 +9,14 @@ import { EmptyState, SubmitButton } from "@/components/ui";
 import { PortalPageHeader } from "@/components/portal/page-header";
 import { createThread, replyToThread } from "../actions";
 import { companyClock } from "@/lib/company-zone";
+import { MessageText } from "@/components/message-text";
+import { messageFor } from "@/lib/languages";
 
 export const metadata = { title: "Messages" };
 
 export default async function PortalMessagesPage({ searchParams }: { searchParams: Promise<{ project?: string; thread?: string; new?: string }> }) {
   const user = await requireClient();
+  const reader = (await db.user.findUnique({ where: { id: user.id }, select: { language: true } }))?.language;
   const { now, wall } = await companyClock();
   const { project: projectParam, thread: threadParam, new: newParam } = await searchParams;
   const { projects, project } = await portalContext(user.clientId, projectParam);
@@ -81,7 +84,7 @@ export default async function PortalMessagesPage({ searchParams }: { searchParam
                         <span className={cn("block truncate text-sm font-medium", on ? "lg:text-blue-900" : "text-slate-900")}>{t.subject}</span>
                         {last ? (
                           <span className="block truncate text-xs text-slate-500">
-                            {last.author?.id === user.id ? "You" : (last.author?.name ?? "Team")}: {last.body}
+                            {last.author?.id === user.id ? "You" : (last.author?.name ?? "Team")}: {messageFor(last, reader).text}
                           </span>
                         ) : null}
                       </span>
@@ -147,7 +150,7 @@ export default async function PortalMessagesPage({ searchParams }: { searchParam
                         mine ? "self-end rounded-br-sm bg-blue-700 text-white" : "self-start rounded-bl-sm bg-slate-100 text-slate-800",
                       )}
                     >
-                      {m.body}
+                      <MessageText m={m} reader={reader} onDark={mine} />
                     </div>
                   </div>
                 );

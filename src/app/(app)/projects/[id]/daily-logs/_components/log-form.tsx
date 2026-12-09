@@ -3,6 +3,7 @@ import { WEATHER } from "@/lib/constants";
 import { dateInput } from "@/lib/utils";
 import { SubmitButton } from "@/components/ui";
 import { PhotoPicker } from "@/components/photos/photo-picker";
+import { WriteHelp } from "@/components/write-help";
 
 type Values = {
   date?: Date | null;
@@ -82,6 +83,7 @@ export function LogForm({
         <div>
           <Label htmlFor="log-work">Work done</Label>
           <textarea id="log-work" name="workCompleted" className="input" rows={4} defaultValue={values.workCompleted ?? ""} placeholder="Work completed today" />
+          <WriteHelp area="logs" box="log-work" className="mt-1" />
         </div>
         <div>
           <Label htmlFor="log-photos">Photos</Label>
@@ -99,6 +101,7 @@ export function LogForm({
             defaultValue={values.issues ?? ""}
             placeholder="Anything blocking progress, safety items, inspection results…"
           />
+          <WriteHelp area="logs" box="log-issues" className="mt-1" />
         </div>
         <div className="flex flex-wrap items-end gap-3">
           <div className="w-36">

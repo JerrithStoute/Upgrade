@@ -6,6 +6,9 @@ import { getProject } from "@/lib/projects";
 import { cn, timeAgo } from "@/lib/utils";
 import { Badge, Avatar, SubmitButton, ConfirmForm, EmptyState } from "@/components/ui";
 import { ListFind } from "@/components/list-find";
+import { WriteHelp } from "@/components/write-help";
+import { MessageText } from "@/components/message-text";
+import { messageFor } from "@/lib/languages";
 import { createThread, replyToThread, deleteThread } from "./actions";
 import { companyClock } from "@/lib/company-zone";
 
@@ -18,6 +21,7 @@ export default async function MessagesPage({
 }) {
   const { dateTime } = await companyClock();
   const user = await requireView("files");
+  const reader = (await db.user.findUnique({ where: { id: user.id }, select: { language: true } }))?.language;
   const { id } = await params;
   const { thread: threadParam, new: newParam } = await searchParams;
   const project = await getProject(id);
@@ -25,7 +29,7 @@ export default async function MessagesPage({
     where: { projectId: project.id },
     orderBy: { lastMessageAt: "desc" },
     // Every message's words and who wrote them, so Find can narrow by them; the newest is the preview.
-    include: { messages: { orderBy: { createdAt: "desc" }, select: { body: true, author: { select: { name: true } } } } },
+    include: { messages: { orderBy: { createdAt: "desc" }, select: { body: true, lang: true, translations: true, author: { select: { name: true } } } } },
   });
   const selectedId = threads.some((t) => t.id === threadParam) ? threadParam : threads[0]?.id;
   const selected = selectedId
@@ -58,7 +62,8 @@ export default async function MessagesPage({
             Client sees it
           </label>
         </div>
-        <textarea name="body" className="input text-sm" rows={3} required placeholder="Write the first message…" aria-label="First message" />
+        <textarea id="msg-first" name="body" className="input text-sm" rows={3} required placeholder="Write the first message…" aria-label="First message" />
+        <WriteHelp area="messages" box="msg-first" />
         <SubmitButton size="xs" pendingText="Starting…">
           Start conversation
         </SubmitButton>
@@ -103,7 +108,7 @@ export default async function MessagesPage({
                   return (
                     <li
                       key={t.id}
-                      data-find={[t.subject, ...t.messages.map((m) => `${m.author?.name ?? ""} ${m.body}`)].join(" ").toLowerCase()}
+                      data-find={[t.subject, ...t.messages.map((m) => `${m.author?.name ?? ""} ${m.body} ${messageFor(m, reader).text}`)].join(" ").toLowerCase()}
                       className="border-b border-slate-100 last:border-b-0"
                     >
                       <Link href={`${base}?thread=${t.id}`} className={cn("block px-4 py-2.5 hover:bg-slate-50", active && "bg-blue-50 hover:bg-blue-50")}>
@@ -121,7 +126,7 @@ export default async function MessagesPage({
                         {last ? (
                           <p className="truncate text-xs text-slate-500">
                             {last.author ? <span className="font-medium text-slate-600">{last.author.name.split(" ")[0]}: </span> : null}
-                            {last.body}
+                            {messageFor(last, reader).text}
                           </p>
                         ) : null}
                       </Link>
@@ -182,7 +187,7 @@ export default async function MessagesPage({
                                 mine ? "rounded-br-sm bg-blue-700 text-white" : "rounded-bl-sm bg-white text-slate-800 ring-1 ring-slate-200",
                               )}
                             >
-                              {m.body}
+                              <MessageText m={m} reader={reader} onDark={mine} />
                             </div>
                           </div>
                         </div>
@@ -193,6 +198,7 @@ export default async function MessagesPage({
                     <input type="hidden" name="projectId" value={project.id} />
                     <input type="hidden" name="threadId" value={selected.id} />
                     <textarea
+                      id="msg-reply"
                       name="body"
                       aria-label="Reply"
                       className="input min-h-9 flex-1 text-sm"
@@ -204,6 +210,7 @@ export default async function MessagesPage({
                       <Send className="h-3.5 w-3.5" /> Send
                     </SubmitButton>
                   </form>
+                  <WriteHelp area="messages" box="msg-reply" className="px-4 pb-2" />
                 </>
               ) : null}
             </div>

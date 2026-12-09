@@ -231,6 +231,14 @@ export const SETTINGS: HelpArticle[] = [
         ],
       },
       {
+        heading: "Writing help",
+        items: [
+          { name: "What it is", what: "AI help with writing: **Draft** writes a first version from what's on the screen (a category's Specifications from its items, a change order's Intro from its lines); **Make this clearer** tidies text you typed. The suggestion shows under the box with **Use this**, **Shorter**, **More detail**, **Try again** and **Cancel**. Nothing changes until you click **Use this**, and nothing saves until you save as usual. Prices and costs are never put in a draft." },
+          { name: "The switches", what: "One for each area: **Help bot** (asking questions in Help), **Proposals**, **Change orders**, **Job messages**, **Daily logs**, **Selections**, **Message translation** and **Match our style**. Off hides the buttons in that area. Each switch saves when you flip it. Admins only." },
+          { name: "Match our style", what: "Drafts follow the wording of your company's past category specifications and change order intros." },
+        ],
+      },
+      {
         heading: "Your clients' sign-in page",
         items: [
           {
@@ -374,6 +382,7 @@ export const SETTINGS: HelpArticle[] = [
             what: "Connect your own Gmail or Outlook, and emails you send with a button (bids, POs, change orders, proposals, invoices and messages to clients, warranty work to subs) are sent **from your own address**. They appear in your own **Sent** folder and replies come directly to you. Emails the program sends automatically (the morning email, notices) still come from The Builder Station. The program can only send; it can never read your mail. When not connected, emails are sent from The Builder Station with your company's name on them, and replies come to you.",
             how: "**Gmail** (or Google Workspace): click **Connect Gmail**, sign in to Google and allow access (leave **Send email on your behalf** selected). **Outlook** (Outlook.com, Hotmail, Microsoft 365, GoDaddy email): click **Connect Outlook**, sign in to Microsoft and click **Accept**. Then click **Send a test**: it arrives in your own inbox. **Disconnect** returns to sending from the program. Support for other email providers (Yahoo, iCloud…) is coming.",
           },
+          { name: "Language", what: "The language you read job messages in. Messages written in another language are translated into it, with **Show original** under each one. The rest of the program stays in English. Shown when your company has **Message translation** on (Settings → Company profile → Writing help)." },
           { name: "Morning email", what: "One email each morning with your items for the day: to-dos and reminders due, tasks starting, selections awaiting a choice. None is sent on a day with nothing due. It only comes if your company turned it on for you (Settings → Email notifications); you can turn yours off here." },
           { name: "Sign out everywhere", what: "Signs you out on every phone and computer, including this one, for a lost phone or a shared computer." },
         ],

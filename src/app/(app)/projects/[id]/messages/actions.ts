@@ -9,6 +9,7 @@ import { getProject } from "@/lib/projects";
 import { logActivity } from "@/lib/activity";
 import { boolField, str } from "@/lib/utils";
 import { emailMessageToClient } from "@/lib/notify-client";
+import { translateMessage } from "@/lib/translate";
 
 function messagesPath(projectId: string) {
   return `/projects/${projectId}/messages`;
@@ -34,9 +35,12 @@ export const createThread = friendly(async function createThread(fd: FormData) {
       lastMessageAt: now,
       messages: { create: { authorId: user.id, body, createdAt: now } },
     },
+    include: { messages: { select: { id: true } } },
   });
+  const first = thread.messages[0]?.id;
+  if (first) await translateMessage(first);
   await logActivity({ projectId: project.id, userId: user.id, type: "message.thread_created", description: `Started conversation "${subject}"` });
-  await emailMessageToClient(thread.id, body, user); // only when the client can see the conversation
+  await emailMessageToClient(thread.id, body, user, first); // only when the client can see the conversation
   revalidate(project.id);
   redirect(`${messagesPath(project.id)}?thread=${thread.id}`);
 });
@@ -50,10 +54,11 @@ export const replyToThread = friendly(async function replyToThread(fd: FormData)
   if (!thread) throw new Error("Thread not found");
   if (!body) redirect(`${messagesPath(project.id)}?thread=${thread.id}`);
   const now = new Date();
-  await db.message.create({ data: { threadId: thread.id, authorId: user.id, body, createdAt: now } });
+  const msg = await db.message.create({ data: { threadId: thread.id, authorId: user.id, body, createdAt: now } });
+  await translateMessage(msg.id);
   await db.messageThread.update({ where: { id: thread.id }, data: { lastMessageAt: now } });
   await logActivity({ projectId: project.id, userId: user.id, type: "message.sent", description: `Replied in "${thread.subject}"` });
-  await emailMessageToClient(thread.id, body, user);
+  await emailMessageToClient(thread.id, body, user, msg.id);
   revalidate(project.id);
   redirect(`${messagesPath(project.id)}?thread=${thread.id}`);
 });

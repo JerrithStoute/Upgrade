@@ -1,5 +1,6 @@
 import { costCodeLabel, dateInput } from "@/lib/utils";
 import { Field, FormGrid } from "@/components/ui";
+import { WriteHelp } from "@/components/write-help";
 
 export function SelectionFields({
   values,
@@ -53,6 +54,7 @@ export function SelectionFields({
       </Field>
       <Field label="Description" htmlFor="sel-desc" className="md:col-span-2" hint="Shown to the client">
         <textarea id="sel-desc" name="description" className="input" rows={3} defaultValue={values.description ?? ""} />
+        <WriteHelp area="selections" box="sel-desc" className="mt-1" />
       </Field>
       <Field label="Internal notes" htmlFor="sel-notes" className="md:col-span-2">
         <textarea id="sel-notes" name="notes" className="input" rows={2} defaultValue={values.notes ?? ""} />

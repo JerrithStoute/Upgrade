@@ -1,6 +1,7 @@
 "use server";
 
 import { friendly } from "@/lib/friendly-action";
+import { translateMessage } from "@/lib/translate";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireClient } from "@/lib/auth";
@@ -307,7 +308,8 @@ export const replyToThread = friendly(async function replyToThread(formData: For
   });
   if (!thread) throw new Error("Conversation not found");
 
-  await db.message.create({ data: { threadId: thread.id, authorId: user.id, body } });
+  const msg = await db.message.create({ data: { threadId: thread.id, authorId: user.id, body } });
+  await translateMessage(msg.id);
   await db.messageThread.update({ where: { id: thread.id }, data: { lastMessageAt: new Date() } });
   await logActivity({
     projectId: thread.projectId,
@@ -315,7 +317,7 @@ export const replyToThread = friendly(async function replyToThread(formData: For
     type: "message.sent",
     description: `Client replied in "${thread.subject}"`,
   });
-  await emailMessageFromClient(thread.id, body, user.name);
+  await emailMessageFromClient(thread.id, body, user.name, msg.id);
   revalidatePortal(thread.projectId);
   redirect(`/portal/messages?project=${thread.projectId}&thread=${thread.id}`);
 });
@@ -338,14 +340,17 @@ export const createThread = friendly(async function createThread(formData: FormD
       clientVisible: true,
       messages: { create: { authorId: user.id, body } },
     },
+    include: { messages: { select: { id: true } } },
   });
+  const first = thread.messages[0]?.id;
+  if (first) await translateMessage(first);
   await logActivity({
     projectId: project.id,
     userId: user.id,
     type: "message.created",
     description: `Client started conversation "${subject}"`,
   });
-  await emailMessageFromClient(thread.id, body, user.name);
+  await emailMessageFromClient(thread.id, body, user.name, first);
   revalidatePortal(project.id);
   redirect(`/portal/messages?project=${project.id}&thread=${thread.id}`);
 });

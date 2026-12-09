@@ -1,12 +1,14 @@
 import Link from "@/components/link";
-import { ArrowLeft, KeyRound, LogOut, Mail, ShieldCheck, Smartphone, UserPlus } from "lucide-react";
+import { ArrowLeft, KeyRound, Languages, LogOut, Mail, ShieldCheck, Smartphone, UserPlus } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { systemDb } from "@/lib/db";
 import { setupSecret } from "@/lib/two-step-setup";
 import { fmtDateTime } from "@/lib/utils";
 import { SetupForm } from "../login/two-step/forms";
 import { PasswordForm, TwoStepOnForms } from "./forms";
-import { setMorningEmail, signOutAll, startStationOwner } from "./actions";
+import { setLanguage, setMorningEmail, signOutAll, startStationOwner } from "./actions";
+import { LANGUAGES } from "@/lib/languages";
+import { parseWritingHelp } from "@/lib/writing-help";
 import { isPlatformAdmin } from "@/lib/builder-invites";
 import { companyClock } from "@/lib/company-zone";
 import { PhoneAppCard } from "@/components/phone-app";
@@ -16,13 +18,13 @@ import { MailboxCard } from "./mailbox-card";
 
 export const metadata = { title: "Your account" };
 
-export default async function AccountPage({ searchParams }: { searchParams: Promise<{ twostep?: string; setup?: string; mail?: string }> }) {
+export default async function AccountPage({ searchParams }: { searchParams: Promise<{ twostep?: string; setup?: string; mail?: string; language?: string }> }) {
   const me = await requireUser();
   const { dateTime } = await companyClock();
   const sp = await searchParams;
   const [user, company] = await Promise.all([
-    systemDb.user.findUniqueOrThrow({ where: { id: me.id }, select: { email: true, name: true, totpEnabledAt: true, morningEmail: true, backupCodes: true, passwordChangedAt: true, lastSignInAt: true, pushOff: true } }),
-    systemDb.company.findUnique({ where: { id: me.companyId }, select: { name: true, requireTwoStep: true } }),
+    systemDb.user.findUniqueOrThrow({ where: { id: me.id }, select: { email: true, name: true, totpEnabledAt: true, morningEmail: true, backupCodes: true, passwordChangedAt: true, lastSignInAt: true, pushOff: true, language: true } }),
+    systemDb.company.findUnique({ where: { id: me.companyId }, select: { name: true, requireTwoStep: true, writingHelp: true } }),
   ]);
   const app = await appIdentity();
   const off = pushOffList(user.pushOff);
@@ -60,6 +62,28 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
             <form action={startStationOwner}>
               <button type="submit" className="rounded-md bg-blue-700 px-3 py-2 text-sm font-medium text-white hover:bg-blue-800">
                 Set up my Station sign-in
+              </button>
+            </form>
+          </section>
+        ) : null}
+
+        {process.env.ANTHROPIC_API_KEY && parseWritingHelp(company?.writingHelp).translation ? (
+          <section id="language" className={card}>
+            <h2 className="mb-1 flex items-center gap-2 font-semibold text-slate-900">
+              <Languages className="h-4 w-4 text-slate-400" /> Language
+            </h2>
+            <p className="mb-3 text-sm text-slate-500">Job messages from people who write in another language are translated into this one. The rest of the program stays in English.</p>
+            {sp.language ? <p className="mb-3 rounded-md bg-emerald-50 px-3 py-1.5 text-sm text-emerald-800">Language saved.</p> : null}
+            <form action={setLanguage} className="flex items-center gap-2">
+              <select name="language" defaultValue={user.language ?? "en"} className="input !w-56" aria-label="Language">
+                {LANGUAGES.map((l) => (
+                  <option key={l.code} value={l.code}>
+                    {l.native === l.name ? l.name : `${l.native} (${l.name})`}
+                  </option>
+                ))}
+              </select>
+              <button type="submit" className="rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                Save
               </button>
             </form>
           </section>

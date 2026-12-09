@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { WriteHelp } from "@/components/write-help";
 import { useRouter } from "next/navigation";
 import Link from "@/components/link";
 import { CheckCircle2, ChevronRight, X } from "lucide-react";
@@ -303,6 +304,23 @@ export function ChangeOrderEditor({
               add="+ Add intro text"
               value={co.introText}
               long
+              boxId="co-intro"
+              help={
+                <WriteHelp
+                  area="changeOrders"
+                  box="co-intro"
+                  facts={() =>
+                    [
+                      `Change order: ${co.title}`,
+                      co.description ? `Notes from the builder's team: ${co.description}` : "",
+                      co.scheduleImpactDays ? `It moves completion by ${co.scheduleImpactDays} day(s).` : "",
+                      items.length ? `What's on it:\n${items.map((i) => `- ${[i.description, i.choiceName ? `choice: ${i.choiceName}` : ""].filter(Boolean).join(", ")}${i.kind === "CHARGE" ? " (a charge)" : ""}`).join("\n")}` : "",
+                    ]
+                      .filter(Boolean)
+                      .join("\n")
+                  }
+                />
+              }
               draft={draft}
               onSave={(v) => save({ introText: v })}
               isDefault={(defaults.introText ?? "") === co.introText && !!co.introText}
@@ -507,11 +525,16 @@ function TextRow({
   onSave,
   isDefault,
   onDefault,
+  boxId,
+  help,
 }: {
   label: string;
   add: string;
   value: string;
   long?: boolean;
+  /** The box's id, and Writing help under it (Draft / Make this clearer). */
+  boxId?: string;
+  help?: React.ReactNode;
   draft: boolean;
   placeholder?: string;
   onSave: (v: string) => void;
@@ -547,6 +570,7 @@ function TextRow({
         {long ? (
           <textarea
             key={value}
+            id={boxId}
             autoFocus
             className="input !px-2 !py-1 !text-xs"
             rows={3}
@@ -565,6 +589,7 @@ function TextRow({
             onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
           />
         )}
+        {help}
         <div className="flex items-center gap-3">
           <DefaultBox checked={isDefault} disabled={!value} onClick={onDefault} />
           <button type="button" className="ml-auto text-blue-700 hover:underline" onClick={() => setOpen(false)}>

@@ -12,7 +12,7 @@ export function Topbar({ user, title }: { user: SessionUser; title?: string }) {
     <header className="no-print sticky top-0 z-10 flex h-14 items-center justify-between border-b border-slate-200 bg-white/90 px-4 backdrop-blur md:px-6">
       <TopbarTitle title={title} />
       <div className="flex shrink-0 items-center gap-3">
-        <HelpButton role={user.role} access={user.access} />
+        <HelpButton role={user.role} access={user.access} canAsk={!!process.env.ANTHROPIC_API_KEY} />
         <ReportProblemButton />
         <Link href="/todos" className="rounded-md p-2 text-slate-500 hover:bg-slate-100" title="My to-dos">
           <Bell className="h-4 w-4" />

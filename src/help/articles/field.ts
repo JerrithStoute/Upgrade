@@ -328,7 +328,11 @@ export const FIELD: HelpArticle[] = [
         ],
       },
     ],
-    tips: ["Whether a conversation is client or internal is set when you start it and can't be changed afterward."],
+    tips: [
+      "Whether a conversation is client or internal is set when you start it and can't be changed afterward.",
+      "Messages can be read in each person's own language: everyone picks theirs under **Your account → Language**. A message written in another language shows translated, with **Show original** under it. Sizes, numbers and names stay as written. Messages sent before someone picked a language stay as written.",
+      "**Make this clearer** under the box suggests a cleaner version of what you typed. Click **Use this** to put it in the box; nothing is sent until you click **Send**.",
+    ],
     related: ["files", "clients"],
   },
 ];
