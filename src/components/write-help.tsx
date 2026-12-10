@@ -33,6 +33,7 @@ export function WriteHelp({
   value,
   onUse,
   facts,
+  part,
   className,
 }: {
   area: WriteRequest["area"];
@@ -41,6 +42,8 @@ export function WriteHelp({
   onUse?: (text: string) => void;
   /** What a draft is written from; leave out where only Make this clearer makes sense. */
   facts?: () => string;
+  /** Proposals: the introduction or the closing, not a category's text. */
+  part?: WriteRequest["part"];
   className?: string;
 }) {
   const flags = useWritingHelp();
@@ -71,7 +74,7 @@ export function WriteHelp({
     if (!adjust && box) setBoxText(now);
     if (!adjust && m === "clearer" && !now) return;
     start(async () => {
-      const r = await writeHelp({ area, mode: m, text: now, facts: m === "draft" ? facts?.() : undefined, adjust });
+      const r = await writeHelp({ area, mode: m, text: now, facts: m === "draft" ? facts?.() : undefined, adjust, part });
       if (r.ok) setShown({ mode: m, text: r.text });
       else setError(r.error);
     });

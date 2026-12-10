@@ -47,6 +47,8 @@ export type WriteRequest = {
   text?: string;
   /** Reshaping the last suggestion. */
   adjust?: { previous: string; how: "shorter" | "longer" | "again" };
+  /** Proposals only: the proposal's introduction or its closing (the Terms box), not a category's text. */
+  part?: "intro" | "closing";
 };
 
 const WHAT: Record<WriteRequest["area"], string> = {
@@ -59,6 +61,16 @@ const WHAT: Record<WriteRequest["area"], string> = {
   messages: "a message on a job, between a home builder and their client or team.",
   logs: "a daily log entry on a construction job.",
   selections: "the description of a client selection (a choice the homeowner makes, like flooring or fixtures).",
+};
+
+/** The proposal's opening and closing (same switch as Proposals). */
+const PART: Record<NonNullable<WriteRequest["part"]>, string> = {
+  intro: `the introduction of a home builder's proposal, read by the client: a short opening, like the start of a letter.
+- 2 to 4 plain sentences: thank the client, name the home or project and its address, and say what the proposal covers.
+- Never mention prices, totals, costs, markup or vendor/supplier names.`,
+  closing: `the closing paragraph of a home builder's proposal, read by the client, printed at the end before the signatures.
+- 2 to 4 plain sentences: thank them, say how to accept (sign below) and that questions are welcome; mention the date pricing is good through if it's in the facts.
+- Never mention prices, totals or costs. Don't write warranty, legal, payment or contract terms: the builder writes those.`,
 };
 
 const CLEARER = `Rewrite the builder's text so it reads clearly and professionally.
@@ -92,7 +104,11 @@ export async function writeHelp(req: WriteRequest): Promise<{ ok: true; text: st
   // Match our style: a few of the company's own past texts of this kind, so drafts sound like them.
   let examples: string[] = [];
   if (req.mode === "draft" && flags.matchStyle) {
-    if (area === "proposals")
+    if (area === "proposals" && req.part)
+      examples = (await db.estimate.findMany({ where: req.part === "intro" ? { notes: { not: null } } : { terms: { not: null } }, orderBy: { createdAt: "desc" }, take: 20, select: { notes: true, terms: true } }))
+        .map((s) => ((req.part === "intro" ? s.notes : s.terms) ?? "").trim())
+        .filter((t) => t.length >= 30);
+    else if (area === "proposals")
       examples = (await db.estimateSpec.findMany({ where: { specText: { not: null } }, orderBy: { createdAt: "desc" }, take: 40, select: { specText: true } }))
         .map((s) => (s.specText ?? "").trim())
         .filter((t) => t.length >= 30);
@@ -103,10 +119,11 @@ export async function writeHelp(req: WriteRequest): Promise<{ ok: true; text: st
     examples = [...new Set(examples)].slice(0, 6).map((t) => t.slice(0, 800));
   }
 
+  const what = area === "proposals" && req.part && req.part in PART ? PART[req.part] : WHAT[area];
   const system =
     req.mode === "draft"
-      ? `You write ${WHAT[area]}\n- Use only the facts given; never invent materials, brands, sizes or work that aren't there.\n${examples.length ? `- Match the wording and style of these past texts from the same company (style only; their facts are for other jobs):\n${examples.map((e) => `---\n${e}`).join("\n")}\n---\n` : ""}${OUT}`
-      : `The text is ${WHAT[area]}\n${CLEARER}\n${OUT}`;
+      ? `You write ${what}\n- Use only the facts given; never invent materials, brands, sizes or work that aren't there.\n${examples.length ? `- Match the wording and style of these past texts from the same company (style only; their facts are for other jobs):\n${examples.map((e) => `---\n${e}`).join("\n")}\n---\n` : ""}${OUT}`
+      : `The text is ${what}\n${CLEARER}\n${OUT}`;
 
   const ask = req.mode === "draft" ? `Facts:\n${facts}` : `Text:\n${text}`;
   const messages: Anthropic.MessageParam[] = [{ role: "user", content: ask }];

@@ -19,6 +19,7 @@ import { DocFooter, DocHeader, PhotoRow, SectionTitle, SignBox, SignLine, TermsT
 import { buttonClasses } from "@/components/ui";
 import { BuilderSign } from "@/components/builder-sign";
 import { LogoEditor } from "@/app/(app)/settings/logo-editor";
+import { WriteHelp } from "@/components/write-help";
 import { saveProposalOptions, saveProposalText, setProjectCover, setProposalPhotos, uploadProposalPhoto } from "../../actions";
 
 type Cover = { url: string | null; projectName: string; address: string; clientName: string | null; date: string; logoUrl: string | null };
@@ -304,7 +305,7 @@ export type Decision = { kind: "APPROVED"; name: string; when: string } | { kind
 export type PhotoEdit = { projectId: string; estimateId: string; jobPhotos: DocPhoto[] };
 
 /** Typing the introduction and terms right on the paper — the builder's page only. */
-export type TextEdit = { projectId: string; estimateId: string; isAdmin: boolean; standard: { intro: string | null; terms: string | null } };
+export type TextEdit = { projectId: string; estimateId: string; isAdmin: boolean; standard: { intro: string | null; terms: string | null }; facts?: string };
 
 /**
  * The proposal as a document — what prints, and what the client opens in their portal.
@@ -341,6 +342,23 @@ export function ProposalPaper({
   const kind = o.heading.trim() || "Proposal";
   const payments = o.payments.show ? paymentSchedule(doc.total, o.payments.rows) : null;
   const showTerms = o.terms && (!!terms?.trim() || !!textEdit);
+  // What Draft writes the introduction or closing from: who, where, what's covered (never prices).
+  const edit = textEdit
+    ? {
+        ...textEdit,
+        facts: [
+          `Builder: ${head.companyName}`,
+          head.forName ? `Client: ${head.forName}` : "",
+          `Project: ${[head.project, ...head.projectLines].filter(Boolean).join(", ")}`,
+          `Document: ${kind}`,
+          doc.categories.length ? `Covers: ${doc.categories.map((c) => c.name).join(", ")}` : "",
+          doc.allowances.length ? "Includes allowances (listed in Attachment A)" : "",
+          head.goodThrough ? `Pricing good through: ${head.goodThrough}` : "",
+        ]
+          .filter(Boolean)
+          .join("\n"),
+      }
+    : undefined;
   const attachment = doc.allowances.length > 0;
   return (
     <article
@@ -365,7 +383,7 @@ export function ProposalPaper({
         // The estimate's introduction opens the proposal, like a letter.
         <section className="mt-6 break-inside-avoid">
           {o.intro.titled && o.intro.title.trim() && intro?.trim() ? <h2 className="mb-1 text-sm font-semibold text-slate-700">{o.intro.title.trim()}</h2> : null}
-          <EditableText field="intro" text={intro} edit={textEdit}>
+          <EditableText field="intro" text={intro} edit={edit}>
             <p className="whitespace-pre-line text-sm leading-relaxed text-slate-700">{intro?.trim()}</p>
           </EditableText>
         </section>
@@ -398,7 +416,7 @@ export function ProposalPaper({
       {showTerms ? (
         <section>
           <SectionTitle>Terms &amp; conditions</SectionTitle>
-          <EditableText field="terms" text={terms} edit={textEdit}>
+          <EditableText field="terms" text={terms} edit={edit}>
             <TermsText text={terms ?? ""} />
           </EditableText>
         </section>
@@ -561,6 +579,7 @@ function EditableText({ field, text, edit, children }: { field: "intro" | "terms
           aria-label={field === "intro" ? "Introduction" : "Terms & conditions"}
           onChange={(e) => setValue(e.target.value)}
         />
+        <WriteHelp area="proposals" part={field === "intro" ? "intro" : "closing"} value={value} onUse={setValue} facts={edit.facts ? () => edit.facts ?? "" : undefined} />
         {field === "terms" ? <p className="text-xs text-slate-500">A short separate line above a paragraph prints as its heading.</p> : null}
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" className={buttonClasses("primary", "sm")} disabled={busy} onClick={() => save(value, "estimate")}>
