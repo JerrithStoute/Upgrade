@@ -318,7 +318,7 @@ export const replyToThread = friendly(async function replyToThread(formData: For
     description: `Client replied in "${thread.subject}"`,
   });
   await emailMessageFromClient(thread.id, body, user.name, msg.id);
-  revalidatePortal(thread.projectId);
+  revalidatePortal(thread.projectId!);
   redirect(`/portal/messages?project=${thread.projectId}&thread=${thread.id}`);
 });
 

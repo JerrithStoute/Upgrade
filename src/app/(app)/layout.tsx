@@ -11,11 +11,12 @@ import { providerOf } from "@/lib/mailbox";
 import { AskAi } from "@/components/help/ask-ai";
 import { WritingHelpProvider } from "@/components/write-help";
 import { parseWritingHelp } from "@/lib/writing-help";
+import { unreadCount } from "@/lib/inbox";
 
 /** Today (a function, so the layout itself stays free of the clock). */
 const nowDate = () => new Date();
 
-const MENU = ["/dashboard", "/leads", "/projects", "/spec", "/directory", "/schedule", "/todos", "/warranty", "/time", "/invoices", "/bills", "/inventory", "/reports", "/catalog", "/settings"];
+const MENU = ["/dashboard", "/messages", "/leads", "/projects", "/spec", "/directory", "/schedule", "/todos", "/warranty", "/time", "/invoices", "/bills", "/inventory", "/reports", "/catalog", "/settings"];
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireStaff();
@@ -29,6 +30,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   ]);
   const trial = standing ? trialNote(readStatus(standing.status), standing.trialEndsAt, nowDate()) : null;
   const allowed = navPages(user.role, user.access, MENU);
+  const counts = { "/messages": allowed.includes("/messages") ? await unreadCount(user) : 0 };
   // The company's look for the work screens (highlight color, Soft, dimmed plans) — the same for everyone on the team.
   const screenCss = workScreenCss(brand.style);
   // Writing help and Ask AI: on when the AI key is set, each part per the company's switches (Settings → Company).
@@ -37,7 +39,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <WritingHelpProvider flags={writing}>
     <div className="flex min-h-screen shrink-0">
       {screenCss ? <style dangerouslySetInnerHTML={{ __html: screenCss }} /> : null}
-      <Sidebar allowed={allowed} companyName={company?.name ?? "Your Company"} logoUrl={brand.logoUrl} menu={brand.style.menu} />
+      <Sidebar allowed={allowed} counts={counts} companyName={company?.name ?? "Your Company"} logoUrl={brand.logoUrl} menu={brand.style.menu} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar user={user} title={company?.name} />
         <AppMain>
@@ -54,7 +56,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           {children}
         </AppMain>
       </div>
-      <MobileNav allowed={allowed} />
+      <MobileNav allowed={allowed} counts={counts} />
       <AskAi role={user.role} access={user.access} />
     </div>
     </WritingHelpProvider>

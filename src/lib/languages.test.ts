@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { langOf, messageFor, parseTranslations, targetsFor } from "./languages";
+import { langOf, looksEnglish, messageFor, parseTranslations, targetsFor } from "./languages";
 
 test("languages: English unless picked", () => {
   assert.equal(langOf(null), "en");
@@ -24,4 +24,13 @@ test("languages: each reader sees their own language, with the original kept", (
   assert.equal(messageFor({ body: "Hi" }, "es").text, "Hi");
   assert.deepEqual(parseTranslations("{bad"), {});
   assert.deepEqual(parseTranslations(JSON.stringify({ es: "Hola", xx: "?", fr: "" })), { es: "Hola" });
+});
+
+test("looksEnglish: English skips the translator, anything else goes to it", () => {
+  assert.equal(looksEnglish("need the guy out thurs for the windows, bring the long ladder"), true);
+  assert.equal(looksEnglish("Framing inspection passed. Drywall starts Monday."), true);
+  assert.equal(looksEnglish("ok 👍"), true);
+  assert.equal(looksEnglish("Necesitamos los 2x6 para el jueves"), false);
+  assert.equal(looksEnglish("¿Cuándo llega el camión?"), false);
+  assert.equal(looksEnglish("Chúng tôi cần gỗ vào thứ Năm"), false);
 });

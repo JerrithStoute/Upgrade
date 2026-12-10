@@ -26,6 +26,7 @@ import {
   Menu,
   X,
   ShieldCheck,
+  MessagesSquare,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -33,6 +34,8 @@ import { BrandMark } from "@/components/brand-mark";
 
 const NAV: { href: string; label: string; icon: LucideIcon; also?: string[] }[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  // Your conversations, by job (the count: ones with something new).
+  { href: "/messages", label: "Messages", icon: MessagesSquare },
   { href: "/leads", label: "Leads", icon: Target },
   { href: "/projects", label: "Projects", icon: FolderKanban },
   { href: "/spec", label: "Spec homes", icon: House },
@@ -92,9 +95,12 @@ function SidebarContent({
   logoUrl,
   pathname,
   extra,
+  counts,
 }: {
   /** The pages this person's position shows (src/lib/access.ts navPages). */
   allowed: string[];
+  /** A number beside a menu item (Messages: unread conversations). */
+  counts?: Record<string, number>;
   companyName: string;
   logoUrl: string | null;
   pathname: string;
@@ -129,6 +135,7 @@ function SidebarContent({
             >
               <item.icon className={cn("h-4 w-4", active ? "text-blue-700" : "text-slate-400")} />
               {item.label}
+              {counts?.[item.href] ? <span className="ml-auto rounded-full bg-blue-600 px-1.5 text-[11px] font-semibold text-white">{counts[item.href]}</span> : null}
             </Link>
           );
         })}
@@ -143,8 +150,10 @@ export function Sidebar({
   companyName,
   logoUrl,
   menu = "light",
+  counts,
 }: {
   allowed: string[];
+  counts?: Record<string, number>;
   companyName: string;
   logoUrl: string | null;
   /** The company's menu look (brand-style.ts): light, or in its main color. */
@@ -186,6 +195,7 @@ export function Sidebar({
                                 companyName={companyName}
                 logoUrl={logoUrl}
                 pathname={pathname}
+                counts={counts}
                 extra={
                   <span className="flex shrink-0 items-center">
                     <button
@@ -216,6 +226,7 @@ export function Sidebar({
                 companyName={companyName}
         logoUrl={logoUrl}
         pathname={pathname}
+        counts={counts}
         extra={
           isPlanViewer(pathname) ? (
             <button
@@ -248,7 +259,7 @@ export function AppMain({ children }: { children: React.ReactNode }) {
 /** The phone menu bar: the field's everyday pages, and More for everything else. */
 const PHONE_BAR = ["/time", "/projects", "/schedule", "/todos"];
 
-export function MobileNav({ allowed }: { allowed: string[] }) {
+export function MobileNav({ allowed, counts }: { allowed: string[]; counts?: Record<string, number> }) {
   const pathname = usePathname();
   const [moreOn, setMoreOn] = useState<string | null>(null); // open on this page only
   const more = moreOn === pathname;
@@ -278,7 +289,10 @@ export function MobileNav({ allowed }: { allowed: string[] }) {
                       isOn(item.href) ? "bg-blue-50 text-blue-800" : "text-slate-700 active:bg-slate-100",
                     )}
                   >
-                    <item.icon className={cn("h-6 w-6", isOn(item.href) ? "text-blue-700" : "text-slate-500")} />
+                    <span className="relative">
+                      <item.icon className={cn("h-6 w-6", isOn(item.href) ? "text-blue-700" : "text-slate-500")} />
+                      {counts?.[item.href] ? <span className="absolute -right-2 -top-1 rounded-full bg-blue-600 px-1 text-[10px] font-semibold text-white">{counts[item.href]}</span> : null}
+                    </span>
                     {item.label}
                   </Link>
                 </li>
@@ -296,7 +310,10 @@ export function MobileNav({ allowed }: { allowed: string[] }) {
           </Link>
         ))}
         <button type="button" onClick={() => setMoreOn(more ? null : pathname)} className={tab(more || moreActive)} aria-expanded={more}>
-          {more ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          <span className="relative">
+            {more ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            {!more && rest.some((n) => counts?.[n.href]) ? <span className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-blue-600" aria-label="New messages" /> : null}
+          </span>
           More
         </button>
       </nav>

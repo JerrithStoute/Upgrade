@@ -41,6 +41,12 @@ export async function register() {
     startLongShiftChecks();
   }
 
+  // Job messages to clients: each email goes 2 minutes after it's sent, unless the message was hidden (message-email.ts).
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    const { startMessageEmails } = await import("./lib/message-email");
+    startMessageEmails();
+  }
+
   // The Station's Running checks: an email when one of the above stops running or keeps failing.
   if (process.env.NEXT_RUNTIME === "nodejs") {
     const { startCheckWatch } = await import("./lib/running-checks");

@@ -187,6 +187,8 @@ model User {
   uploadedFiles    FileAsset[]
   fileViews        FileView[]
   messages         Message[]
+  threadMembers    MessageThreadMember[] @relation("ThreadMember")
+  threadReads      MessageThreadRead[]   @relation("ThreadRead")
   activities       Activity[]
   expenses         Expense[]
   timeEntries      TimeEntry[]       @relation("TimeEntryUser")
@@ -1717,16 +1719,52 @@ model MessageThread {
   id            String   @id @default(cuid())
   // The company this belongs to (filled in by the program; see src/lib/tenant.ts).
   companyId     String   @default(dbgenerated("current_setting('app.company_id'::text)"))
-  projectId     String
-  project       Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  // No job: a Company conversation (team only).
+  projectId     String?
+  project       Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
   subject       String
   clientVisible Boolean  @default(true)
   createdAt     DateTime @default(now())
   lastMessageAt DateTime @default(now())
 
   messages Message[]
+  // Team conversations: who's in it (picked by whoever started it; only they're notified). None = an older
+  // conversation, open to the job's team. Admins can open any conversation.
+  members  MessageThreadMember[]
+  // When each person last read it (the unread dots).
+  reads    MessageThreadRead[]
 
   @@index([companyId])
+}
+
+model MessageThreadMember {
+  id        String        @id @default(cuid())
+  // The company this belongs to (filled in by the program; see src/lib/tenant.ts).
+  companyId String        @default(dbgenerated("current_setting('app.company_id'::text)"))
+  threadId  String
+  thread    MessageThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User          @relation("ThreadMember", fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime      @default(now())
+
+  @@unique([threadId, userId])
+  @@index([companyId])
+  @@index([userId])
+}
+
+model MessageThreadRead {
+  id        String        @id @default(cuid())
+  // The company this belongs to (filled in by the program; see src/lib/tenant.ts).
+  companyId String        @default(dbgenerated("current_setting('app.company_id'::text)"))
+  threadId  String
+  thread    MessageThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User          @relation("ThreadRead", fields: [userId], references: [id], onDelete: Cascade)
+  readAt    DateTime      @default(now())
+
+  @@unique([threadId, userId])
+  @@index([companyId])
+  @@index([userId])
 }
 
 model Message {
@@ -1741,9 +1779,15 @@ model Message {
   // Translated messages (src/lib/translate.ts): the language it's written in, and { es: "…", en: "…" } for readers in other languages.
   lang         String?
   translations String?
+  // The team took it back from the client: it's not in their portal (the team still sees it).
+  hiddenFromClient Boolean   @default(false)
+  // The client's email (and phone notification) waits 2 minutes, so a slip can be hidden before it goes.
+  emailDueAt       DateTime?
+  emailedAt        DateTime?
   createdAt DateTime      @default(now())
 
   @@index([companyId])
+  @@index([emailDueAt])
 }
 
 // ---------------------------------------------------------------------------

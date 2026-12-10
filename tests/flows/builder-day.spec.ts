@@ -368,10 +368,11 @@ test("marks up a saved photo, sees the original, and undoes the markup", async (
   await expect(page.getByText("Flow photo")).toHaveCount(0);
 });
 
-test("starts an internal conversation, replies, finds it and deletes it", async () => {
+test("starts a team conversation on the job's Team tab, replies, finds it and deletes it", async () => {
   await page.goto(`${job}/messages`);
+  await page.getByRole("link", { name: /^Team/ }).click();
+  await expect(page).toHaveURL(/view=team/);
   await page.getByLabel("Subject").fill("Flow framing question");
-  await page.getByLabel("Client sees it").uncheck();
   await page.getByLabel("First message").fill("Are the trusses ordered?");
   await page.getByRole("button", { name: "Start conversation" }).click();
   await expect(page.getByRole("heading", { name: "Flow framing question" })).toBeVisible();
@@ -385,6 +386,71 @@ test("starts an internal conversation, replies, finds it and deletes it", async 
   page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Delete…" }).click();
   await expect(page.getByRole("heading", { name: "Flow framing question" })).toHaveCount(0);
+  // It was never on the With client tab.
+  await page.goto(`${job}/messages`);
+  await expect(page.locator("#thread-list li", { hasText: "Flow framing question" })).toHaveCount(0);
+});
+
+test("writes the client, hides the message before its email goes, and shows it again", async () => {
+  await page.goto(`${job}/messages`);
+  await page.getByRole("link", { name: /^New conversation/ }).click();
+  await page.getByLabel("Subject").fill("Flow wrong client");
+  await page.getByLabel("First message").fill("Your tile is $4,200.");
+  await page.getByRole("button", { name: "Start conversation" }).click();
+  await expect(page.getByRole("heading", { name: "Flow wrong client" })).toBeVisible();
+  const msg = () => systemDb.message.findFirstOrThrow({ where: { body: "Your tile is $4,200." }, select: { hiddenFromClient: true, emailDueAt: true } });
+  // The client's email waits 2 minutes.
+  expect((await msg()).emailDueAt).not.toBeNull();
+  await expect(page.getByText("Client email pending")).toBeVisible();
+  await page.getByRole("button", { name: "Hide from client" }).click();
+  await expect(page.getByText("Hidden from client").first()).toBeVisible();
+  expect(await msg()).toEqual({ hiddenFromClient: true, emailDueAt: null });
+  await page.getByRole("button", { name: "Show to client" }).click();
+  await expect(page.getByRole("button", { name: "Hide from client" })).toBeVisible();
+  expect((await msg()).hiddenFromClient).toBe(false);
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Delete…" }).click();
+  await expect(page.getByRole("heading", { name: "Flow wrong client" })).toHaveCount(0);
+});
+
+test("starts a Company conversation with one teammate from Messages, and their reply shows as new", async () => {
+  const me = await systemDb.user.findUniqueOrThrow({ where: { email: FLOW_EMAIL }, select: { id: true, companyId: true } });
+  const mate = await systemDb.user.create({ data: { companyId: me.companyId, email: "flows-rosa@example.test", passwordHash: "-", name: "Rosa Flow", role: "STAFF" } });
+  try {
+    await page.goto("/dashboard");
+    await page.getByRole("navigation").getByRole("link", { name: /^Messages/ }).first().click();
+    await expect(page.getByRole("heading", { name: "Messages" })).toBeVisible();
+    await page.getByRole("link", { name: "New team conversation" }).click();
+    await page.getByLabel("About").selectOption("");
+    await page.getByLabel("Subject").fill("Flow office closed");
+    await page.getByLabel("Rosa Flow").check();
+    await page.getByLabel("First message").fill("Closed Friday for the holiday.");
+    await page.getByRole("button", { name: "Start conversation" }).click();
+    await expect(page.getByRole("heading", { name: "Flow office closed" })).toBeVisible();
+    await expect(page.getByText("Company ·").first()).toBeVisible();
+    const thread = await systemDb.messageThread.findFirstOrThrow({ where: { subject: "Flow office closed" }, include: { members: true } });
+    expect(thread.projectId).toBeNull();
+    expect(thread.members.map((m) => m.userId).sort()).toEqual([me.id, mate.id].sort());
+    // Rosa answers: it's new for me — a dot, and a count on the menu — until I open it.
+    const at = new Date();
+    await systemDb.message.create({ data: { companyId: me.companyId, threadId: thread.id, authorId: mate.id, body: "Thanks, noted.", createdAt: at } });
+    await systemDb.messageThread.update({ where: { id: thread.id }, data: { lastMessageAt: at } });
+    await page.goto("/messages");
+    const row = page.locator("li", { hasText: "Flow office closed" });
+    await expect(row.getByLabel("Unread")).toBeVisible();
+    await expect(page.getByRole("navigation").getByRole("link", { name: /^Messages\s*1/ }).first()).toBeVisible();
+    if (process.env.FLOWS_SHOT_INBOX) await page.locator("main").screenshot({ path: process.env.FLOWS_SHOT_INBOX });
+    await row.getByRole("link").click();
+    await expect(page.getByText("Thanks, noted.")).toBeVisible();
+    await page.goto("/messages");
+    await expect(page.locator("li", { hasText: "Flow office closed" }).getByLabel("Unread")).toHaveCount(0);
+    page.once("dialog", (d) => d.accept());
+    await page.locator("li", { hasText: "Flow office closed" }).getByRole("link").click();
+    await page.getByRole("button", { name: "Delete…" }).click();
+    await expect(page.getByRole("heading", { name: "Flow office closed" })).toHaveCount(0);
+  } finally {
+    await systemDb.user.delete({ where: { id: mate.id } });
+  }
 });
 
 test("reads a teammate's Spanish message in English, with the original a click away", async () => {
@@ -397,9 +463,8 @@ test("reads a teammate's Spanish message in English, with the original a click a
     await page.getByLabel("Language").selectOption("es");
     await page.locator("#language").getByRole("button", { name: "Save" }).click();
     await expect(page.getByText("Language saved.")).toBeVisible();
-    await page.goto(`${job}/messages`);
+    await page.goto(`${job}/messages?view=team`);
     await page.getByLabel("Subject").fill("Flow trusses");
-    await page.getByLabel("Client sees it").uncheck();
     await page.getByLabel("First message").fill("¿Ya pidieron las cerchas? Necesito 2x6 de 16 pies para el jueves.");
     await page.getByRole("button", { name: "Start conversation" }).click();
     await expect(page.getByRole("heading", { name: "Flow trusses" })).toBeVisible({ timeout: 60_000 });

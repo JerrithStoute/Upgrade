@@ -59,3 +59,19 @@ export function translatedLine(fromName: string, reader: string | null | undefin
 export function targetsFor(source: string, readers: (string | null | undefined)[]): Lang[] {
   return [...new Set(readers.map(langOf))].filter((l) => l !== source);
 }
+
+/**
+ * A quick local check that a message reads as English, so the usual case costs nothing. Someone
+ * whose profile says English may still write in Spanish: anything that doesn't look English goes
+ * to the translator, which decides the real language.
+ */
+const EN_WORDS = new Set("the and is are was were be been to of for in on at with this that it you your we our they them he she his her my will can need needs have has had do does did not please thanks thank tomorrow today what when where who how there here from about up out get got going just ok okay yes".split(" "));
+// Common little words of the other languages (Spanish, Portuguese, French, Haitian Creole, Tagalog, German, Polish), written without accents.
+const OTHER_WORDS = new Set("el la los las del para por con una que es esta estan necesitamos hay pero mas muy hoy manana gracias hola os uma voce nao obrigado le les des une pour avec est nous vous je pas mwen nou li pou ak nan yo ang ng mga sa ko po ba der die das und ist nicht wir ich ein eine mit auf jest nie tak na dla".split(" "));
+export function looksEnglish(text: string): boolean {
+  if (/(?![a-zA-Z])\p{L}/u.test(text)) return false; // accented letters or another alphabet
+  const words = text.toLowerCase().match(/[a-z']{2,}/g) ?? [];
+  const en = words.filter((w) => EN_WORDS.has(w)).length;
+  const other = words.filter((w) => OTHER_WORDS.has(w)).length;
+  return other <= en;
+}

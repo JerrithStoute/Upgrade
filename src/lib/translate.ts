@@ -3,7 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { LANGUAGES, isLang, langName, langOf, parseTranslations, targetsFor, type Lang } from "@/lib/languages";
+import { LANGUAGES, isLang, langName, langOf, looksEnglish, parseTranslations, targetsFor, type Lang } from "@/lib/languages";
 import { parseWritingHelp } from "@/lib/writing-help";
 
 /**
@@ -44,12 +44,12 @@ export async function translateMessage(messageId: string): Promise<void> {
     });
     if (!m?.body.trim()) return;
     const team = await db.user.findMany({ where: { role: { in: ["ADMIN", "STAFF"] }, active: true }, select: { language: true } });
-    const c = m.thread.clientVisible ? m.thread.project.client : null;
+    const c = m.thread.clientVisible ? (m.thread.project?.client ?? null) : null;
     const clients = c ? [c.user, ...c.people.map((p) => p.user)].filter((u) => u?.active) : [];
     const readers = [...team, ...clients].map((u) => u!.language);
     const said = langOf(m.author?.language);
-    // Everyone reads the writer's language: nothing to do (no AI call, no cost).
-    if (!targetsFor(said, readers).length) return;
+    // Everyone reads the writer's language and it's written in it: nothing to do (no AI call, no cost).
+    if (!targetsFor(said, readers).length && (said !== "en" || looksEnglish(m.body))) return;
     const wanted = [...new Set([...readers.map(langOf), said])];
 
     client ??= new Anthropic();

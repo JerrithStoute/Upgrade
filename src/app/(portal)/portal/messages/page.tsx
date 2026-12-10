@@ -31,9 +31,10 @@ export default async function PortalMessagesPage({ searchParams }: { searchParam
   }
 
   const threads = await db.messageThread.findMany({
-    where: { projectId: project.id, clientVisible: true },
+    // A conversation whose every message the team took back isn't shown.
+    where: { projectId: project.id, clientVisible: true, messages: { some: { hiddenFromClient: false } } },
     orderBy: { lastMessageAt: "desc" },
-    include: { messages: { orderBy: { createdAt: "desc" }, take: 1, include: { author: { select: { id: true, name: true } } } } },
+    include: { messages: { where: { hiddenFromClient: false }, orderBy: { createdAt: "desc" }, take: 1, include: { author: { select: { id: true, name: true } } } } },
   });
 
   // On a phone: the list, or one conversation (?thread=), or the new message form (?new=1).
@@ -45,7 +46,7 @@ export default async function PortalMessagesPage({ searchParams }: { searchParam
   const active = activeId
     ? await db.messageThread.findFirst({
         where: { id: activeId, projectId: project.id, clientVisible: true },
-        include: { messages: { orderBy: { createdAt: "asc" }, include: { author: { select: { id: true, name: true, role: true } } } } },
+        include: { messages: { where: { hiddenFromClient: false }, orderBy: { createdAt: "asc" }, include: { author: { select: { id: true, name: true, role: true } } } } },
       })
     : null;
 

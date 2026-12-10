@@ -50,7 +50,7 @@ export default async function PortalHomePage({ searchParams }: { searchParams: P
       select: { id: true, date: true, workCompleted: true, weather: true },
     }),
     db.message.findMany({
-      where: { thread: { projectId: project.id, clientVisible: true } },
+      where: { hiddenFromClient: false, thread: { projectId: project.id, clientVisible: true } },
       orderBy: { createdAt: "desc" },
       take: 5,
       include: { author: { select: { name: true } }, thread: { select: { id: true, subject: true } } },

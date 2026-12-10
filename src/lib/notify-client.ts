@@ -8,7 +8,8 @@ import { notifyOn, teamRecipients } from "./notify-recipients";
 import { changeOrderTotals } from "./change-orders";
 import { invoiceTotal } from "./finance";
 import { fmtDate, money } from "./utils";
-import type { PushKind } from "./push";
+import { pushToEmails, type PushKind } from "./push";
+import { messageFor } from "./languages";
 
 /**
  * Emails to and about the client: a proposal, change order or invoice sent to them, a message,
@@ -159,7 +160,7 @@ export async function emailInvoiceToClient(invoiceId: string, sender: Person) {
 /** The team wrote in a conversation the client can see. */
 export async function emailMessageToClient(threadId: string, body: string, sender: Person, messageId?: string) {
   const thread = await db.messageThread.findUnique({ where: { id: threadId }, select: { id: true, subject: true, clientVisible: true, projectId: true, project: { select: { name: true, clientId: true } } } });
-  if (!thread?.clientVisible) return [];
+  if (!thread?.clientVisible || !thread.project) return [];
   const brand = await company();
   // In the client's language when it was translated for them.
   const text = await messageForEmail(messageId, body, (await clientContacts(thread.project.clientId)).emails);
@@ -172,6 +173,46 @@ export async function emailMessageToClient(threadId: string, body: string, sende
     where: "Messages",
     push: "MESSAGES",
   });
+}
+
+/**
+ * The team wrote: a phone notification (no email) to the team. A team conversation: only the people
+ * in it. With the client (or an older team one nobody was picked for): the job's manager, its team
+ * and anyone already in the conversation. Never the writer; each in their own language.
+ */
+export async function pushMessageToTeam(threadId: string, body: string, sender: Person, messageId?: string) {
+  try {
+    const thread = await db.messageThread.findUnique({
+      where: { id: threadId },
+      select: {
+        id: true,
+        subject: true,
+        clientVisible: true,
+        members: { select: { userId: true } },
+        messages: { select: { authorId: true }, distinct: ["authorId"] },
+        project: { select: { name: true, managerId: true, members: { select: { userId: true } } } },
+      },
+    });
+    if (!thread) return 0;
+    const picked = !thread.clientVisible && thread.members.length > 0;
+    const ids = (picked
+      ? thread.members.map((m) => m.userId)
+      : [thread.project?.managerId, ...(thread.project?.members.map((m) => m.userId) ?? []), ...thread.messages.map((m) => m.authorId)]
+    ).filter((id): id is string => !!id && id !== sender.id);
+    if (!ids.length) return 0;
+    const people = await db.user.findMany({ where: { id: { in: [...new Set(ids)] }, role: { in: ["ADMIN", "STAFF"] }, active: true }, select: { email: true, language: true } });
+    const msg = messageId ? await db.message.findUnique({ where: { id: messageId }, select: { body: true, lang: true, translations: true } }) : null;
+    const where = thread.project?.name ?? "Company";
+    let sent = 0;
+    for (const p of people) {
+      const text = messageFor(msg ?? { body }, p.language).text;
+      sent += await pushToEmails([p.email], "MESSAGES", { title: `${where}: ${sender.name}`, body: `${thread.subject}: ${text}`, url: `/messages?thread=${thread.id}` });
+    }
+    return sent;
+  } catch (e) {
+    console.error("[push] team message failed:", e instanceof Error ? e.message : e);
+    return 0;
+  }
 }
 
 // --- back to the team -----------------------------------------------------------------
@@ -234,6 +275,7 @@ export async function emailMessageFromClient(threadId: string, body: string, cli
   const thread = await db.messageThread.findUnique({ where: { id: threadId }, select: { id: true, subject: true, projectId: true, project: { select: { name: true } }, messages: { select: { authorId: true }, distinct: ["authorId"] } } });
   if (!thread) return [];
   // The job's manager, and anyone on the team already in the conversation.
+  if (!thread.projectId || !thread.project) return [];
   const to = await jobRecipients("clientMessage", thread.projectId, { inThread: thread.messages.map((m) => m.authorId) });
   const text = await messageForEmail(messageId, body, to);
   return sendCompanyMail(to, {
