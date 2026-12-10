@@ -344,7 +344,7 @@ export const FIELD: HelpArticle[] = [
       "An email already sent can't be taken back from the client's inbox. Hide it within 2 minutes and it never goes.",
       "Admins can open any conversation, but are only notified about the ones they're in.",
       "Messages can be read in each person's own language: everyone picks theirs under **Your account → Language**. A message written in another language shows translated, with **Show original** under it. Sizes, numbers and names stay as written.",
-      "**Make this clearer** under the box suggests a cleaner version of what you typed. Click **Use this** to put it in the box; nothing is sent until you click **Send**.",
+      "**Make this clearer** under the box suggests a cleaner version of what you typed; **Prompt AI** writes it the way you tell it (\"tell the client drywall starts Monday\"). Click **Use this** to put it in the box; nothing is sent until you click **Send**.",
     ],
     related: ["files", "clients"],
   },

@@ -1,6 +1,8 @@
 "use server";
 
 import Anthropic from "@anthropic-ai/sdk";
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { requireAdmin, requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -39,8 +41,10 @@ export async function saveWritingHelp(area: string, on: boolean): Promise<{ ok: 
 
 export type WriteRequest = {
   area: Exclude<WritingArea, "help" | "matchStyle" | "translation">;
-  /** draft: write it from `facts`; clearer: tidy `text`. */
-  mode: "draft" | "clearer";
+  /** draft: write it from `facts`; clearer: tidy `text`; prompt: do what `prompt` asks (Prompt AI). */
+  mode: "draft" | "clearer" | "prompt";
+  /** Prompt AI: what the builder typed ("terms for a fixed price job, 10% deposit"). */
+  prompt?: string;
   /** What's on the screen to write from (draft): the category and its items, the change order's lines… */
   facts?: string;
   /** The builder's own text (clearer). */
@@ -80,9 +84,24 @@ const CLEARER = `Rewrite the builder's text so it reads clearly and professional
 
 const OUT = "Return only the text itself: no quotes, no heading, no preamble, no notes about what you changed. Write plainly, no exclamation points, no filler.";
 
+/** Prompt AI's answer: the text, and whether it's legal or contract wording (then a "not legal advice" note shows). */
+const Prompted = z.object({
+  /** The text for the box; "" when they only asked a legal question. */
+  text: z.string(),
+  /** True for terms, conditions, warranty, lien, contract or other legal wording, or a request for legal advice. */
+  legal: z.boolean(),
+});
+
+const PROMPT = `Do what the builder asks: write new text for the box, or change the text already in it (add to it, shorten it, reword it).
+- Use the job facts and the box's current text when they help. Never invent prices, totals or costs; leave a blank like ____ for any number the builder didn't give.
+- Writing the wording they ask for is your job, including terms and conditions, warranty and payment terms: they review it. Only a question asking for legal advice (whether something is legal, their rights, liens, how to enforce a contract) instead of wording gets text "" and legal true.
+- Add no details they didn't give or the facts don't show.
+- Set legal to true whenever the text is terms and conditions, warranty, payment, lien, contract or other legal wording.
+- Write it in the box's language; for text already in the box, return the whole box's new text.`;
+
 let client: Anthropic | null = null;
 
-export async function writeHelp(req: WriteRequest): Promise<{ ok: true; text: string } | { ok: false; error: string }> {
+export async function writeHelp(req: WriteRequest): Promise<{ ok: true; text: string; legal?: boolean } | { ok: false; error: string }> {
   const me = await requireStaff();
   const area = req.area;
   if (!(area in WHAT)) return { ok: false, error: "Writing help isn't available here." };
@@ -92,7 +111,9 @@ export async function writeHelp(req: WriteRequest): Promise<{ ok: true; text: st
 
   const text = (req.text ?? "").slice(0, 6000).trim();
   const facts = (req.facts ?? "").slice(0, 8000).trim();
+  const prompt = (req.prompt ?? "").slice(0, 1000).trim();
   if (req.mode === "clearer" && !text) return { ok: false, error: "Type something first." };
+  if (req.mode === "prompt" && !prompt) return { ok: false, error: "Type what you want it to write." };
   if (req.mode === "draft" && !facts) return { ok: false, error: "There's nothing to write from yet. Add items first, or type it yourself." };
 
   // Plenty for anyone; it keeps a stuck button or a script from running up the bill.
@@ -125,7 +146,12 @@ export async function writeHelp(req: WriteRequest): Promise<{ ok: true; text: st
       ? `You write ${what}\n- Use only the facts given; never invent materials, brands, sizes or work that aren't there.\n${examples.length ? `- Match the wording and style of these past texts from the same company (style only; their facts are for other jobs):\n${examples.map((e) => `---\n${e}`).join("\n")}\n---\n` : ""}${OUT}`
       : `The text is ${what}\n${CLEARER}\n${OUT}`;
 
-  const ask = req.mode === "draft" ? `Facts:\n${facts}` : `Text:\n${text}`;
+  const ask =
+    req.mode === "draft"
+      ? `Facts:\n${facts}`
+      : req.mode === "prompt"
+        ? `${facts ? `Job facts:\n${facts}\n\n` : ""}Text in the box now:\n${text || "(empty)"}\n\nThe builder asks: ${prompt}`
+        : `Text:\n${text}`;
   const messages: Anthropic.MessageParam[] = [{ role: "user", content: ask }];
   if (req.adjust?.previous) {
     messages.push({ role: "assistant", content: req.adjust.previous.slice(0, 6000) });
@@ -142,6 +168,20 @@ export async function writeHelp(req: WriteRequest): Promise<{ ok: true; text: st
 
   try {
     client ??= new Anthropic();
+    if (req.mode === "prompt") {
+      const res = await client.messages.parse({
+        model: DRAFT_MODEL,
+        max_tokens: 4000,
+        // The Terms box holds whatever the builder wants at the end, legal terms included.
+        system: `The text is ${req.part === "closing" ? "the Terms box of a home builder's proposal: terms and conditions and a closing, read by the client, printed before the signatures. The proposal prints its own signature lines: never add signature, date or \"Accepted by\" lines." : what}\n${PROMPT}\n${OUT}`,
+        messages,
+        output_config: { effort: "low", format: zodOutputFormat(Prompted) },
+      });
+      if (res.stop_reason === "refusal" || !res.parsed_output) return { ok: false, error: "No suggestion for this. Try other words, or type it yourself." };
+      const p = res.parsed_output;
+      if (!p.text.trim() && !p.legal) return { ok: false, error: "No suggestion came back. Try again." };
+      return { ok: true, text: p.text.trim(), legal: p.legal };
+    }
     const draft = req.mode === "draft";
     const res = draft
       ? await client.beta.messages.create({

@@ -2,12 +2,22 @@
 
 import { useState } from "react";
 import Link from "@/components/link";
-import { ArrowRight, Sparkles, ThumbsDown, ThumbsUp } from "lucide-react";
+import { ArrowRight, Sparkles, ThumbsDown, ThumbsUp, TriangleAlert } from "lucide-react";
 import type { HelpArticle } from "@/help/types";
 import { pageFor } from "@/help/as-text";
 import type { HelpAnswer } from "@/app/account/help-actions";
 import { openReportProblemWith } from "@/components/report-problem";
 import { Rich } from "./help-article";
+
+/** Under an answer to a legal question: the program's help isn't a lawyer. */
+function LegalNote() {
+  return (
+    <p className="flex items-start gap-1.5 text-xs text-amber-800">
+      <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+      AI can&apos;t give legal advice. Ask your attorney.
+    </p>
+  );
+}
 
 export type AskTurn = { question: string; answer?: HelpAnswer; error?: string };
 
@@ -88,13 +98,14 @@ function Turn({
         <p className="text-sm text-slate-600">{turn.error}</p>
       ) : a && !a.found ? (
         <div className="space-y-1 text-sm text-slate-700">
-          <p>The help manual doesn&apos;t cover this.</p>
+          {a.legal ? <LegalNote /> : <p>The help manual doesn&apos;t cover this.</p>}
           <button type="button" className="text-xs font-medium text-blue-700 hover:underline" onClick={report}>
             Report a problem
           </button>
         </div>
       ) : a ? (
         <div className="space-y-2 text-sm text-slate-800">
+          {a.legal ? <LegalNote /> : null}
           {a.steps.length > 1 ? (
             <ol className="list-decimal space-y-1 pl-5">
               {a.steps.map((s, i) => (
