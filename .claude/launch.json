@@ -12,6 +12,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "C:/Users/jerri/GitHub/Upgrade-hybrid", "run", "dev", "--", "-p", "3001"],
       "port": 3001
+    },
+    {
+      "name": "plan library",
+      "runtimeExecutable": "C:/Users/jerri/Plan Library/.venv/Scripts/python.exe",
+      "runtimeArgs": ["-W", "ignore", "C:/Users/jerri/Plan Library/tools/server.py", "--no-browser"],
+      "port": 8765
     }
   ]
 }

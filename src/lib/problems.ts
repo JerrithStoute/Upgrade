@@ -26,7 +26,7 @@ export async function whoFromToken(token: string | undefined | null): Promise<Wh
   if (!token) return null;
   const s = await verifySessionToken(token);
   if (!s) return null;
-  const u = await systemDb.user.findUnique({ where: { id: s.userId }, select: { id: true, name: true, companyId: true } });
+  const u = await systemDb.user.findUnique({ where: { id: s.seatId ?? s.userId }, select: { id: true, name: true, companyId: true } });
   if (!u) return null;
   const c = await systemDb.company.findUnique({ where: { id: u.companyId }, select: { name: true } });
   return { userName: u.name, userId: u.id, builderName: c?.name ?? "(no name)", builderId: u.companyId };

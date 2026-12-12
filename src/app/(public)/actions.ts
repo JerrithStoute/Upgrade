@@ -4,7 +4,9 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { db, systemDb } from "@/lib/db";
 import { stationLog } from "@/lib/station-auth";
-import { getCurrentUser, hashPassword, signOutEverywhere } from "@/lib/auth";
+import { createSession, getCurrentUser, hashPassword, signOutEverywhere } from "@/lib/auth";
+import { randomBytes } from "crypto";
+import { existingLogin } from "@/lib/invites";
 import { hashToken, sendResetEmail, sendSecurityNotice, sendVerifyEmail, redeemLink } from "@/lib/account";
 import { passwordProblem } from "@/lib/passwords";
 import { recordFailure, retryAfter } from "@/lib/rate-limit";
@@ -75,7 +77,7 @@ export async function signUp(_prev: FormState, fd: FormData): Promise<FormState>
   const problem = passwordProblem(password, email);
   if (problem) return { error: problem };
   if (await tooMany(`signup:ip:${await clientIp()}`, 5, HOUR)) return { error: "Too many sign-ups from this location. Try again in an hour." };
-  if (await systemDb.user.findUnique({ where: { email }, select: { id: true } }))
+  if (await systemDb.user.findFirst({ where: { email, loginUserId: null }, select: { id: true } }))
     return { error: "An account with this email already exists. Sign in, or use “Forgot password?”" };
 
   // A new company starts with no automatic emails: each is its choice (notify-rules.ts).
@@ -99,7 +101,7 @@ export async function signUp(_prev: FormState, fd: FormData): Promise<FormState>
 export async function resendConfirmation(_prev: FormState, fd: FormData): Promise<FormState> {
   const email = field(fd, "email").toLowerCase();
   if ((await tooMany(`verify:${email}`, 3, HOUR)) || (await tooMany(`verify:ip:${await clientIp()}`, 10, HOUR))) return { error: "The link has already been sent several times. Check your spam folder, or try again in an hour." };
-  const user = emailOk(email) ? await systemDb.user.findUnique({ where: { email } }) : null;
+  const user = emailOk(email) ? await systemDb.user.findFirst({ where: { email, loginUserId: null } }) : null;
   if (user && user.active && !user.emailVerifiedAt) {
     const company = await systemDb.company.findUnique({ where: { id: user.companyId }, select: { name: true } });
     await sendVerifyEmail(user, company?.name ?? "your company");
@@ -124,7 +126,7 @@ export async function forgotPassword(_prev: FormState, fd: FormData): Promise<Fo
   // The same answer whether or not there's an account, so this can't be used to find out who has one.
   const answer: FormState = { ok: `If ${email} has an account, a password reset link has been sent. The link expires in 1 hour.` };
   if ((await tooMany(`reset:${email}`, 3, HOUR)) || (await tooMany(`reset:ip:${await clientIp()}`, 10, HOUR))) return answer;
-  const user = await systemDb.user.findUnique({ where: { email } });
+  const user = await systemDb.user.findFirst({ where: { email, loginUserId: null } });
   if (user && user.active && ["ADMIN", "STAFF", "CLIENT", "VENDOR"].includes(user.role)) await sendResetEmail(user);
   return answer;
 }
@@ -162,7 +164,7 @@ export async function acceptInvite(_prev: FormState, fd: FormData): Promise<Form
   if (password !== String(fd.get("confirm") ?? "")) return { error: "The passwords do not match. Enter them again." };
   const problem = passwordProblem(password, invite.email);
   if (problem) return { error: problem };
-  if (await systemDb.user.findUnique({ where: { email: invite.email }, select: { id: true } }))
+  if (await systemDb.user.findFirst({ where: { email: invite.email }, select: { id: true } }))
     return { error: `An account for ${invite.email} already exists. Sign in with it, or request an invitation to a different email address.` };
 
   const userId = await runAsCompany(invite.companyId, async () => {
@@ -206,6 +208,54 @@ export async function acceptInvite(_prev: FormState, fd: FormData): Promise<Form
   }).catch((e: Error) => e);
   if (userId instanceof Error) return { error: userId.message };
   redirect(await afterFirstStep(userId, "/dashboard?welcome=1"));
+}
+
+// --- Join with an invitation, already signed in (a team member of another company) ----------
+
+/**
+ * Someone who already signs in to another company joins this one too: a seat here under the same
+ * sign-in (companies.ts). They prove it's them by being signed in — password and two-step as usual.
+ */
+export async function joinWithInvite(_prev: FormState, fd: FormData): Promise<FormState> {
+  const me = await getCurrentUser();
+  const token = field(fd, "token");
+  if (!me) redirect(`/login?next=${encodeURIComponent(`/invite?token=${token}`)}`);
+  const invite = token ? await systemDb.invite.findUnique({ where: { tokenHash: hashToken(token) } }) : null;
+  if (!invite || invite.acceptedAt || invite.expiresAt < new Date() || invite.kind !== "TEAM") return { error: "This invitation is no longer valid. Request a new one." };
+  if (me.email !== invite.email) return { error: `This invitation is for ${invite.email}. Sign out, then sign in with that email address.` };
+  if (fd.get("terms") !== "on") return { error: TERMS_NEEDED };
+  if ((await existingLogin(invite.email, invite.companyId, "TEAM")) !== "team") return { error: `${invite.email} cannot join this company with its current login.` };
+  const login = await systemDb.user.findUniqueOrThrow({ where: { id: me.loginId }, select: { name: true, totpEnabledAt: true } });
+
+  const seatId = await runAsCompany(invite.companyId, async () => {
+    const { count } = await db.invite.updateMany({ where: { id: invite.id, acceptedAt: null }, data: { acceptedAt: new Date() } });
+    if (!count) throw new Error("This invitation has already been used.");
+    const perms = invite.permissions ? (JSON.parse(invite.permissions) as Record<string, unknown>) : {};
+    const role = invite.role === "ADMIN" ? "ADMIN" : "STAFF";
+    const user = await db.user.create({
+      data: {
+        email: invite.email,
+        name: login.name,
+        // The sign-in stays on their main login, so this password is never used.
+        passwordHash: await hashPassword(randomBytes(24).toString("hex")),
+        role,
+        emailVerifiedAt: new Date(),
+        passwordChangedAt: new Date(),
+        loginUserId: me.loginId,
+        ...termsAcceptance(),
+        ...(role === "STAFF" ? await invitedPosition(perms) : {}),
+      },
+    });
+    await db.invite.deleteMany({ where: { email: invite.email, acceptedAt: null } });
+    await logActivity({ userId: user.id, type: "user.joined", description: `${login.name} accepted an invitation (${invite.email})` });
+    return user.id;
+  }).catch((e: Error) => e);
+  if (seatId instanceof Error) return { error: seatId.message };
+  // A company that requires two-step sign-in: set it up first, then switch to it from the company menu.
+  const company = await systemDb.company.findUnique({ where: { id: invite.companyId }, select: { requireTwoStep: true } });
+  if (company?.requireTwoStep && !login.totpEnabledAt) redirect("/account?setup=1&twostep=required");
+  await createSession(me.loginId, seatId);
+  redirect("/dashboard?welcome=1");
 }
 
 // --- Accept the Terms (someone already signed in: /accept-terms) ----------------------

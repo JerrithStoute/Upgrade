@@ -64,6 +64,7 @@ export default async function BuildersPage({ searchParams }: { searchParams: Pro
                     {b.name}
                   </Link>
                   <p className="text-xs text-slate-500">{[b.owner?.name, b.where].filter(Boolean).join(" · ")}</p>
+                  {b.alsoOwns.length ? <p className="text-xs text-violet-700" title="Same owner sign-in; each company is billed on its own">Also owns {b.alsoOwns.join(", ")}</p> : null}
                 </Td>
                 <Td>
                   <span className={cn("inline-flex rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset", STATUS_TONE[b.status])}>{STATUS_LABEL[b.status]}</span>

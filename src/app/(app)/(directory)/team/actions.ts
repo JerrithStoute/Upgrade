@@ -7,7 +7,7 @@ import { requireAdmin, hashPassword, signOutEverywhere } from "@/lib/auth";
 import { randomBytes } from "crypto";
 import { sendResetEmail } from "@/lib/account";
 import { cancelInvite, invite, resendInvite } from "@/lib/invites";
-import { db } from "@/lib/db";
+import { db, systemDb } from "@/lib/db";
 import { logActivity } from "@/lib/activity";
 import { str, strOrNull } from "@/lib/utils";
 import { accessFromForm, diffAccess, positionAccess } from "@/lib/access";
@@ -95,7 +95,10 @@ export const sendPasswordReset = friendly(async function sendPasswordReset(formD
   const admin = await requireAdmin();
   const target = await db.user.findFirst({ where: { id: str(formData, "id"), active: true } });
   if (!target || target.role === "SUB") throw new Error("This person does not have sign-in access.");
-  await sendResetEmail(target);
+  // Someone who signs in to other companies too: the password is on their main login (companies.ts).
+  const login = target.loginUserId ? await systemDb.user.findUnique({ where: { id: target.loginUserId } }) : target;
+  if (!login) throw new Error("This person does not have sign-in access.");
+  await sendResetEmail(login);
   await logActivity({ userId: admin.id, type: "user.reset-sent", description: `Sent ${target.name} a password reset link` });
   revalidateTeam(target.id);
   redirect(`/team/${target.id}?reset=1`);
@@ -174,7 +177,8 @@ export const toggleTeamMemberActive = friendly(async function toggleTeamMemberAc
   const target = await db.user.findUnique({ where: { id } });
   if (!target || target.role === "CLIENT" || target.role === "VENDOR") throw new Error("Team member not found");
   await db.user.update({ where: { id }, data: { active: !target.active } });
-  if (target.active) await signOutEverywhere(id);
+  // Signed out here right away (an inactive person has no session); their other companies keep working.
+  if (target.active && !(await systemDb.user.count({ where: { loginUserId: id } }))) await signOutEverywhere(id);
   await logActivity({
     userId: admin.id,
     type: target.active ? "user.deactivated" : "user.activated",
@@ -190,10 +194,12 @@ export const deleteTeamMember = friendly(async function deleteTeamMember(formDat
   if (id === admin.id) throw new Error("You cannot delete your own account");
   const target = await db.user.findUnique({ where: { id }, include: { _count: { select: { dailyLogs: true, messages: true } } } });
   if (!target || target.role === "CLIENT" || target.role === "VENDOR") throw new Error("Team member not found");
-  if (target._count.dailyLogs > 0 || target._count.messages > 0) {
+  // Their main login, which they also use for other companies (companies.ts): kept, only turned off here.
+  const otherCompanies = await systemDb.user.count({ where: { loginUserId: id } });
+  if (target._count.dailyLogs > 0 || target._count.messages > 0 || otherCompanies > 0) {
     await db.user.update({ where: { id }, data: { active: false } });
-    await signOutEverywhere(id);
-    await logActivity({ userId: admin.id, type: "user.deactivated", description: `Deactivated ${target.name} (has logs/messages, not deleted)` });
+    if (!otherCompanies) await signOutEverywhere(id);
+    await logActivity({ userId: admin.id, type: "user.deactivated", description: `Deactivated ${target.name} (${otherCompanies ? "signs in to another company" : "has logs/messages"}, not deleted)` });
   } else {
     await db.user.delete({ where: { id } });
     await logActivity({ userId: admin.id, type: "user.deleted", description: `Removed team member ${target.name}` });

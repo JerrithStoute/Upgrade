@@ -2,6 +2,7 @@ import "server-only";
 import { systemDb } from "@/lib/db";
 import { readStatus, type BuilderStatus } from "@/lib/builder-status";
 import { usageByBuilder } from "@/lib/usage";
+import { linkedCompanies } from "@/lib/companies";
 
 /** Station-wide figures about each builder company (the system login: counts and account facts only). */
 export type BuilderRow = {
@@ -19,13 +20,15 @@ export type BuilderRow = {
   /** Anyone's last use of the program (usage.ts), and the team's days using it in the last 30. */
   lastActive: Date | null;
   activeDays: number;
+  /** The owner's other companies (companies.ts) — each one billed on its own. */
+  alsoOwns: string[];
 };
 
 const sumBy = <T extends { companyId: string }>(rows: T[], f: (r: T) => number) => new Map(rows.map((r) => [r.companyId, f(r)]));
 
 export async function builderRows(onlyId?: string): Promise<BuilderRow[]> {
   const where = onlyId ? { companyId: onlyId } : {};
-  const [companies, team, lastIn, jobs, files, owners, usage] = await Promise.all([
+  const [companies, team, lastIn, jobs, files, owners, usage, linked] = await Promise.all([
     systemDb.company.findMany({
       where: onlyId ? { id: onlyId } : {},
       select: { id: true, name: true, city: true, state: true, createdAt: true, station: { select: { status: true, trialEndsAt: true } } },
@@ -38,6 +41,7 @@ export async function builderRows(onlyId?: string): Promise<BuilderRow[]> {
     // The company's owner: its first admin.
     systemDb.user.findMany({ where: { ...where, role: "ADMIN" }, orderBy: { createdAt: "asc" }, distinct: ["companyId"], select: { companyId: true, name: true, email: true } }),
     usageByBuilder(),
+    linkedCompanies(),
   ]);
   const teamOf = sumBy(team, (r) => r._count._all);
   const jobsOf = sumBy(jobs, (r) => r._count._all);
@@ -58,6 +62,7 @@ export async function builderRows(onlyId?: string): Promise<BuilderRow[]> {
     lastSignIn: lastOf.get(c.id) ?? null,
     lastActive: usage.lastActive.get(c.id) ?? null,
     activeDays: usage.activeDays.get(c.id) ?? 0,
+    alsoOwns: linked.get(c.id) ?? [],
   }));
 }
 

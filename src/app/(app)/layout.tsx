@@ -12,6 +12,7 @@ import { AskAi } from "@/components/help/ask-ai";
 import { WritingHelpProvider } from "@/components/write-help";
 import { parseWritingHelp } from "@/lib/writing-help";
 import { unreadCount } from "@/lib/inbox";
+import { myCompanies } from "@/lib/companies";
 
 /** Today (a function, so the layout itself stays free of the clock). */
 const nowDate = () => new Date();
@@ -20,13 +21,15 @@ const MENU = ["/dashboard", "/messages", "/leads", "/projects", "/spec", "/direc
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireStaff();
-  const [company, brand, standing, mailbox] = await Promise.all([
+  const [company, brand, standing, mailbox, companies] = await Promise.all([
     db.company.findFirst(),
     getBrand(),
     // Where the company stands with The Builder Station — only its status and trial date, never the Station's notes.
     user.role === "ADMIN" ? systemDb.stationBuilder.findUnique({ where: { companyId: user.companyId }, select: { status: true, trialEndsAt: true } }) : null,
     // Their own Gmail / Outlook stopped working (mailbox.ts): said on every page until they reconnect, so nothing goes unnoticed.
     db.mailbox.findUnique({ where: { userId: user.id }, select: { brokenAt: true, provider: true } }).catch(() => null),
+    // Their other companies (companies.ts), for the switcher by their name.
+    myCompanies(user.loginId, user.id),
   ]);
   const trial = standing ? trialNote(readStatus(standing.status), standing.trialEndsAt, nowDate()) : null;
   const allowed = navPages(user.role, user.access, MENU);
@@ -41,7 +44,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       {screenCss ? <style dangerouslySetInnerHTML={{ __html: screenCss }} /> : null}
       <Sidebar allowed={allowed} counts={counts} companyName={company?.name ?? "Your Company"} logoUrl={brand.logoUrl} menu={brand.style.menu} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <Topbar user={user} title={company?.name} />
+        <Topbar user={user} title={company?.name} companies={companies} />
         <AppMain>
           {trial ? <div className="no-print mb-4 rounded-md bg-amber-50 px-4 py-2 text-sm text-amber-900 ring-1 ring-inset ring-amber-200">{trial}</div> : null}
           {mailbox?.brokenAt ? (

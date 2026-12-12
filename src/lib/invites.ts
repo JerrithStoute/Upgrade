@@ -26,9 +26,10 @@ const emailOk = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length 
 export async function invite(input: InviteInput, from: { id: string; name: string }) {
   const email = input.email.trim().toLowerCase();
   if (!emailOk(email)) throw new Error("Enter a valid email address.");
-  // An email signs in to one company, so it can't be someone's login already — anywhere.
-  if (await systemDb.user.findUnique({ where: { email }, select: { id: true } })) throw new Error(`${email} already has a login`);
-  const company = await db.company.findFirstOrThrow({ select: { name: true } });
+  const company = await db.company.findFirstOrThrow({ select: { id: true, name: true } });
+  const login = await existingLogin(email, company.id, input.kind);
+  if (login === "here") throw new Error(`${email} already has a login in this company`);
+  if (login === "blocked") throw new Error(`${email} already has a login`);
   // One open invitation per email (and per portal): sending again replaces the old link.
   await db.invite.deleteMany({ where: { email, acceptedAt: null } });
   const token = randomToken();
@@ -47,7 +48,7 @@ export async function invite(input: InviteInput, from: { id: string; name: strin
       invitedById: from.id,
     },
   });
-  await sendInviteEmail(row, token, company.name, from.name);
+  await sendInviteEmail(row, token, company.name, from.name, login === "team");
   return row;
 }
 
@@ -55,10 +56,25 @@ export async function invite(input: InviteInput, from: { id: string; name: strin
 export async function resendInvite(id: string, from: { id: string; name: string }) {
   const row = await db.invite.findFirst({ where: { id, acceptedAt: null } });
   if (!row) throw new Error("This invitation is no longer pending");
-  const company = await db.company.findFirstOrThrow({ select: { name: true } });
+  const company = await db.company.findFirstOrThrow({ select: { id: true, name: true } });
+  const login = await existingLogin(row.email, company.id, row.kind);
+  if (login === "here" || login === "blocked") throw new Error(`${row.email} already has a login`);
   const token = randomToken();
   await db.invite.update({ where: { id }, data: { tokenHash: hashToken(token), expiresAt: new Date(Date.now() + LINK_LIFE.INVITE), invitedById: from.id } });
-  await sendInviteEmail(row, token, company.name, from.name);
+  await sendInviteEmail(row, token, company.name, from.name, login === "team");
+}
+
+/**
+ * Whether `email` signs in already. "none": a new login. "team": a team member of another company,
+ * who can join this one too with the same sign-in (a team invitation only; companies.ts).
+ * "here": already in this company. "blocked": a client or vendor login, which stays with one builder.
+ */
+export async function existingLogin(email: string, companyId: string, kind: string): Promise<"none" | "team" | "here" | "blocked"> {
+  const rows = await systemDb.user.findMany({ where: { email }, select: { companyId: true, role: true, loginUserId: true } });
+  if (!rows.length) return "none";
+  if (rows.some((u) => u.companyId === companyId)) return "here";
+  const team = rows.every((u) => u.role === "ADMIN" || u.role === "STAFF") && rows.some((u) => !u.loginUserId);
+  return kind === "TEAM" && team ? "team" : "blocked";
 }
 
 export async function cancelInvite(id: string) {

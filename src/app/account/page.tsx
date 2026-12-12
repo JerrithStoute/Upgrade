@@ -22,16 +22,19 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const me = await requireUser();
   const { dateTime } = await companyClock();
   const sp = await searchParams;
-  const [user, company] = await Promise.all([
-    systemDb.user.findUniqueOrThrow({ where: { id: me.id }, select: { email: true, name: true, totpEnabledAt: true, morningEmail: true, backupCodes: true, passwordChangedAt: true, lastSignInAt: true, pushOff: true, language: true } }),
+  const [seat, login, company] = await Promise.all([
+    systemDb.user.findUniqueOrThrow({ where: { id: me.id }, select: { email: true, name: true, morningEmail: true, lastSignInAt: true, pushOff: true, language: true } }),
+    // Password and two-step belong to the main login, whichever company they're in now (companies.ts).
+    systemDb.user.findUniqueOrThrow({ where: { id: me.loginId }, select: { totpEnabledAt: true, backupCodes: true, passwordChangedAt: true } }),
     systemDb.company.findUnique({ where: { id: me.companyId }, select: { name: true, requireTwoStep: true, writingHelp: true } }),
   ]);
+  const user = { ...seat, ...login };
   const app = await appIdentity();
   const off = pushOffList(user.pushOff);
   const home = me.role === "CLIENT" ? "/portal" : me.role === "VENDOR" ? "/vendor" : "/dashboard";
   const team = me.role === "ADMIN" || me.role === "STAFF";
   const backupLeft = user.backupCodes ? (JSON.parse(user.backupCodes) as string[]).length : 0;
-  const setup = !user.totpEnabledAt && sp.setup === "1" ? await setupSecret(me.id) : null;
+  const setup = !user.totpEnabledAt && sp.setup === "1" ? await setupSecret(me.loginId) : null;
   const card = "rounded-xl border border-slate-200 bg-white p-5 shadow-sm";
   // Whoever runs The Builder Station: until it has an owner, they start its own sign-in from here.
   // (Until an owner has finished — password and phone code — so a setup left halfway can be started again.)

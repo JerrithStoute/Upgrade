@@ -38,7 +38,7 @@ async function setupUser() {
   const pending = await readTwoStep();
   if (pending?.step === "setup") return { userId: pending.userId, pending };
   const me = await getCurrentUser();
-  return me ? { userId: me.id, pending: null } : null;
+  return me ? { userId: me.loginId, pending: null } : null;
 }
 
 /** Checks the first code from the app, turns two-step on, and hands back the backup codes (shown once). */

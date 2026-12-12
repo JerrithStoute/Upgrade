@@ -350,6 +350,37 @@ export const SETTINGS: HelpArticle[] = [
     related: ["leads", "reports"],
   },
   {
+    slug: "companies",
+    title: "More than one company",
+    group: "Getting started",
+    area: "admin",
+    pages: ["/companies/new"],
+    what: "Run two or more businesses with one sign-in. Each company is separate: its own jobs, team, clients, lists, settings and QuickBooks connection, and its own bill. Your email, password and two-step sign-in are the same for all of them.",
+    how: [
+      "Click the company name next to your name at the top right, then **Add a company**.",
+      "Enter the company name, pick the starter lists, and click **Create company**.",
+      "The new company opens with its Getting started checklist. To switch back, click the company name at the top right and pick the other company.",
+    ],
+    sections: [
+      {
+        heading: "On the page",
+        items: [
+          { name: "Company name", what: "The new company's name. Its address, logo and the rest are set in **Settings → Company profile** once it's created." },
+          { name: "Cost codes, lumber, sample job", what: "The same starter choices as a new sign-up. Each company's lists are its own, so nothing is copied from your other company." },
+          { name: "Billing", what: "Each company is billed separately, at the regular monthly price." },
+        ],
+      },
+    ],
+    tips: [
+      "Only admins can add a company. You're the admin of the new one.",
+      "Your team isn't copied. Invite the people who work in the new company from **Directory → Team** while you're in it. Someone who already signs in to your other company keeps the same email and password: they sign in from the invitation and click **Join**.",
+      "Invited to another builder's team? Open the invitation, sign in, and click **Join**. That company is added to the company menu next to your name.",
+      "Connect QuickBooks for each company in its own **Settings → QuickBooks**. Each one gets its own Web Connector file, for its own QuickBooks company file.",
+      "Changing your password or two-step sign-in in **Your account** changes it for every company.",
+    ],
+    related: ["account", "quickbooks", "team"],
+  },
+  {
     slug: "account",
     title: "Your account",
     group: "Getting started",

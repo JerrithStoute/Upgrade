@@ -414,7 +414,7 @@ test("writes the client, hides the message before its email goes, and shows it a
 });
 
 test("starts a Company conversation with one teammate from Messages, and their reply shows as new", async () => {
-  const me = await systemDb.user.findUniqueOrThrow({ where: { email: FLOW_EMAIL }, select: { id: true, companyId: true } });
+  const me = await systemDb.user.findFirstOrThrow({ where: { email: FLOW_EMAIL }, select: { id: true, companyId: true } });
   const mate = await systemDb.user.create({ data: { companyId: me.companyId, email: "flows-rosa@example.test", passwordHash: "-", name: "Rosa Flow", role: "STAFF" } });
   try {
     await page.goto("/dashboard");
@@ -456,7 +456,7 @@ test("starts a Company conversation with one teammate from Messages, and their r
 test("reads a teammate's Spanish message in English, with the original a click away", async () => {
   test.skip(!process.env.ANTHROPIC_API_KEY, "Translation needs ANTHROPIC_API_KEY (it calls the AI service, under a tenth of a cent).");
   // A teammate who reads English (made here, removed at the end); I read Spanish for this step.
-  const me = await systemDb.user.findUniqueOrThrow({ where: { email: FLOW_EMAIL }, select: { companyId: true } });
+  const me = await systemDb.user.findFirstOrThrow({ where: { email: FLOW_EMAIL }, select: { companyId: true } });
   const mate = await systemDb.user.create({ data: { companyId: me.companyId, email: "flows-pablo@example.test", passwordHash: "-", name: "Pablo Flow", role: "STAFF" } });
   try {
     await page.goto("/account");
@@ -1116,13 +1116,13 @@ test("the Terms of Service are the final ones, linked from the menu", async () =
 });
 
 test("someone who hasn't accepted the current Terms is asked to first, then goes on", async () => {
-  await systemDb.user.update({ where: { email: FLOW_EMAIL }, data: { termsVersion: null, termsAcceptedAt: null } });
+  await systemDb.user.updateMany({ where: { email: FLOW_EMAIL, loginUserId: null }, data: { termsVersion: null, termsAcceptedAt: null } });
   await page.goto("/projects");
   await expect(page).toHaveURL(/\/accept-terms/);
   await page.locator("[name=terms]").check();
   await page.getByRole("button", { name: "Accept and continue" }).click();
   await expect(page).toHaveURL(/\/dashboard/);
-  const row = await systemDb.user.findUnique({ where: { email: FLOW_EMAIL }, select: { termsVersion: true, termsAcceptedAt: true } });
+  const row = await systemDb.user.findFirst({ where: { email: FLOW_EMAIL }, select: { termsVersion: true, termsAcceptedAt: true } });
   expect(row?.termsVersion).toBeTruthy();
   expect(row?.termsAcceptedAt).toBeTruthy();
 });

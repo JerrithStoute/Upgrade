@@ -5,7 +5,7 @@ import { authButton, FormNote } from "@/components/auth-card";
 import { RobotCheck } from "@/components/robot-check";
 import { PasswordInput } from "@/components/password-input";
 import { TermsAgree } from "@/components/terms-agree";
-import { acceptInvite, confirmEmail, forgotPassword, resetPassword, type FormState } from "./actions";
+import { acceptInvite, joinWithInvite, confirmEmail, forgotPassword, resetPassword, type FormState } from "./actions";
 
 export function ForgotForm({ robotKey }: { robotKey: string | null }) {
   const [state, action, pending] = useActionState<FormState, FormData>(forgotPassword, undefined);
@@ -98,6 +98,21 @@ export function InviteForm({ token, email, name, builder }: { token: string; ema
       <FormNote error={state?.error} />
       <button type="submit" disabled={pending} className={authButton}>
         {pending ? "Setting up…" : "Join"}
+      </button>
+    </form>
+  );
+}
+
+/** A team member of another company, signed in: joins this one with the same sign-in. */
+export function JoinForm({ token, company }: { token: string; company: string }) {
+  const [state, action, pending] = useActionState<FormState, FormData>(joinWithInvite, undefined);
+  return (
+    <form action={action} className="space-y-4">
+      <input type="hidden" name="token" value={token} />
+      <TermsAgree />
+      <FormNote error={state?.error} />
+      <button type="submit" disabled={pending} className={authButton}>
+        {pending ? "Joining…" : `Join ${company}`}
       </button>
     </form>
   );

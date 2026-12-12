@@ -24,13 +24,13 @@ export async function changePassword(_prev: AccountState, fd: FormData): Promise
   const current = String(fd.get("current") ?? "");
   const next = String(fd.get("password") ?? "");
   if (next !== String(fd.get("confirm") ?? "")) return { error: "The new passwords do not match." };
-  if (!(await checkPassword(me.id, current))) return { error: "Your current password is incorrect." };
+  if (!(await checkPassword(me.loginId, current))) return { error: "Your current password is incorrect." };
   const problem = passwordProblem(next, me.email);
   if (problem) return { error: problem };
-  await systemDb.user.update({ where: { id: me.id }, data: { passwordHash: await hashPassword(next), passwordChangedAt: new Date() } });
-  // Everywhere else is signed out; this browser stays signed in.
-  await signOutEverywhere(me.id);
-  await createSession(me.id);
+  await systemDb.user.update({ where: { id: me.loginId }, data: { passwordHash: await hashPassword(next), passwordChangedAt: new Date() } });
+  // Everywhere else is signed out; this browser stays signed in (in this same company).
+  await signOutEverywhere(me.loginId);
+  await createSession(me.loginId, me.id);
   await logSecurity(me, "password", "changed their password");
   await sendSecurityNotice(me, "password-changed");
   return { ok: "Password changed. You have been signed out on all other devices." };
@@ -54,7 +54,7 @@ export async function setLanguage(fd: FormData) {
 
 export async function signOutAll() {
   const me = await requireUser();
-  await signOutEverywhere(me.id);
+  await signOutEverywhere(me.loginId);
   await logSecurity(me, "sign-out", "signed out everywhere");
   await destroySession();
   redirect("/login");
@@ -62,10 +62,10 @@ export async function signOutAll() {
 
 export async function turnOffTwoStep(_prev: AccountState, fd: FormData): Promise<AccountState> {
   const me = await requireUser();
-  if (!(await checkPassword(me.id, String(fd.get("password") ?? "")))) return { error: "Your password is incorrect." };
+  if (!(await checkPassword(me.loginId, String(fd.get("password") ?? "")))) return { error: "Your password is incorrect." };
   const company = await systemDb.company.findUnique({ where: { id: me.companyId }, select: { requireTwoStep: true } });
   if (company?.requireTwoStep && (me.role === "ADMIN" || me.role === "STAFF")) return { error: "Your company requires two-step sign-in for the team, so it cannot be turned off." };
-  await systemDb.user.update({ where: { id: me.id }, data: { totpSecret: null, totpEnabledAt: null, backupCodes: null } });
+  await systemDb.user.update({ where: { id: me.loginId }, data: { totpSecret: null, totpEnabledAt: null, backupCodes: null } });
   await logSecurity(me, "two-step", "turned off two-step sign-in");
   await sendSecurityNotice(me, "two-step-off");
   return { ok: "Two-step sign-in is turned off." };
@@ -73,9 +73,9 @@ export async function turnOffTwoStep(_prev: AccountState, fd: FormData): Promise
 
 export async function newCodes(_prev: AccountState, fd: FormData): Promise<AccountState> {
   const me = await requireUser();
-  if (!(await checkPassword(me.id, String(fd.get("password") ?? "")))) return { error: "Your password is incorrect." };
+  if (!(await checkPassword(me.loginId, String(fd.get("password") ?? "")))) return { error: "Your password is incorrect." };
   const { codes, hashes } = newBackupCodes();
-  await systemDb.user.update({ where: { id: me.id }, data: { backupCodes: JSON.stringify(hashes) } });
+  await systemDb.user.update({ where: { id: me.loginId }, data: { backupCodes: JSON.stringify(hashes) } });
   await logSecurity(me, "two-step", "made new backup codes");
   return { codes, ok: "New backup codes created. The previous codes no longer work." };
 }

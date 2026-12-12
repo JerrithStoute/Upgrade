@@ -20,7 +20,7 @@ async function main() {
     process.exit(1);
   }
   const passwordHash = await bcrypt.hash(password, PASSWORD_ROUNDS);
-  const had = await systemDb.user.findUnique({ where: { email: email.toLowerCase() } });
+  const had = await systemDb.user.findFirst({ where: { email: email.toLowerCase(), loginUserId: null } });
   if (had) {
     await systemDb.user.update({ where: { id: had.id }, data: { name, passwordHash, role: "ADMIN", active: true, emailVerifiedAt: had.emailVerifiedAt ?? new Date(), sessionVersion: { increment: 1 } } });
     console.log(`Admin user reset: ${had.email}`);

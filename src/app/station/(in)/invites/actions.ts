@@ -15,7 +15,7 @@ export async function inviteBuilder(_prev: InviteState, fd: FormData): Promise<I
   const name = String(fd.get("name") ?? "").trim().slice(0, 120) || null;
   const companyName = String(fd.get("companyName") ?? "").trim().slice(0, 120) || null;
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Enter the builder's email address." };
-  if (await systemDb.user.findUnique({ where: { email }, select: { id: true } })) return { error: `${email} already has an account.` };
+  if (await systemDb.user.findFirst({ where: { email }, select: { id: true } })) return { error: `${email} already has an account.` };
 
   const link = appUrl(`/signup?invite=${await makeBuilderInvite({ email, name, companyName })}`);
   let sent = true;

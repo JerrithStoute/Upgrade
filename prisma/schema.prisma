@@ -122,8 +122,13 @@ model User {
   id                String       @id @default(cuid())
   // The company this belongs to (filled in by the program; see src/lib/tenant.ts).
   companyId         String       @default(dbgenerated("current_setting('app.company_id'::text)"))
-  email             String       @unique
+  // One sign-in per email: the person's main login. Their seat in another company they own or were added to
+  // (src/lib/companies.ts) has the same email and points back here with loginUserId.
+  email             String
   passwordHash      String
+  // Set on a seat in another company: the main login it belongs to. Password, two-step and sign-out-everywhere
+  // live on that main login; null = this is the main login.
+  loginUserId       String?
   name              String
   role              String       @default("STAFF") // ADMIN | STAFF | CLIENT | SUB
   // The language they read job messages in (src/lib/languages.ts); null = English.
@@ -196,7 +201,10 @@ model User {
   invitesSent      Invite[]          @relation("InviteSender")
   editedTime       TimeEntry[]       @relation("TimeEntryEditor")
 
+  @@unique([companyId, email])
   @@index([companyId])
+  @@index([email])
+  @@index([loginUserId])
 }
 
 // ---------------------------------------------------------------------------

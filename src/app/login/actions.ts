@@ -48,13 +48,15 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
   const needsCheck = async () => !!robotCheckKey() && Math.max(await failures(emailKey), await failures(ipKey)) >= CHECK_AFTER;
   if ((await needsCheck()) && !(await passedRobotCheck(formData))) return { error: ROBOT_CHECK_FAILED, check: true };
 
-  // Emails are unique across all companies; signing in comes before knowing the company.
-  const user = await systemDb.user.findUnique({ where: { email } });
+  // One main login per email, whatever companies it works in (companies.ts); signing in comes before knowing the company.
+  const user = await systemDb.user.findFirst({ where: { email, loginUserId: null } });
   const passwordOk = await verifyPassword(password, user?.passwordHash ?? (await getDummyHash()));
-  if (!user || !user.active || !passwordOk) {
+  // Active here, or in another company of theirs (that's the one they'll land in).
+  const active = !!user && (user.active || (await systemDb.user.count({ where: { loginUserId: user.id, active: true } })) > 0);
+  if (!user || !active || !passwordOk) {
     await recordFailure(emailKey, WINDOW_MS);
     await recordFailure(ipKey, WINDOW_MS);
-    if (user && user.active) await logSecurity(user, "failed", "entered a wrong password");
+    if (user && active) await logSecurity(user, "failed", "entered a wrong password");
     return { error: "Invalid email or password.", check: await needsCheck() };
   }
 

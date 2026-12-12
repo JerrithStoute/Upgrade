@@ -65,7 +65,7 @@ export async function clientContacts(clientId: string | null | undefined) {
  */
 async function inviteLink(clientId: string, personId: string | null, email: string, name: string, from: Person) {
   // An email signs in to one company: if it's already someone's login, there's no link to give.
-  if (await systemDb.user.findUnique({ where: { email }, select: { id: true } })) return null;
+  if (await systemDb.user.findFirst({ where: { email }, select: { id: true } })) return null;
   await db.invite.deleteMany({ where: { email, acceptedAt: null, expiresAt: { lt: new Date() } } });
   const token = randomToken();
   await db.invite.create({

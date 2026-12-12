@@ -68,7 +68,7 @@ export async function sendVerifyEmail(user: Person, companyName: string) {
  * Station (customer-brand.ts). Null for a builder's own team.
  */
 async function customerMail(email: string) {
-  const brand = await brandForPerson(await systemDb.user.findUnique({ where: { email }, select: { companyId: true, role: true } }));
+  const brand = await brandForPerson(await systemDb.user.findFirst({ where: { email, loginUserId: null }, select: { companyId: true, role: true } }));
   return brand ? { brand: brand.name, fromName: brand.name, slug: brand.slug } : null;
 }
 
@@ -88,7 +88,7 @@ export async function sendResetEmail(user: Person) {
   );
 }
 
-export async function sendInviteEmail(invite: { email: string; name: string | null; kind: string }, token: string, companyName: string, fromName: string) {
+export async function sendInviteEmail(invite: { email: string; name: string | null; kind: string }, token: string, companyName: string, fromName: string, hasLogin = false) {
   const what = invite.kind === "CLIENT" ? `your client portal with ${companyName}` : invite.kind === "VENDOR" ? `${companyName}'s vendor portal` : `${companyName}'s team`;
   // A client or sub hears from the builder only; the builder's team is joining The Builder Station.
   const customer = invite.kind === "CLIENT" || invite.kind === "VENDOR";
@@ -98,7 +98,7 @@ export async function sendInviteEmail(invite: { email: string; name: string | nu
       to: invite.email,
       subject: `${fromName} invited you to ${companyName}`,
       heading: invite.name ? `Hi ${invite.name.split(" ")[0]},` : "You're invited",
-      lines: [`${fromName} invited you to ${what}${customer ? "" : " on The Builder Station"}.`, "Choose a password to get started."],
+      lines: [`${fromName} invited you to ${what}${customer ? "" : " on The Builder Station"}.`, hasLogin ? "Sign in with your current email and password to join." : "Choose a password to get started."],
       button: { label: "Accept the invitation", url: appUrl(`/invite?token=${token}`) },
       after: ["The invitation expires in 7 days."],
     }),

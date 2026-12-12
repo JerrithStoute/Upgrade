@@ -17,7 +17,10 @@ const SESSION_DAYS = 14;
 export type Role = "ADMIN" | "STAFF" | "CLIENT" | "SUB" | "VENDOR";
 
 export type SessionUser = {
+  /** This person in the company they're working in now (their seat there). */
   id: string;
+  /** Their main login (the same as id unless they're in another company of theirs, src/lib/companies.ts): password, two-step and sign-out-everywhere live on it. */
+  loginId: string;
   email: string;
   name: string;
   role: Role;
@@ -56,10 +59,15 @@ export async function verifyPassword(password: string, hash: string) {
 /**
  * Signs someone in on this browser. The sign-in carries their session "version": bumping
  * it (signOutEverywhere) ends every sign-in they have, on every device.
+ * `userId` is the main login; `seatId` the company to work in (companies.ts) — none: the one they used last.
  */
-export async function createSession(userId: string) {
-  const user = await systemDb.user.update({ where: { id: userId }, data: { lastSignInAt: new Date() }, select: { sessionVersion: true, companyId: true, role: true } });
-  const token = await new SignJWT({ sub: userId, v: user.sessionVersion })
+export async function createSession(userId: string, seatId?: string) {
+  const main = await systemDb.user.findUniqueOrThrow({ where: { id: userId }, select: { id: true, loginUserId: true, sessionVersion: true } });
+  if (main.loginUserId) return createSession(main.loginUserId, seatId ?? main.id);
+  const seats = await systemDb.user.findMany({ where: { OR: [{ id: main.id }, { loginUserId: main.id }], active: true }, select: { id: true, lastSignInAt: true }, orderBy: { lastSignInAt: { sort: "desc", nulls: "last" } } });
+  const seat = seats.find((x) => x.id === seatId) ?? seats[0] ?? { id: main.id };
+  const user = await systemDb.user.update({ where: { id: seat.id }, data: { lastSignInAt: new Date() }, select: { companyId: true, role: true } });
+  const token = await new SignJWT({ sub: main.id, v: main.sessionVersion, ...(seat.id !== main.id ? { as: seat.id } : {}) })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime(`${SESSION_DAYS}d`)
@@ -89,10 +97,10 @@ export async function signOutEverywhere(userId: string) {
 }
 
 /** Verifies a raw session token: who, and which session version. */
-export async function verifySessionToken(token: string): Promise<{ userId: string; version: number } | null> {
+export async function verifySessionToken(token: string): Promise<{ userId: string; version: number; seatId: string | null } | null> {
   try {
     const { payload } = await jwtVerify(token, secretKey());
-    return typeof payload.sub === "string" ? { userId: payload.sub, version: typeof payload.v === "number" ? payload.v : 0 } : null;
+    return typeof payload.sub === "string" ? { userId: payload.sub, version: typeof payload.v === "number" ? payload.v : 0, seatId: typeof payload.as === "string" ? payload.as : null } : null;
   } catch {
     return null;
   }
@@ -105,18 +113,21 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   if (!token) return null;
   const session = await verifySessionToken(token);
   if (!session) return null;
-  const userId = session.userId;
   // Before the company is known, so past the gatekeeper (it's how the gatekeeper learns the company).
+  const main = await systemDb.user.findUnique({ where: { id: session.userId }, select: { id: true, sessionVersion: true, loginUserId: true } });
+  // Signed out everywhere since this sign-in: no longer valid.
+  if (!main || main.loginUserId || main.sessionVersion !== session.version) return null;
+  // Working in another company of theirs: their seat there, which must still point back to this login.
   const user = await systemDb.user.findUnique({
-    where: { id: userId },
+    where: { id: session.seatId ?? main.id },
     include: { client: { select: { id: true } }, clientPerson: { select: { clientId: true } }, position: { select: { access: true } } },
   });
-  // Signed out everywhere since this sign-in (or deactivated): no longer valid.
-  if (!user || !user.active || user.sessionVersion !== session.version) return null;
+  if (!user || !user.active || (session.seatId && user.loginUserId !== main.id)) return null;
   // The company's account is paused by The Builder Station (builder-status.ts): nobody in it is signed in.
   if ((await systemDb.stationBuilder.findUnique({ where: { companyId: user.companyId }, select: { status: true } }))?.status === "PAUSED") return null;
   return {
     id: user.id,
+    loginId: main.id,
     email: user.email,
     name: user.name,
     role: user.role as Role,
@@ -223,6 +234,7 @@ export const requireClient = cache(async (): Promise<ClientUser> => {
     if (client)
       return {
         id: client.user?.id ?? user.id,
+        loginId: user.loginId,
         email: client.user?.email ?? client.email ?? user.email,
         name: client.user?.name ?? `${client.firstName} ${client.lastName}`.trim(),
         role: "CLIENT",
