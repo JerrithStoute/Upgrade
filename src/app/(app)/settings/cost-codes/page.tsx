@@ -44,7 +44,7 @@ export default async function CostCodesSettingsPage({ searchParams }: { searchPa
 
   const codes = await db.costCode.findMany({
     // Sort order first so groups appear in the order they were entered / imported.
-    orderBy: [{ sortOrder: "asc" }, { code: "asc" }, { name: "asc" }],
+    orderBy: [{ sortOrder: "asc" }, { code: "asc" }, { name: "asc" }, { id: "asc" }],
     include: { _count: { select: { estimateItems: true, templateItems: true, changeOrderItems: true, expenses: true, selections: true } } },
   });
   const divisions = [...new Set(codes.map((c) => c.division))];

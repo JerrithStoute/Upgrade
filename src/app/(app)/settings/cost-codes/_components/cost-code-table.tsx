@@ -34,7 +34,23 @@ const cell = "!h-8 !px-2 !py-1";
  * and it saves when you click away. Tick several rows and a group or recheck time goes into all
  * of them.
  */
-export function CostCodeTable({ groups, divisions }: { groups: { division: string; codes: CostCodeRow[] }[]; divisions: string[] }) {
+export function CostCodeTable({ groups: fresh, divisions }: { groups: { division: string; codes: CostCodeRow[] }[]; divisions: string[] }) {
+  // Rows stay where they are while you edit them: only a Sort or Group change (or codes added or
+  // removed) re-sorts the list — the saved list can come back in a different order otherwise.
+  const placeOf = (gs: typeof fresh) => new Map(gs.flatMap((g) => g.codes.map((c) => c.id)).map((id, i) => [id, i]));
+  const [place, setPlace] = useState(() => placeOf(fresh));
+  const [seen, setSeen] = useState(fresh);
+  const [resort, setResort] = useState(false);
+  if (seen !== fresh) {
+    setSeen(fresh);
+    const ids = fresh.flatMap((g) => g.codes.map((c) => c.id));
+    if (resort || ids.length !== place.size || ids.some((id) => !place.has(id))) {
+      setPlace(placeOf(fresh));
+      setResort(false);
+    }
+  }
+  const at = (id: string | undefined): number => (id === undefined ? Number.MAX_SAFE_INTEGER : (place.get(id) ?? Number.MAX_SAFE_INTEGER));
+  const groups = fresh.map((g) => ({ ...g, codes: [...g.codes].sort((a, b) => at(a.id) - at(b.id)) })).sort((a, b) => at(a.codes[0]?.id) - at(b.codes[0]?.id));
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [status, setStatus] = useState<Record<string, Status>>({});
   const [, startTransition] = useTransition();
@@ -58,6 +74,7 @@ export function CostCodeTable({ groups, divisions }: { groups: { division: strin
     const ids = fills && selected.has(id) && picked.length > 1 ? picked : [id];
     setStatus((s) => ({ ...s, [k]: "saving" }));
     startTransition(async () => {
+      if (field === "sortOrder" || field === "division") setResort(true);
       const r = await saveCostCodeCell(ids, field, value);
       setStatus((s) => ({ ...s, [k]: r.error ? { error: r.error } : "saved" }));
       if (!r.error)

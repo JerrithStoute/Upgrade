@@ -8,7 +8,7 @@ import { db } from "@/lib/db";
 export async function GET() {
   await requireView("lists");
   const [codes, company] = await Promise.all([
-    db.costCode.findMany({ orderBy: [{ sortOrder: "asc" }, { code: "asc" }, { name: "asc" }], select: { code: true, name: true, division: true } }),
+    db.costCode.findMany({ orderBy: [{ sortOrder: "asc" }, { code: "asc" }, { name: "asc" }, { id: "asc" }], select: { code: true, name: true, division: true } }),
     db.company.findFirst({ select: { name: true } }),
   ]);
   const cell = (s: string) => (/[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
