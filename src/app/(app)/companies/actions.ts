@@ -2,6 +2,7 @@
 
 import { randomBytes } from "crypto";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { db, systemDb } from "@/lib/db";
 import { createSession, hashPassword, requireAdmin, requireStaff } from "@/lib/auth";
 import { myCompanies } from "@/lib/companies";
@@ -60,18 +61,45 @@ export async function addCompany(_prev: AddCompanyState, fd: FormData): Promise<
   redirect("/dashboard?welcome=1");
 }
 
-/** Switch company: work in another company of theirs, without signing in again. */
+/** A page in this app (never another site), as sent from the browser. */
+function cleanSpot(raw: unknown): string | null {
+  const spot = typeof raw === "string" ? raw : "";
+  if (!spot.startsWith("/") || spot.startsWith("//") || spot.includes("\\") || spot.length > 500) return null;
+  if (/^\/(login|logout|companies\/new|accept-terms|invite)\b/.test(spot)) return null;
+  return spot;
+}
+
+/** The same page without one company's records in it: no ids in the path, no query. */
+function samePageElsewhere(spot: string): string | null {
+  const path = spot.split(/[?#]/)[0];
+  return path.split("/").some((part) => /^c[a-z0-9]{20,}$/.test(part)) ? null : path;
+}
+
+const spotCookie = (companyId: string) => `bs_spot_${companyId}`;
+
+/**
+ * Switch company: work in another company of theirs, without signing in again. Saves their spot:
+ * the page they leave is kept for this company, and they land where they last were in the other one
+ * (first time there: the same page, unless it's one of this company's jobs or records; then the dashboard).
+ */
 export async function switchCompany(fd: FormData) {
   const me = await requireStaff();
   const seatId = String(fd.get("seat") ?? "");
   const target = (await myCompanies(me.loginId, me.id)).find((c) => c.seatId === seatId);
   if (!target || target.current) redirect("/dashboard");
+  const store = await cookies();
+  const leaving = cleanSpot(fd.get("spot"));
+  const back = cleanSpot(store.get(spotCookie(target.companyId))?.value);
+  const landing = back ?? (leaving ? samePageElsewhere(leaving) : null) ?? "/dashboard";
   // A company that requires two-step sign-in: set it up first (it's on the sign-in, so it then covers every company).
   const [company, login] = await Promise.all([
     systemDb.company.findUnique({ where: { id: target.companyId }, select: { requireTwoStep: true } }),
     systemDb.user.findUnique({ where: { id: me.loginId }, select: { totpEnabledAt: true } }),
   ]);
   if (company?.requireTwoStep && !login?.totpEnabledAt) redirect("/account?setup=1&twostep=required");
+  if (leaving) {
+    store.set(spotCookie(me.companyId), leaving, { path: "/", maxAge: 60 * 60 * 24 * 90, httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production" });
+  }
   await createSession(me.loginId, target.seatId);
-  redirect("/dashboard");
+  redirect(landing);
 }

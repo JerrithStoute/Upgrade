@@ -62,6 +62,8 @@ export type SheetAction =
   /** toCategory null: into whichever category `before` is in. */
   | { type: "moveSpec"; spec: string; toCategory: string | null; before: string | null }
   | { type: "moveCategory"; category: string; before: string | null }
+  /** Several categories into one division (Move to division): at its end, or a new division right after the first one's. */
+  | { type: "moveSpecs"; specs: string[]; toCategory: string }
   /** Replace the whole sheet's items (e.g. "Organize by my divisions"). */
   | { type: "setSpecs"; specs: SheetSpec[] };
 
@@ -319,6 +321,22 @@ function reduce(state: SheetState, a: SheetAction): SheetState {
     }
     case "setSpecs":
       return edit(state, a.specs);
+    case "moveSpecs": {
+      const to = a.toCategory.trim();
+      const keys = new Set(a.specs);
+      const moving = state.specs.filter((s) => keys.has(s.key)).map((s) => ({ ...s, category: to }));
+      if (!to || !moving.length) return state;
+      const rest = state.specs.filter((s) => !keys.has(s.key));
+      const last = rest.map((s) => s.category).lastIndexOf(to);
+      if (last !== -1) rest.splice(last + 1, 0, ...moving);
+      else {
+        // A new division: right after the division the first of them came from.
+        const from = state.specs.find((s) => keys.has(s.key))!.category;
+        const end = rest.map((s) => s.category).lastIndexOf(from);
+        rest.splice(end === -1 ? state.specs.findIndex((s) => keys.has(s.key)) : end + 1, 0, ...moving);
+      }
+      return edit(state, tidy(rest));
+    }
     case "moveCategory": {
       if (a.category === a.before) return state;
       const moving = state.specs.filter((s) => s.category === a.category);

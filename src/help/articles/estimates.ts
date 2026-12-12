@@ -44,8 +44,8 @@ export const ESTIMATES: HelpArticle[] = [
       {
         heading: "The sheet's toolbar",
         items: [
-          { name: "+ Division", what: "Adds a division." },
-          { name: "Expand all / Collapse all", what: "Opens or closes every division and category." },
+          { name: "+ Division", what: "Adds a division. Type its name and select the categories to move into it." },
+          { name: "Expand all / Collapse categories / Collapse all", what: "Opens everything; folds every category to one line with the divisions still open; or closes every division too." },
           { name: "Divisions", what: "Admins: your divisions and which categories belong in each (same as Settings)." },
           { name: "Add from cost codes", what: "Tick cost codes to add: each cost code group becomes a category and each code an item." },
           { name: "Cost codes", what: "A list beside the sheet.", how: "Click a code to add it, or drag it where you want it." },
@@ -57,13 +57,14 @@ export const ESTIMATES: HelpArticle[] = [
       {
         heading: "Lines on the sheet",
         items: [
-          { name: "Division row", what: "Its name (click to rename), how many categories, and totals. **…** adds a category or deletes the division." },
+          { name: "Division row", what: "Its name (click to rename), how many categories, and totals. **…** adds a category, moves the division up, down or to the top, or deletes it." },
           { name: "Category row", what: "Its name; click it for its details (below). Icons show an allowance, a selection, urgent, and the requested-by date. **+ Add item** adds a line. **…** has edit, duplicate, make optional, Item List options and delete." },
           { name: "Item row", what: "A cost line: description, Qty, Units, Unit cost, Cost type (Material, Labor, Subcontractor, Equipment, Other), Cost code, Tax, Markup %, Notes. A ruler icon means it comes from the takeoff; click it to see the takeoff items behind it." },
           { name: "Formulas", what: "Type = in Qty or Unit cost to enter a formula using your parameters, such as =roundup([Wall area] / 32). The ƒ button inserts a parameter. An amber ƒ means a value is missing." },
           { name: "From takeoff", what: "On a takeoff line: **on** means its quantity and cost come from the takeoff; switch it **off** to enter your own, and the takeoff no longer changes it." },
           { name: "Make optional", what: "Removes an item from the price. It appears greyed out and is listed under **Not included** on the proposal." },
-          { name: "Moving things", what: "Drag items, categories and divisions to reorder or move them. Arrow keys move between boxes." },
+          { name: "Moving categories to a division", what: "Select the categories, then pick a division in **Move to division…** in the bar that appears, or **+ New division…** to type a new one. A category's **…** menu has **Move to division** too." },
+          { name: "Moving things", what: "Drag items, categories and divisions to reorder or move them. Dragging near the top or bottom edge scrolls the list. Arrow keys move between boxes." },
           { name: "Ticking lines", what: "Tick several lines to set their cost type, cost code or markup together, or to delete them." },
         ],
       },
@@ -177,7 +178,7 @@ export const ESTIMATES: HelpArticle[] = [
         heading: "Estimate divisions",
         items: [
           { name: "Divisions", what: "Your major groups, such as Excavation and Foundation, in order. Each holds categories.", how: "Type a name, use the arrows to reorder, click **+ Add a category…** to place one, or click **+ Add division** to create a new one." },
-          { name: "Not in a division yet", what: "Categories not yet placed. They are placed in General." },
+          { name: "Not in a division yet", what: "Categories not yet placed. They are placed in General.", how: "Select several and pick a division (or **+ New division**) in the list below them." },
         ],
         text: ["Arranging categories on an estimate and saving it updates this list too."],
       },

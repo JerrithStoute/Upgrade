@@ -360,6 +360,7 @@ export const SETTINGS: HelpArticle[] = [
       "Click the company name next to your name at the top right, then **Add a company**.",
       "Enter the company name, pick the starter lists, and click **Create company**.",
       "The new company opens with its Getting started checklist. To switch back, click the company name at the top right and pick the other company.",
+      "Each company keeps your spot: switching opens the page you were last on there. The first time, it opens the same page you are on.",
     ],
     sections: [
       {

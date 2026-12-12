@@ -153,6 +153,18 @@ describe("editing the sheet", () => {
     assert.deepEqual(order(s), ["Flooring/c:c1", "Framing/a:a1,a2", "Framing/b:b1"]);
   });
 
+  it("moves picked categories into a division at its end", () => {
+    const s = sheetReducer(sheet(), { type: "moveSpecs", specs: ["a"], toCategory: "Flooring" });
+    assert.deepEqual(order(s), ["Framing/b:b1", "Flooring/c:c1", "Flooring/a:a1,a2"]);
+  });
+
+  it("moves picked categories into a new division right after the one they came from", () => {
+    const s = sheetReducer(sheet(), { type: "moveSpecs", specs: ["a", "b"], toCategory: "Structure" });
+    assert.deepEqual(order(s), ["Structure/a:a1,a2", "Structure/b:b1", "Flooring/c:c1"]);
+    const one = sheetReducer(sheet(), { type: "moveSpecs", specs: ["b"], toCategory: "Roof" });
+    assert.deepEqual(order(one), ["Framing/a:a1,a2", "Roof/b:b1", "Flooring/c:c1"]);
+  });
+
   it("keeps a category's items together when an item's category changes", () => {
     const s = sheetReducer(sheet(), { type: "spec", spec: "a", patch: { category: "Flooring" } });
     assert.deepEqual(order(s), ["Framing/b:b1", "Flooring/c:c1", "Flooring/a:a1,a2"]);

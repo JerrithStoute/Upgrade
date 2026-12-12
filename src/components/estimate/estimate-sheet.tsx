@@ -225,6 +225,7 @@ export function EstimateSheet({
   const [target, setTarget] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const [editingDivisions, setEditingDivisions] = useState(false);
+  const [addingDivision, setAddingDivision] = useState(false);
   const [notNow, setNotNow] = useState(false);
   const [note] = useState(() => flash);
   useEffect(() => {
@@ -270,6 +271,8 @@ export function EstimateSheet({
   const markup = state.markup;
   const profitFor = useCallback((costType: string) => tableProfitPct(markup, costType) ?? defaultMarkup, [markup, defaultMarkup]);
   const groups = useMemo(() => byCategory(state.specs), [state.specs]);
+  // Every division you can move categories into: this estimate's, then your list's (Settings) — even empty ones.
+  const divisionNames = useMemo(() => Array.from(new Set([...groups.map(([c]) => c), ...filing.order])), [groups, filing.order]);
   // What's open or collapsed, remembered on this computer for each estimate. The first time, it opens collapsed all the way.
   const viewPref = `estimate-view:${viewKey}`;
   const storedView = usePref(viewPref);
@@ -537,11 +540,21 @@ export function EstimateSheet({
     setOpenSpec(key);
     setTarget(key);
   };
-  const addCategory = () => {
-    const names = new Set(state.specs.map((s) => s.category));
-    let name = "New division";
-    for (let i = 2; names.has(name); i++) name = `New division ${i}`;
-    addSpec(name);
+  const addCategory = () => setAddingDivision(true);
+  // An empty estimate: nothing to move in, so a division with one blank category, as before.
+  const addBlankDivision = () => addSpec("New division");
+  /** + Division: the picked categories move into it; none picked, it starts with one blank category. */
+  const createDivision = (name: string, specKeys: string[]) => {
+    setAddingDivision(false);
+    // Arranged by hand: the "Organize" bar would put them back, so it steps aside.
+    setNotNow(true);
+    if (specKeys.length) dispatch({ type: "moveSpecs", specs: specKeys, toCategory: name });
+    else addSpec(name);
+    setCollapsed((c) => {
+      const n = new Set(c);
+      n.delete(`cat:${name}`);
+      return n;
+    });
   };
 
   // --- Save / discard ---------------------------------------------------------------
@@ -600,6 +613,14 @@ export function EstimateSheet({
           </button>
           <button type="button" className={buttonClasses("ghost", "xs")} onClick={() => setCollapsed(new Set())}>
             Expand all
+          </button>
+          <button
+            type="button"
+            className={buttonClasses("ghost", "xs")}
+            onClick={() => setCollapsed(new Set(state.specs.map((s) => s.key)))}
+            title="Fold every category to one line; divisions stay open"
+          >
+            Collapse categories
           </button>
           <button type="button" className={buttonClasses("ghost", "xs")} onClick={() => setCollapsed(allCollapsed)}>
             Collapse all
@@ -669,7 +690,19 @@ export function EstimateSheet({
       <div className="flex items-start gap-3">
         {/* Its own window, sized to the screen, so the column headings stay at the top. Its sideways
             scrollbar is pinned above the bottom bar (SideScroll) — no trip to the end of the estimate. */}
-        <div ref={sheetBox} className="max-h-[calc(100vh-12.5rem-var(--job-head,0px))] min-w-0 flex-1 overflow-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div
+          ref={sheetBox}
+          className="max-h-[calc(100vh-12.5rem-var(--job-head,0px))] min-w-0 flex-1 overflow-auto rounded-xl border border-slate-200 bg-white shadow-sm"
+          onDragOver={(e) => {
+            // Dragging near the top or bottom edge scrolls the list (faster closer to the edge).
+            const box = e.currentTarget.getBoundingClientRect();
+            const edge = 70;
+            const up = e.clientY - box.top;
+            const down = box.bottom - e.clientY;
+            if (up < edge) e.currentTarget.scrollTop -= Math.ceil((edge - up) / 3);
+            else if (down < edge) e.currentTarget.scrollTop += Math.ceil((edge - down) / 3);
+          }}
+        >
           {groups.length === 0 ? (
             // Outside the table, so it sits in the middle of what you can see.
             <div className="px-4 py-14 text-center">
@@ -681,7 +714,7 @@ export function EstimateSheet({
                 <button type="button" className={buttonClasses("primary")} onClick={() => setPicking(true)}>
                   <ListChecks className="h-4 w-4" /> Start from my cost codes
                 </button>
-                <button type="button" className={buttonClasses("secondary")} onClick={addCategory}>
+                <button type="button" className={buttonClasses("secondary")} onClick={addBlankDivision}>
                   <Plus className="h-4 w-4" /> Blank division
                 </button>
               </div>
@@ -721,7 +754,7 @@ export function EstimateSheet({
                   <th />
                 </tr>
               </thead>
-              {groups.map(([category, specs]) => {
+              {groups.map(([category, specs], gi) => {
                 const catKey = `cat:${category}`;
                 const catLines = specs.flatMap((s) => s.lines);
                 const catKeys = specs.flatMap((s) => [s.key, ...s.lines.map((l) => l.key)]);
@@ -765,6 +798,13 @@ export function EstimateSheet({
                           label={`${category} options`}
                           items={[
                             { label: "Add category", onClick: () => addSpec(category) },
+                            ...(gi > 0
+                              ? [
+                                  { label: "Move up", onClick: () => dispatch({ type: "moveCategory", category, before: groups[gi - 1][0] }) },
+                                  ...(gi > 1 ? [{ label: "Move to top", onClick: () => dispatch({ type: "moveCategory", category, before: groups[0][0] }) }] : []),
+                                ]
+                              : []),
+                            ...(gi < groups.length - 1 ? [{ label: "Move down", onClick: () => dispatch({ type: "moveCategory", category, before: groups[gi + 2]?.[0] ?? null }) }] : []),
                             { label: "Delete division", danger: true, onClick: () => dispatch({ type: "deleteCategory", category }) },
                           ]}
                         />
@@ -867,6 +907,7 @@ export function EstimateSheet({
                                     label={`${s.name} options`}
                                     items={[
                                       { label: "Edit details", onClick: () => setOpenSpec(s.key) },
+                                      { label: "Move to division", hint: "Ticks it; pick the division in the bar below", onClick: () => setPicked(new Set(specKeys)) },
                                       { label: "Add item", hint: single ? "Splits this category into separate item rows" : undefined, onClick: () => addLine(s.key) },
                                       ...(single
                                         ? [
@@ -1020,7 +1061,7 @@ export function EstimateSheet({
         {/* Ticked items: their bar floats right above this one, so it's there wherever you're working. */}
         {pickedLines.length ? (
           <div className="absolute -top-12 left-1/2 -translate-x-1/2 rounded-lg shadow-lg">
-            <BulkBar keys={pickedLines} specs={state.specs} costCodes={costCodes} dispatch={dispatch} clear={() => setPicked(new Set())} />
+            <BulkBar keys={pickedLines} specs={state.specs} costCodes={costCodes} divisions={divisionNames} onMoved={() => setNotNow(true)} dispatch={dispatch} clear={() => setPicked(new Set())} />
           </div>
         ) : null}
         <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
@@ -1153,6 +1194,7 @@ export function EstimateSheet({
         />
       ) : null}
 
+      {addingDivision ? <NewDivisionDialog groups={groups} taken={divisionNames} onCancel={() => setAddingDivision(false)} onCreate={createDivision} /> : null}
       {editingDivisions && divisionsSetup ? (
         <div className="fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label="Your divisions">
           <button type="button" aria-label="Close" className="absolute inset-0 cursor-default bg-slate-900/20" onClick={() => setEditingDivisions(false)} />
@@ -1896,12 +1938,16 @@ function BulkBar({
   keys,
   specs,
   costCodes,
+  divisions,
+  onMoved,
   dispatch,
   clear,
 }: {
   keys: string[];
   specs: SheetSpec[];
   costCodes: CostCode[];
+  divisions: string[];
+  onMoved: () => void;
   dispatch: React.Dispatch<SheetAction>;
   clear: () => void;
 }) {
@@ -1909,11 +1955,63 @@ function BulkBar({
   const lines = keys.filter((k) => lineKeys.has(k));
   const pickedSpecs = keys.filter((k) => specs.some((s) => s.key === k));
   const [pct, setPct] = useState("");
+  const [newName, setNewName] = useState<string | null>(null);
+  const moveTo = (to: string) => {
+    if (!to.trim()) return;
+    dispatch({ type: "moveSpecs", specs: pickedSpecs, toCategory: to.trim() });
+    onMoved();
+    setNewName(null);
+    clear();
+  };
   return (
     <div className="flex items-center gap-1.5 rounded-lg bg-blue-50 px-2 py-1 text-xs text-blue-900 ring-1 ring-inset ring-blue-200">
       <span className="font-semibold">
+        {pickedSpecs.length ? `${pickedSpecs.length} categor${pickedSpecs.length === 1 ? "y" : "ies"} · ` : ""}
         {lines.length} item{lines.length === 1 ? "" : "s"}
       </span>
+      {pickedSpecs.length ? (
+        newName === null ? (
+          <select
+            aria-label="Move to division"
+            className="w-40 rounded border border-blue-200 bg-white px-1 py-0.5"
+            value=""
+            onChange={(e) => {
+              if (e.target.value === "+") setNewName("");
+              else if (e.target.value) moveTo(e.target.value);
+            }}
+          >
+            <option value="">Move to division…</option>
+            {divisions.map((d) => (
+              <option key={d} value={d}>
+                {d}
+              </option>
+            ))}
+            <option value="+">+ New division…</option>
+          </select>
+        ) : (
+          <form
+            className="flex items-center gap-1"
+            onSubmit={(e) => {
+              e.preventDefault();
+              moveTo(newName);
+            }}
+          >
+            <input
+              autoFocus
+              aria-label="New division name"
+              placeholder="New division name"
+              className="w-40 rounded border border-blue-200 bg-white px-1 py-0.5"
+              value={newName}
+              maxLength={100}
+              onChange={(e) => setNewName(e.target.value)}
+              onKeyDown={(e) => e.key === "Escape" && setNewName(null)}
+            />
+            <button type="submit" className="rounded px-1.5 py-0.5 font-medium hover:bg-blue-100 disabled:opacity-40" disabled={!newName.trim()}>
+              Move
+            </button>
+          </form>
+        )
+      ) : null}
       <select
         aria-label="Set cost type"
         className="rounded border border-blue-200 bg-white px-1 py-0.5"
@@ -1973,6 +2071,79 @@ function BulkBar({
       <button type="button" className="rounded px-1.5 py-0.5 hover:bg-blue-100" onClick={clear}>
         Clear
       </button>
+    </div>
+  );
+}
+
+/** + Division: a name, and the categories to move into it (ticked here, so there's nothing to drag). */
+function NewDivisionDialog({
+  groups,
+  taken,
+  onCancel,
+  onCreate,
+}: {
+  groups: [string, SheetSpec[]][];
+  taken: string[];
+  onCancel: () => void;
+  onCreate: (name: string, specKeys: string[]) => void;
+}) {
+  const [name, setName] = useState("");
+  const [ticked, setTicked] = useState<Set<string>>(() => new Set());
+  const clash = taken.some((t) => t.toLowerCase() === name.trim().toLowerCase());
+  const tick = (key: string, on: boolean) =>
+    setTicked((t) => {
+      const n = new Set(t);
+      if (on) n.add(key);
+      else n.delete(key);
+      return n;
+    });
+  return (
+    <div className="fixed inset-0 z-40 flex items-start justify-center p-4 pt-24" role="dialog" aria-modal="true" aria-label="New division">
+      <button type="button" aria-label="Close" className="absolute inset-0 cursor-default bg-slate-900/20" onClick={onCancel} />
+      <form
+        className="relative flex max-h-[calc(100vh-8rem)] w-full max-w-md flex-col rounded-xl border border-slate-200 bg-white shadow-xl"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (name.trim() && !clash) onCreate(name.trim(), Array.from(ticked));
+        }}
+        onKeyDown={(e) => e.key === "Escape" && onCancel()}
+      >
+        <div className="border-b border-slate-100 px-4 py-3">
+          <h2 className="text-base font-semibold text-slate-900">New division</h2>
+          <input
+            autoFocus
+            className={cn("input mt-2", clash && "!border-rose-300")}
+            placeholder="Division name, e.g. Framing"
+            aria-label="Division name"
+            maxLength={100}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+          {clash ? <p className="mt-1 text-xs text-rose-700">A division with this name already exists.</p> : null}
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-2">
+          <p className="mb-1 text-xs text-slate-500">Select the categories to move into it (optional).</p>
+          {groups.map(([division, specs]) => (
+            <div key={division} className="py-1">
+              <p className="text-xs font-semibold text-slate-500">{division}</p>
+              {specs.map((s) => (
+                <label key={s.key} className="flex items-center gap-2 py-0.5 pl-2 text-sm text-slate-700">
+                  <input type="checkbox" className="h-3.5 w-3.5 rounded border-slate-300" checked={ticked.has(s.key)} onChange={(e) => tick(s.key, e.target.checked)} />
+                  <span className="truncate">{s.name || "(no name)"}</span>
+                </label>
+              ))}
+            </div>
+          ))}
+        </div>
+        <div className="flex justify-end gap-2 border-t border-slate-100 px-4 py-3">
+          <button type="button" className={buttonClasses("ghost")} onClick={onCancel}>
+            Cancel
+          </button>
+          <button type="submit" className={buttonClasses("primary")} disabled={!name.trim() || clash}>
+            {ticked.size ? `Create and move ${ticked.size}` : "Create division"}
+          </button>
+        </div>
+      </form>
     </div>
   );
 }

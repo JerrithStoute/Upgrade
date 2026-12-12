@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import type { SessionUser } from "@/lib/auth";
 import { TopbarTitle } from "./topbar-slot";
 import { DropMenu } from "./drop-menu";
+import { CompanySwitchButton } from "./company-switch-button";
 import { HelpButton } from "@/components/help/help-button";
 import { ReportProblemButton } from "@/components/report-problem";
 
@@ -63,10 +64,7 @@ function CompanyMenu({ companies, admin }: { companies: MyCompany[]; admin: bool
             </p>
           ) : (
             <form key={c.seatId} action={switchCompany}>
-              <input type="hidden" name="seat" value={c.seatId} />
-              <button type="submit" className="block w-full truncate px-3 py-1.5 text-left text-sm text-slate-700 hover:bg-slate-100">
-                {c.name}
-              </button>
+              <CompanySwitchButton seatId={c.seatId} name={c.name} />
             </form>
           ),
         )}

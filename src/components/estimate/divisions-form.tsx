@@ -40,6 +40,8 @@ export function DivisionsForm({
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
+  // Ticked in "Not in a division yet", to add several at once.
+  const [ticked, setTicked] = useState<Set<string>>(() => new Set());
 
   const placed = new Set(rows.flatMap((c) => c.categories));
   const unplaced = categories.filter((d) => !placed.has(d.name));
@@ -162,18 +164,57 @@ export function DivisionsForm({
 
         <aside className="h-fit rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
           <h3 className="text-sm font-semibold text-slate-900">Not in a division yet</h3>
-          <p className="mb-2 text-xs text-slate-500">These go in General. Add them to a division from its “Add a category” list.</p>
+          <p className="mb-2 text-xs text-slate-500">These go in General. Select them and pick a division below.</p>
           {unplaced.length === 0 ? (
             <p className="text-xs text-emerald-700">Every category has a division.</p>
           ) : (
-            <ul className={cn("space-y-0.5 overflow-y-auto text-xs text-slate-700", compact ? "max-h-48" : "max-h-[28rem]")}>
-              {unplaced.map((d) => (
-                <li key={d.name} className="flex justify-between gap-2">
-                  <span className="truncate">{d.name}</span>
-                  <span className="shrink-0 text-slate-400">{d.codes}</span>
-                </li>
-              ))}
-            </ul>
+            <>
+              <ul className={cn("space-y-0.5 overflow-y-auto text-xs text-slate-700", compact ? "max-h-48" : "max-h-[28rem]")}>
+                {unplaced.map((d) => (
+                  <li key={d.name}>
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        className="h-3.5 w-3.5 shrink-0 rounded border-slate-300"
+                        checked={ticked.has(d.name)}
+                        onChange={(e) =>
+                          setTicked((t) => {
+                            const n = new Set(t);
+                            if (e.target.checked) n.add(d.name);
+                            else n.delete(d.name);
+                            return n;
+                          })
+                        }
+                      />
+                      <span className="min-w-0 flex-1 truncate">{d.name}</span>
+                      <span className="shrink-0 text-slate-400">{d.codes}</span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+              <select
+                className="input mt-2 !h-8 !py-0 text-xs"
+                value=""
+                aria-label="Add the selected categories to a division"
+                disabled={ticked.size === 0}
+                onChange={(e) => {
+                  const to = e.target.value;
+                  if (!to) return;
+                  const add = unplaced.map((d) => d.name).filter((n) => ticked.has(n));
+                  if (to === "+") change((cs) => [...cs, { key: ++seq, name: "", categories: add }]);
+                  else patch(Number(to), { categories: [...(rows.find((r) => r.key === Number(to))?.categories ?? []), ...add] });
+                  setTicked(new Set());
+                }}
+              >
+                <option value="">{ticked.size ? `Add ${ticked.size} to division…` : "Select categories to add"}</option>
+                {rows.map((r) => (
+                  <option key={r.key} value={r.key}>
+                    {r.name.trim() || "(no name)"}
+                  </option>
+                ))}
+                <option value="+">+ New division</option>
+              </select>
+            </>
           )}
         </aside>
       </div>
