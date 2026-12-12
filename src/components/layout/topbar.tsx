@@ -6,6 +6,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import type { SessionUser } from "@/lib/auth";
 import { TopbarTitle } from "./topbar-slot";
+import { DropMenu } from "./drop-menu";
 import { HelpButton } from "@/components/help/help-button";
 import { ReportProblemButton } from "@/components/report-problem";
 
@@ -41,11 +42,17 @@ export function Topbar({ user, title, companies = [] }: { user: SessionUser; tit
 function CompanyMenu({ companies, admin }: { companies: MyCompany[]; admin: boolean }) {
   const current = companies.find((c) => c.current);
   return (
-    <details className="relative">
-      <summary className="flex cursor-pointer list-none items-center gap-1 rounded-md px-2 py-1.5 text-sm text-slate-600 hover:bg-slate-100 [&::-webkit-details-marker]:hidden" title="Switch company">
-        <span className="hidden max-w-40 truncate md:inline">{current?.name ?? "Companies"}</span>
-        <ChevronDown className="h-4 w-4" />
-      </summary>
+    <DropMenu
+      className="relative"
+      summaryClassName="flex cursor-pointer list-none items-center gap-1 rounded-md px-2 py-1.5 text-sm text-slate-600 hover:bg-slate-100 [&::-webkit-details-marker]:hidden"
+      title="Switch company"
+      summary={
+        <>
+          <span className="hidden max-w-40 truncate md:inline">{current?.name ?? "Companies"}</span>
+          <ChevronDown className="h-4 w-4" />
+        </>
+      }
+    >
       <div className="absolute right-0 z-20 mt-1 w-64 rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
         <p className="px-3 py-1 text-xs font-medium text-slate-500">Companies</p>
         {companies.map((c) =>
@@ -69,6 +76,6 @@ function CompanyMenu({ companies, admin }: { companies: MyCompany[]; admin: bool
           </Link>
         ) : null}
       </div>
-    </details>
+    </DropMenu>
   );
 }

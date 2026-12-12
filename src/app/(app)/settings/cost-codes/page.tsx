@@ -1,5 +1,6 @@
-import { Plus, Hash, FileUp, CheckCircle2, ListChecks } from "lucide-react";
+import { Plus, Hash, FileUp, FileDown, CheckCircle2, ListChecks } from "lucide-react";
 import { requireView } from "@/lib/auth";
+import { buttonClasses } from "@/components/ui/button";
 import { db } from "@/lib/db";
 import { costCodeLabel } from "@/lib/utils";
 import { Card, CardHeader, Collapsible, EmptyState, Field, FormGrid, SubmitButton } from "@/components/ui";
@@ -159,7 +160,13 @@ export default async function CostCodesSettingsPage({ searchParams }: { searchPa
         <EmptyState icon={Hash} title="No cost codes" description="Add cost codes to organize estimates, change orders and expenses." />
       ) : (
         <Card>
-          <CardHeader title="Cost code library" description={`${codes.filter((c) => c.active).length} active · ${codes.length} total across ${divisions.length} groups`} />
+          <CardHeader title="Cost code library" description={`${codes.filter((c) => c.active).length} active · ${codes.length} total across ${divisions.length} groups`}
+            actions={
+              <a href="/settings/cost-codes/export" download className={buttonClasses("secondary", "sm")} title="A CSV file in the layout Import from CSV reads, for another company">
+                <FileDown className="mr-1.5 h-4 w-4" /> Export to CSV
+              </a>
+            }
+          />
           <CostCodeTable
             divisions={divisions}
             groups={groups.map((g) => ({

@@ -201,6 +201,7 @@ export const ESTIMATES: HelpArticle[] = [
         items: [
           { name: "Starter list", what: "A standard (NAHB-style) set of codes you can add all at once or one at a time." },
           { name: "Import from CSV", what: "Replaces all your cost codes from a spreadsheet: column A the group, column B the code and name. A preview shows the changes first. This can't be undone." },
+          { name: "Export to CSV", what: "Downloads your cost codes in the same layout. To copy them to another company of yours, export here, switch companies, and use **Import from CSV** there." },
           { name: "Add cost code", what: "A code (optional), a name, a group, and a sort order." },
           { name: "The table", what: "Change a code, name, group or sort order directly in its row. It saves when you click away (a ✓ appears). Tick several rows to apply a group or recheck time to all of them." },
           { name: "Active / Inactive", what: "Only active codes show on estimates. Click to switch." },
