@@ -78,7 +78,7 @@ export function newLine(key: string, markupPct: number, init?: Partial<SheetLine
     key,
     costCodeId: null,
     description: "",
-    quantity: 1,
+    quantity: 0,
     unit: "ea",
     unitCost: 0,
     markupPct,

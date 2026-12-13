@@ -162,6 +162,29 @@ export function QtyCell({
   const [picking, setPicking] = useState(false);
   const [factor, setFactor] = useState("1");
   const box = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  // Typing a formula: the box opens wide over the row, with the answer so far and your parameters to click in.
+  const editingFormula = text !== null && text.trimStart().startsWith("=");
+  const preview = (() => {
+    if (!editingFormula || !text.trim().replace(/^=/, "").trim()) return null;
+    const r = toStoredFormula(text, params);
+    if ("error" in r) return { error: r.error };
+    const v = evaluateFormula(r.formula, values, params);
+    return v.error ? { error: v.error } : { value: v.value, missing: v.missing };
+  })();
+  const insert = (piece: string) => {
+    const el = input.current;
+    if (!el || text === null) return;
+    const at = el.selectionStart ?? text.length;
+    const end = el.selectionEnd ?? at;
+    const next = text.slice(0, at) + piece + text.slice(end);
+    setText(next);
+    setErr(null);
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(at + piece.length, at + piece.length);
+    });
+  };
   useEffect(() => {
     if (!picking) return;
     const close = (e: MouseEvent) => {
@@ -188,13 +211,19 @@ export function QtyCell({
     }
   };
   return (
-    <div ref={box} className="group/qty relative">
+    <div ref={box} className={cn("group/qty relative", editingFormula && "min-h-[30px]")}>
       {formula && text === null ? (
         <span className={cn("pointer-events-none absolute left-1.5 top-1/2 -translate-y-1/2 text-xs font-semibold italic", missing ? "text-amber-600" : "text-blue-700")}>ƒ</span>
       ) : null}
       <input
-        inputMode="decimal"
-        className={cn(cellClass, "pl-4 text-right tabular-nums", err && "!border-rose-400 !bg-rose-50 text-left")}
+        ref={input}
+        inputMode={editingFormula ? "text" : "decimal"}
+        className={cn(
+          cellClass,
+          "pl-4 text-right tabular-nums",
+          editingFormula && "absolute right-0 top-0 z-30 !w-[28rem] max-w-[80vw] !bg-white text-left shadow-lg",
+          err && "!border-rose-400 !bg-rose-50 text-left",
+        )}
         value={shown}
         aria-label={ariaLabel}
         aria-invalid={!!err || undefined}
@@ -223,7 +252,39 @@ export function QtyCell({
           }
         }}
       />
-      {params.length ? (
+      {editingFormula ? (
+        <div className="absolute right-0 top-[32px] z-30 w-[28rem] max-w-[80vw] rounded-lg border border-slate-200 bg-white p-2 text-left text-xs shadow-lg">
+          <p className={cn("tabular-nums", preview && "error" in preview ? "text-rose-700" : "text-slate-700")}>
+            {preview === null
+              ? "Type a formula, e.g. =roundup([Wall area] / 32)"
+              : "error" in preview
+                ? preview.error
+                : `= ${money ? fmtMoney(preview.value) : num(preview.value, 4)}${preview.missing.length ? ` (no value yet: ${preview.missing.join(", ")})` : ""}`}
+          </p>
+          {params.length ? (
+            <div className="mt-1.5 flex max-h-28 flex-wrap gap-1 overflow-y-auto border-t border-slate-100 pt-1.5">
+              {params.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  tabIndex={-1}
+                  // Keeps the cursor in the formula (a click would otherwise leave the box and save it).
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => insert(`[${p.name}]`)}
+                  title={values[p.id] !== undefined ? `${num(values[p.id], 2)} ${p.unit}` : "No value yet"}
+                  className="rounded bg-blue-50 px-1.5 py-0.5 text-blue-800 ring-1 ring-inset ring-blue-200 hover:bg-blue-100"
+                >
+                  {p.name}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-1 text-slate-500">No parameters yet. Add them in Settings → Estimate parameters.</p>
+          )}
+          <p className="mt-1 text-[11px] text-slate-400">Enter saves · Esc cancels</p>
+        </div>
+      ) : null}
+      {params.length && !editingFormula ? (
         <button
           type="button"
           tabIndex={-1}

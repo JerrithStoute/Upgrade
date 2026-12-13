@@ -30,7 +30,7 @@ export function AskAi({ role, access }: { role: string; access: Access }) {
   if (!flags?.ready || !flags.help) return null;
   if (started) return <AskAiWindow role={role} access={access} first={started.first} />;
   return (
-    <div className="no-print fixed bottom-20 right-4 z-40 md:bottom-4">
+    <div className="no-print fixed bottom-20 right-4 z-40 md:bottom-28">
       <button
         type="button"
         aria-label="Ask AI"

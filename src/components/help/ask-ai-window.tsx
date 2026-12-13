@@ -85,9 +85,9 @@ export default function AskAiWindow({ role, access, first }: { role: string; acc
 
   if (!on) return null;
   return (
-    <div className="no-print fixed bottom-20 right-4 z-40 flex flex-col items-end gap-3 md:bottom-4">
+    <div className="no-print fixed bottom-20 right-4 z-40 flex flex-col items-end gap-3 md:bottom-28">
       {open ? (
-        <section role="dialog" aria-label="Ask AI" className="flex max-h-[min(36rem,calc(100vh-8rem))] w-[min(24rem,calc(100vw-2rem))] flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl">
+        <section role="dialog" aria-label="Ask AI" className="flex max-h-[min(36rem,calc(100vh-14rem))] w-[min(24rem,calc(100vw-2rem))] flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl">
           <header className="flex items-center gap-2 border-b border-slate-100 px-4 py-2.5">
             <Sparkles className="h-4 w-4 text-violet-700" />
             <h2 className="flex-1 text-sm font-semibold text-slate-900">Ask AI</h2>
