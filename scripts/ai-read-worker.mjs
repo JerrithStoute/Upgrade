@@ -10,7 +10,7 @@ const sessions = new Map();
 parentPort.on("message", async (m) => {
   try {
     if (m.type === "load") {
-      sessions.set(m.key, await ort.InferenceSession.create(m.bytes, { intraOpNumThreads: threads, interOpNumThreads: 1, graphOptimizationLevel: "all" }));
+      sessions.set(m.key, await ort.InferenceSession.create(m.bytes, { intraOpNumThreads: threads, interOpNumThreads: 1, graphOptimizationLevel: "all", enableCpuMemArena: false, enableMemPattern: false, executionMode: "sequential" }));
       parentPort.postMessage({ id: m.id });
     } else if (m.type === "drop") {
       await sessions.get(m.key)?.release?.();

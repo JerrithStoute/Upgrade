@@ -28,6 +28,7 @@
     "synth:clean": "tsx scripts/plan-lab/synth/clean.mts",
     "db:deploy": "prisma migrate deploy && npm run db:rules",
     "go-online:copy": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.online scripts/move-online.ts",
+    "ai:reader": "node --conditions=react-server --env-file-if-exists=.env --import tsx scripts/ai-reader.ts",
     "ai:setup": "tsx --env-file-if-exists=.env scripts/room-ai-setup.ts"
   },
   "dependencies": {
@@ -54,6 +55,7 @@
     "qrcode": "^1.5.4",
     "react": "19.2.8",
     "react-dom": "19.2.8",
+    "server-only": "^0.0.1",
     "tailwind-merge": "^3.7.0",
     "web-push": "^3.6.7",
     "zod": "^4.6.7"

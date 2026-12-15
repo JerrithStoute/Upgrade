@@ -32,6 +32,9 @@ services:
       # Dates and times show in Central time.
       - key: TZ
         value: America/Chicago
+      # The plan-reading AI's reader runs in builderstation-ai (below), never here: a sheet takes up to 1.2 GB to read.
+      - key: AI_READER
+        value: "off"
       - key: APP_URL
         value: https://app.thebuilderstation.com
       # Who runs The Builder Station: can invite builders (sign-up is invite-only for now).
@@ -84,6 +87,44 @@ services:
         sync: false
       - key: MICROSOFT_CLIENT_SECRET
         sync: false
+
+  # The plan-reading AI's reader (src/lib/ai-read, scripts/ai-reader.ts): reads plan sheets in the background with its
+  # own memory, so the website never runs short. Same database and file storage as the website; models are uploaded
+  # on the Station (AI models).
+  - name: builderstation-ai
+    type: worker
+    runtime: node
+    region: ohio
+    plan: 1c-2g # 1 processor, 2 GB (a sheet peaks at about 1.2 GB)
+    buildCommand: npm ci --include=dev && npx prisma generate
+    startCommand: node scripts/online.mjs npm run ai:reader
+    autoDeployTrigger: "off"
+    envVars:
+      - key: SYSTEM_DATABASE_URL
+        fromDatabase:
+          name: builderstation-db
+          property: connectionString
+      - key: APP_DB_PASSWORD
+        fromService: { name: builderstation, type: web, envVarKey: APP_DB_PASSWORD }
+      - key: SESSION_SECRET
+        fromService: { name: builderstation, type: web, envVarKey: SESSION_SECRET }
+      - key: ENCRYPTION_KEY
+        fromService: { name: builderstation, type: web, envVarKey: ENCRYPTION_KEY }
+      - key: TZ
+        value: America/Chicago
+      - key: STORAGE
+        value: cloud
+      - key: S3_BUCKET
+        value: builderstation-files
+      - key: S3_ENDPOINT
+        fromService: { name: builderstation, type: web, envVarKey: S3_ENDPOINT }
+      - key: S3_ACCESS_KEY_ID
+        fromService: { name: builderstation, type: web, envVarKey: S3_ACCESS_KEY_ID }
+      - key: S3_SECRET_ACCESS_KEY
+        fromService: { name: builderstation, type: web, envVarKey: S3_SECRET_ACCESS_KEY }
+      # One processor: one thread for the model.
+      - key: AI_THREADS
+        value: "1"
 
 databases:
   - name: builderstation-db
