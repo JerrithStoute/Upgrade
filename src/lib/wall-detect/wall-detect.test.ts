@@ -185,6 +185,39 @@ function hatchedHouse(stud = 3.5) {
 }
 
 /**
+ * A 40' × 30' house drawn the way one drafter draws every wall (1 unit = 1 inch): bare hatched bands, no drywall
+ * or sheathing lines. Outside walls: a hatched 3½" stud space (0…480 × 0…360 its outer face) with a hatched 5½"
+ * brick band right against it, sharing the line. An inside wall up the middle: a bare hatched 3½" band.
+ */
+function bareBandsHouse() {
+  const segs: number[] = [];
+  const line = (x1: number, y1: number, x2: number, y2: number) => segs.push(x1, y1, x2, y2);
+  const rect = (d: number) => {
+    line(-d, -d, 480 + d, -d);
+    line(480 + d, -d, 480 + d, 360 + d);
+    line(480 + d, 360 + d, -d, 360 + d);
+    line(-d, 360 + d, -d, -d);
+  };
+  const hatch = (inner: number, outer: number) => {
+    const w = outer - inner;
+    for (let x = -inner; x + w <= 480 + inner; x += 1.5) {
+      line(x, -inner, x + w, -outer);
+      line(x, 360 + inner, x + w, 360 + outer);
+    }
+    for (let y = -inner; y + w <= 360 + inner; y += 1.5) {
+      line(-inner, y, -outer, y + w);
+      line(480 + inner, y, 480 + outer, y + w);
+    }
+  };
+  for (const d of [-3.5, 0, 5.5]) rect(d);
+  hatch(-3.5, 0); // the stud space
+  hatch(0, 5.5); // the brick
+  for (const x of [238, 241.5]) line(x, 3.5, x, 356.5);
+  for (let y = 3.5; y + 3.5 <= 356.5; y += 1.5) line(238, y, 241.5, y + 3.5);
+  return segs;
+}
+
+/**
  * A 40' × 30' 2x4 house (sheathing and siding outside, 1 unit = 1 inch) with two corners framed 2x6 (a
  * plumbing wall round the corner — bottom left and top right, 5' each way): the outside faces run straight
  * on, the inside faces step in 2" there. One click on either size: that size all round, the other left out.
@@ -580,6 +613,27 @@ describe("wall finder", () => {
     const i = findWalls(segs, [241.5, 100], opts);
     assert.ok(i.ok);
     assert.equal(i.kind, "interior");
+  });
+
+  it("walls and brick both bare hatched bands side by side: the wall AI's size picks the wall, the band against it makes it outside (Goines)", () => {
+    for (const click of [
+      [100, 0],
+      [100, 3.5],
+      [-5.5, 200],
+      [200, 360],
+    ] as Pt[]) {
+      const r = findWalls(bareBandsHouse(), click, { ...opts, wantStud: "2x4" });
+      assert.ok(r.ok, `click ${click}`);
+      assert.equal(r.kind, "exterior", `click ${click}`);
+      assert.equal(r.thicknessIn, 3.5, `click ${click}`);
+      assert.equal(r.runs.length, 4, `click ${click}`);
+      assert.ok(r.runs.every((run) => run.every(([x, y]) => x > 0 && y > 0 && x < 480 && y < 360)), `click ${click}: on the stud space, not the brick`);
+    }
+    // The inside wall: a wall too, inside.
+    const r = findWalls(bareBandsHouse(), [241.5, 100], { ...opts, wantStud: "2x4" });
+    assert.ok(r.ok);
+    assert.equal(r.kind, "interior");
+    assert.equal(r.runs.length, 1);
   });
 
   it("a plan that only hatches its brick isn't read as hatching its walls", () => {

@@ -3,7 +3,8 @@
 import { pdfErrorMessage } from "@/lib/pdf-error";
 import { useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from "pdfjs-dist";
-import { extractSegments, extractTextBoxes, extractTextItems, pageText, type DoorSwing, type FillShape, type TextBox } from "./pdf-vectors";
+import type { FillMask } from "@/lib/picture-lines";
+import { extractSegments, extractTextBoxes, extractTextItems, isPicturePage, pageText, pictureLines, type DoorSwing, type FillShape, type TextBox } from "./pdf-vectors";
 import { scaleFromDimensions, type ScaleClues } from "@/lib/scale-recommend";
 
 const ASSETS = "/api/pdfjs";
@@ -72,6 +73,7 @@ const MAX_PIXELS = 40_000_000;
  * page stretches to its container's width (print), rendered at `zoom` resolution.
  */
 export function PlanCanvas({
+  pictureTrace,
   url,
   kind,
   pageNumber,
@@ -84,13 +86,17 @@ export function PlanCanvas({
   onText,
   fill = false,
 }: {
+  /** A sheet that's a picture of a plan gets its lines traced (for the plan-reading AI's rooms to square up to). */
+  pictureTrace?: boolean;
   url: string;
   kind: string;
   pageNumber: number;
   zoom: number;
   onSize: (w: number, h: number) => void;
   onPageCount?: (n: number) => void;
-  onVectors?: (segments: Float32Array, fills: FillShape[], swings: DoorSwing[]) => void;
+  /** (`page`: the PDF page itself, for the local room AI to draw its own picture of it.) */
+  /** `picture`: the sheet's drawing is a picture — `segments` are its lines traced from it (room AI only). */
+  onVectors?: (segments: Float32Array, fills: FillShape[], swings: DoorSwing[], page?: PDFPageProxy, picture?: boolean, pictureAll?: Float32Array, pictureFill?: FillMask) => void;
   /** Clues to the sheet's scale (door swings, a scale note in its text), for the recommended scale. */
   onScaleClues?: (clues: ScaleClues) => void;
   onRendered?: () => void;
@@ -148,11 +154,28 @@ export function PlanCanvas({
           const arcRadii: number[] = [];
           const fills: FillShape[] = [];
           const swings: DoorSwing[] = [];
+          const images: number[][] = [];
           loadPdfJs()
-            .then((pdfjs) => extractSegments(pdfjs, p, arcRadii, fills, swings))
+            .then((pdfjs) => extractSegments(pdfjs, p, arcRadii, fills, swings, images))
             .then(async (segments) => {
               if (cancelled) return;
-              callbacks.current.onVectors?.(segments, fills, swings);
+              // A sheet whose drawing is a picture (240 Wren, 2026-12-07): its lines traced from the picture, for the
+              // room AI's rooms to square up to — local AI only (online, the sheet is read as it is).
+              if (pictureTrace && isPicturePage(vp.width, vp.height, images, segments.length / 4)) {
+                const traced: DoorSwing[] = [], all: number[] = [];
+                // (Where the drawing is gray — a wall's poché: Find walls tells a stud wall from its brick by it.)
+                const fill: FillMask = { W: Math.ceil(vp.width), H: Math.ceil(vp.height), mask: new Uint8Array(Math.ceil(vp.width) * Math.ceil(vp.height)) };
+                const lines = await pictureLines(p, (w, h) => {
+                  const canvas = document.createElement("canvas");
+                  [canvas.width, canvas.height] = [w, h];
+                  return { canvas, ctx: canvas.getContext("2d", { willReadFrequently: true })! };
+                  // (Its walls only — drawn thick; not its doors, windows, dimensions or the sheet's own text lines:
+                  // a room squares up to its walls. 2026-12-07, the user's fixes on 240 Wren.)
+                }, traced, true, 3, all, fill).catch(() => null);
+                if (cancelled) return;
+                if (lines) callbacks.current.onVectors?.(lines, [], traced, p, true, new Float32Array(all), fill);
+                else callbacks.current.onVectors?.(segments, fills, swings, p);
+              } else callbacks.current.onVectors?.(segments, fills, swings, p);
               if (callbacks.current.onScaleClues) {
                 const text = await pageText(p).catch(() => "");
                 // (The written dimensions measured against their lines: what the page's scale really is.)

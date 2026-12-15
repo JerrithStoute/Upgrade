@@ -15,6 +15,7 @@ import { NeedsCodes } from "../_components/needs-codes";
 import { libraryTakeoffs, templateOptions } from "@/lib/takeoff-templates";
 import { itemKind } from "@/lib/code-groups";
 import { PlanViewer } from "./_components/plan-viewer";
+import { aiModels } from "@/lib/ai-read/models";
 
 export default async function PlanViewerPage({
   params,
@@ -253,8 +254,11 @@ export default async function PlanViewerPage({
     },
   };
 
+  // The plan-reading AI (src/lib/ai-read): on when the server has its models.
+  const aiOn = !!(await aiModels());
   return (
     <PlanViewer
+      aiOn={aiOn}
       totalsPanel={totalsPanel}
       doors={doors}
       windows={windows}

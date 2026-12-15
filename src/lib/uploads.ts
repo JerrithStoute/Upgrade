@@ -111,6 +111,11 @@ export async function writeUpload(key: string, data: Buffer, contentType: string
   return k;
 }
 
+/** Store bytes under a fixed key outside every company's folder — the plan-reading AI's models (ai/…, src/lib/ai-read/models.ts). */
+export async function writeSharedUpload(key: string, data: Buffer, contentType: string) {
+  await driver().put(normalizeKey(key), data, contentType);
+}
+
 /** A stored file's bytes — whole, in memory: only for small files (a logo, a picture). Others: fileResponse / readUploadStream. */
 export function readUpload(storagePath: string) {
   return driver().get(normalizeKey(storagePath));

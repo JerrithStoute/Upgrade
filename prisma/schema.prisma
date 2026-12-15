@@ -1286,8 +1286,10 @@ model TakeoffPlan {
   file      FileAsset @relation(fields: [fileId], references: [id], onDelete: Cascade)
   name      String
   kind      String    @default("PDF")
-  pageCount Int? // filled in the first time the plan is opened
+  pageCount Int? // filled in the first time the plan is opened (or by the AI's look at a new upload)
   createdAt DateTime  @default(now())
+  // When the plan-reading AI looked over a new upload for floor plans to read ahead (src/lib/ai-read/scan.ts).
+  aiScannedAt DateTime?
   updatedAt DateTime  @updatedAt
 
   // Revisions: the plan set this one replaces (Rev 2 → Rev 1), its number, and when a
@@ -1330,6 +1332,7 @@ model TakeoffSheet {
   measurements TakeoffMeasurement[]
   areaFinds    AreaFindLog[]
   wallFinds    WallFindLog[]
+  aiRead       SheetAiRead?
 
   @@unique([planId, pageNumber])
   @@index([companyId])
@@ -1457,6 +1460,49 @@ model WallFindLog {
 
   @@index([companyId])
   @@index([sheetId])
+}
+
+// The plan-reading AI's reading of a floor-plan sheet (src/lib/ai-read): done once on the server, in the background,
+// when the sheet is opened at a scale; Find area and Find walls use it on every click after. Re-read when the scale
+// or the AI's models change. Each map is one class per pixel (rooms: 0 none, 1 floor, 2 porch, 3 edge; walls: 0 none,
+// 1 2x4, 2 2x6), deflated; where it sits on the page is in its JSON {W,H,S,ox,oy}.
+model SheetAiRead {
+  id           String       @id @default(cuid())
+  // The company this belongs to (filled in by the program; see src/lib/tenant.ts).
+  companyId    String       @default(dbgenerated("current_setting('app.company_id'::text)"))
+  sheetId      String       @unique
+  sheet        TakeoffSheet @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+  unitsPerFoot Float
+  models       String // the models' versions it was read with (ai-read/models.ts)
+  status       String       @default("waiting") // waiting | reading | done | failed
+  // 1: someone has the sheet open (read next); 0: read ahead at the scale it suggests, from the upload.
+  priority     Int          @default(0)
+  tries        Int          @default(0)
+  rooms        Bytes?
+  roomsAt      String?
+  walls        Bytes?
+  wallsAt      String?
+  error        String?
+  ms           Int? // how long the reading took
+  askedAt      DateTime     @default(now())
+  startedAt    DateTime?
+  doneAt       DateTime?
+
+  @@index([companyId])
+  @@index([status, askedAt])
+}
+
+/// The plan-reading AI's model sets, uploaded on the Station (AI models): one row per upload. Which one is in use is
+/// file storage's ai/models.json (src/lib/ai-read/models.ts); this is the list to switch back to.
+model AiModelSet {
+  id        String   @id @default(cuid())
+  rooms     String // versions: file names + a short fingerprint (ai/rooms/<version>.onnx …)
+  walls     String
+  lines     String?
+  note      String   @default("") // the scorecard, as typed
+  byId      String? // the Station person who uploaded it
+  createdAt DateTime @default(now())
+  usedAt    DateTime @default(now()) // last put in use
 }
 
 model TakeoffMeasurement {

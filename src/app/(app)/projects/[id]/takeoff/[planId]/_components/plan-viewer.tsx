@@ -91,10 +91,15 @@ import { cutArea, cutLine, mergeAreas, withoutExisting } from "@/lib/deduct";
 
 /** Total length of runs (plan units). */
 const runsLf = (runs: Pt[][]) => runs.reduce((s, r) => s + r.slice(1).reduce((t, q, i) => t + Math.hypot(q[0] - r[i][0], q[1] - r[i][1]), 0), 0);
-import { ROOM_DETECT_VERSION, houseOutsideMap, splitOutlineAlong } from "@/lib/room-detect";
+import { ROOM_DETECT_VERSION, houseOutsideMap, splitOutlineAlong, type RoomFindResult } from "@/lib/room-detect";
 import { addPoint, breakAt as breakLine, breakOff, deletePiece, pieceAt, nearestEdge as edgeNear, removePoint, type Line } from "@/lib/line-pieces";
 import { looksLikeFloorPlan } from "@/lib/room-detect/sheet-kind";
 import { RoomFinder } from "./room-find";
+import { RoomAi } from "./room-ai";
+import { aiFence, hybridRoom } from "@/lib/room-ai";
+import { closingLines, findStairs, glassLines, offGlass, squareUp, type FillMask } from "@/lib/picture-lines";
+import { aiWallAt, keepAi2x6, runsFt } from "@/lib/room-ai/walls";
+import type { PDFPageProxy } from "pdfjs-dist";
 import { areaJoists, bayAt, bayOutline, breakAt, joistGroupText, memberAt, pieceLine, throughAt } from "./joist-labels";
 import type { MemberPiece } from "@/lib/joist-pieces";
 import { searchSheet } from "./symbol-search";
@@ -490,6 +495,7 @@ function pitchOrNull(text: string) {
 }
 
 export function PlanViewer({
+  aiOn,
   projectId,
   plan,
   plans,
@@ -512,6 +518,8 @@ export function PlanViewer({
   notice,
   noticeAt,
 }: {
+  /** The plan-reading AI is on (the server has its models — src/lib/ai-read). */
+  aiOn: boolean;
   projectId: string;
   plan: {
     id: string;
@@ -871,22 +879,48 @@ export function PlanViewer({
   const roomFinder = useRef<RoomFinder | null>(null);
   useEffect(() => () => roomFinder.current?.dispose(), []);
   const finder = () => (roomFinder.current ??= new RoomFinder());
+  // The plan-reading AI (read on the server, src/lib/ai-read — on when it has its models): Find area checks its
+  // clicks against a floor plan's reading once it's here.
+  const roomAi = useRef<RoomAi | null>(null);
+  const pdfPage = useRef<PDFPageProxy | null>(null);
+  useEffect(() => () => roomAi.current?.dispose(), []);
   const [unreadableSheet, setUnreadableSheet] = useState<Float32Array | null>(null);
+  // The sheet's drawing is a picture, its lines traced (plan-canvas): Find area is the AI's room, squared to them.
+  const [pictureSheet, setPictureSheet] = useState(false);
+  // (A picture sheet's every traced line, hairlines too, and the stairs read from them at a scale: kept out of rooms.)
+  const pictureAll = useRef<Float32Array | null>(null);
+  // (And where it's gray — a wall's poché, a cell per page unit: Find walls tells a stud wall from its brick by it.)
+  const pictureFill = useRef<FillMask | null>(null);
+  const filledAt = (x: number, y: number) => {
+    const f = pictureFill.current;
+    if (!f) return false;
+    const i = Math.floor(x), j = Math.floor(y);
+    return i >= 0 && j >= 0 && i < f.W && j < f.H && f.mask[j * f.W + i] === 1;
+  };
+  const pictureStairs = useRef<{ upf: number; all: Float32Array; boxes: Pt[][] } | null>(null);
   const sheetScale = sheet?.unitsPerFoot ?? null;
   useEffect(() => {
-    if (!vectors || !vectors.length || !sheetScale || !looksLikeFloorPlan(vectors, doorSwings, sheetScale)) return;
+    // (A picture sheet traced to its walls only has no door leaves left to count: read as a plan anyway.)
+    if (!vectors || !vectors.length || !sheetScale || !(pictureSheet || looksLikeFloorPlan(vectors, doorSwings, sheetScale))) return;
     let live = true;
     const f = (roomFinder.current ??= new RoomFinder());
     const key = f.sheet(vectors, fills, doorSwings);
-    void f.prepare(key, sheetScale).then((readable) => {
+    // The plan-reading AI's reading of the sheet, done on the server (asked for here, fetched once it's ready).
+    const ai = aiOn && sheet ? (roomAi.current ??= new RoomAi()).read(projectId, sheet.id, vectors, sheetScale) : Promise.resolve();
+    void f.prepare(key, sheetScale).then(async (readable) => {
       if (live && !readable) setUnreadableSheet(vectors);
-      // …then what's outside the house, for Find walls (a porch's back wall reads as outside).
-      else if (readable) f.loadOutside(key, sheetScale);
+      // …then what's outside the house, for Find walls (a porch's back wall reads as outside) — and, with the AI on,
+      // which lines are wall faces (the line-reading AI, in the background helper).
+      else if (readable) {
+        await ai;
+        const lines = roomAi.current?.on ? roomAi.current.lines : null;
+        f.loadOutside(key, sheetScale, lines ? `/api/ai/lines?v=${encodeURIComponent(lines)}` : undefined);
+      }
     });
     return () => {
       live = false;
     };
-  }, [vectors, fills, doorSwings, sheetScale]);
+  }, [vectors, fills, doorSwings, sheetScale, pictureSheet, aiOn, projectId, sheet]);
   const sheetUnreadable = !!vectors && unreadableSheet === vectors;
   // One-click openings: the line growing from the click out to each jamb (a moment, then the opening's own mark), and
   // what was just added (a quick second click on the same opening, before it shows, adds nothing).
@@ -926,6 +960,21 @@ export function PlanViewer({
     f.loadOutside(f.sheet(vectors, fills, doorSwings), sheetScale);
   }, [tool, vectors, fills, doorSwings, sheetScale]);
   const outsideFor = (v: Float32Array, upf: number) => roomFinder.current?.outsideMap(v, upf) ?? houseOutsideMap(v, { unitsPerFoot: upf, fills }) ?? undefined;
+  // Find walls on a picture sheet: its traced walls with the windows' glass put back (so it measures through a window),
+  // and what's outside read with the openings closed (garage door, sliders) — once a sheet and scale. 245 Balsam, 2026-12-07.
+  const pictureWalls = useRef<{ upf: number; base: Float32Array; segs: Float32Array; glass: number[]; outside: ReturnType<typeof houseOutsideMap> } | null>(null);
+  const wallLinesFor = (v: Float32Array, upf: number) => {
+    const [all, fill] = [pictureAll.current, pictureFill.current];
+    if (!pictureSheet || !all || !fill) return { segs: v, glass: [] as number[], outside: outsideFor(v, upf) };
+    let c = pictureWalls.current;
+    if (!c || c.upf !== upf || c.base !== v) {
+      const glass = glassLines(all, fill, upf);
+      const segs = new Float32Array([...v, ...glass]);
+      const outside = houseOutsideMap(new Float32Array([...segs, ...closingLines(fill, upf)]), { unitsPerFoot: upf });
+      c = pictureWalls.current = { upf, base: v, segs, glass, outside };
+    }
+    return { segs: c.segs, glass: c.glass, outside: c.outside ?? undefined };
+  };
   const sheetIdRef = useRef(sheet?.id);
   useEffect(() => {
     sheetIdRef.current = sheet?.id;
@@ -2897,7 +2946,8 @@ export function PlanViewer({
       const p = toPage(e.clientX, e.clientY);
       let walls = pickFloor(thisFloorWalls, p, (SNAP_PX * 1.5) / zoom, unitsPerFoot ? unitsPerFoot * 0.75 : 12 / zoom);
       if (!walls && vectors?.length && unitsPerFoot) {
-        const r = findWalls(vectors, p, { unitsPerFoot, clickRadius: (SNAP_PX * 1.5) / zoom, outside: outsideFor(vectors, unitsPerFoot), doors: doorSwings, fills });
+        const wl = wallLinesFor(vectors, unitsPerFoot);
+        const r = findWalls(wl.segs, p, { unitsPerFoot, clickRadius: Math.max((SNAP_PX * 1.5) / zoom, pictureSheet ? (9 * unitsPerFoot) / 12 : 0), outside: wl.outside, doors: doorSwings, fills, ...(pictureSheet ? { toleranceIn: 1, picture: true } : {}) });
         if (r.ok) walls = r.runs as Pt[][];
       }
       if (!walls) return setError("No wall found. Click a wall of the floor above.");
@@ -2942,11 +2992,37 @@ export function PlanViewer({
       if (!unitsPerFoot) return setError("Set the sheet scale first.");
       if (!vectors || !vectors.length)
         return setError("Walls can't be detected on scanned sheets. Use Measure.");
-      const click = toPage(e.clientX, e.clientY);
+      const clicked = toPage(e.clientX, e.clientY);
       const t0 = performance.now();
-      const r = findWalls(vectors, click, { unitsPerFoot, clickRadius: (SNAP_PX * 1.5) / zoom, outside: outsideFor(vectors, unitsPerFoot), doors: doorSwings, fills, kind: kindFromName(active.name) });
-      // Saved quietly, to improve the wall finder from real use (WallFindLog).
-      const log = { projectId, sheetId: sheet.id, conditionId: active.id, click, unitsPerFoot, version: WALL_DETECT_VERSION, ms: performance.now() - t0 };
+      const wl = wallLinesFor(vectors, unitsPerFoot);
+      // (A click on a window's glass on a picture sheet: the glass reads as a thin wall of its own — it's taken as a click
+      // on the wall beside the window. 245 Balsam, 2026-12-08.)
+      const click = pictureSheet && wl.glass.length ? offGlass(clicked, wl.glass, unitsPerFoot, pictureFill.current ?? undefined) : clicked;
+      // The wall AI (local only) reads the clicked wall's size: Find walls looks for the gap between the lines that's that
+      // size (a 2x4 drawn with siding isn't read as 11"), and the size said below is the AI's — plans draw a 2x4 5½" or
+      // 7⅜" thick, so the lines alone can't tell. (Plan Lab, 3,600 clicks it never saw: size right 97% vs 90%.)
+      const aiMap = roomAi.current?.wallMap(vectors, unitsPerFoot);
+      const aiSize = aiMap ? aiWallAt(aiMap, click[0], click[1]) : null;
+      // (A picture sheet's wall is empty gray between its two faces: a click in the middle of a 10" one is 5" from
+      // either — reached from anywhere on the wall. 245 Balsam, 2026-12-07.)
+      // (On a picture sheet its traced walls' thickness wavers a little — a pixel or two either way — so a wall of one
+      // size reads 4⅜" here and 4⅞" there: walls within 1" of the clicked one are the same size. A 2x4 and a 2x6 are 2"
+      // apart. 245 Balsam, 2026-12-07: a click got a third of the outside walls at ½".)
+      const wallOpts = { unitsPerFoot, clickRadius: Math.max((SNAP_PX * 1.5) / zoom, pictureSheet ? (9 * unitsPerFoot) / 12 : 0), outside: wl.outside, doors: doorSwings, fills, filled: pictureSheet && pictureFill.current ? filledAt : undefined, kind: kindFromName(active.name), wantStud: aiSize ?? undefined, aiMap, lineAi: roomFinder.current?.lineAi(vectors, unitsPerFoot), ...(pictureSheet ? { toleranceIn: 1, picture: true } : {}) };
+      let r = findWalls(wl.segs, click, wallOpts);
+      const sizeOf = (t: number) => aiSize ?? drawnStud(t);
+      // The wall AI (local only): an inside 2x6 wall clicked → every inside wall that thickness on the sheet that the AI
+      // reads as 2x6 (plumbing walls are rarely joined to each other), not just the ones joined to it.
+      const wallAi = !!aiMap && r.ok && r.kind === "interior" && sizeOf(r.thicknessIn) === "2x6" ? aiMap : undefined;
+      if (wallAi) {
+        const every = findWalls(wl.segs, click, { ...wallOpts, everyInside: true });
+        if (every.ok) {
+          const runs = keepAi2x6(wallAi, every.runs, click, wallOpts.outside);
+          r = { ...every, runs, lengthFt: runsFt(runs, unitsPerFoot) };
+        }
+      }
+      // Saved quietly, to improve the wall finder from real use (WallFindLog); "+ai" when the AI helped.
+      const log = { projectId, sheetId: sheet.id, conditionId: active.id, click: clicked, unitsPerFoot, version: aiMap ? `${WALL_DETECT_VERSION}+ai` : WALL_DETECT_VERSION, ms: performance.now() - t0 };
       if (!r.ok) {
         void logWallFind({ ...log, ok: false, reason: r.reason });
         return setError(
@@ -2991,7 +3067,7 @@ export function PlanViewer({
         (ids) => void logWallFind({ ...found, addedLf: lf, measurementIds: ids }),
       );
       // Drawn a different size than this takeoff (2x6 walls, a 2x4 takeoff): said, so it can be undone.
-      const drawnAs = drawnStud(r.thicknessIn);
+      const drawnAs = sizeOf(r.thicknessIn);
       const takeoffStud = active.memberSize?.match(/2\s*x\s*(4|6|8|10|12)/i)?.[1];
       const mismatch =
         drawnAs && takeoffStud && drawnAs !== `2x${takeoffStud}` ? `. Drawn as ${drawnAs}; takeoff is ${active.memberSize}.` : "";
@@ -3014,11 +3090,49 @@ export function PlanViewer({
       // (Worked out in the background; "Finding…" only if it takes a moment.)
       const finding = "Finding the room…";
       const slow = window.setTimeout(() => setFlash(finding), 400);
-      void finder()
-        .find(finder().sheet(vectors, fills, doorSwings), click, unitsPerFoot)
-        .then((r) => {
+      // (A picture sheet with the AI's reading there: the rules aren't asked — their room isn't used.)
+      const pictureAi = pictureSheet && !!roomAi.current?.map(vectors, unitsPerFoot);
+      void (pictureAi ? Promise.resolve<RoomFindResult>({ ok: false, reason: "open" }) : finder().find(finder().sheet(vectors, fills, doorSwings), click, unitsPerFoot))
+        .then(async (found) => {
           window.clearTimeout(slow);
           setFlash((f) => (f === finding ? null : f));
+          // The room AI (local only): Find area found nothing, or ran past the room → the AI's room / Find area cut back.
+          let r = found, aiWhy = "";
+          const aiMap = roomAi.current?.map(vectors, unitsPerFoot);
+          const others = () =>
+            shapes.filter((m) => !m.isDeduction && condById.get(m.conditionId)?.type === "AREA" && m.points.length >= 3).map((m) => m.points);
+          if (aiMap && pictureSheet) {
+            // A picture sheet (240 Wren, 2026-12-07): the rules can't read traced lines well — the AI picks the room,
+            // squared up to the traced walls (hybridRoom with no Find area room).
+            // (Its stairs kept out, as areas already there: the user's rule, 240 Wren 2026-12-07.)
+            const all = pictureAll.current;
+            if (all && (pictureStairs.current?.all !== all || pictureStairs.current.upf !== unitsPerFoot))
+              pictureStairs.current = { upf: unitsPerFoot, all, boxes: findStairs(all, unitsPerFoot) };
+            const stairs = all ? pictureStairs.current!.boxes : [];
+            const h = hybridRoom(aiMap, click, null, vectors, [...others(), ...stairs], true);
+            // (Squared up: corners cut at jambs, the AI's own edge across an opening — the user's fixes, 240 Wren.)
+            const sq = h ? squareUp(h.outline as [number, number][], vectors, unitsPerFoot) : null;
+            r = sq ? { ok: true, outline: sq, areaSf: polygonArea(sq) / (unitsPerFoot * unitsPerFoot) } : { ok: false, reason: "open" };
+            aiWhy = "picture";
+          } else if (aiMap && (found.ok || found.reason === "open" || found.reason === "unreadable")) {
+            // (Areas already on this sheet: the AI's room stops at them.)
+            const others = shapes.filter((m) => !m.isDeduction && condById.get(m.conditionId)?.type === "AREA" && m.points.length >= 3).map((m) => m.points);
+            const h = hybridRoom(aiMap, click, found.ok ? found.outline : null, vectors, others);
+            if (h && h.why !== "find") {
+              r = { ok: true, outline: h.outline, areaSf: h.areaSf };
+              aiWhy = h.why;
+            }
+            // The AI picks the room, the plan's lines draw it: Find area again, fenced in to the AI's room — its walls,
+            // door closings and wall faces make the edges (Plan Lab 2026-11-21: way-off rooms 50 → 28 of 58).
+            const fc = aiFence(aiMap, click, found.ok ? found.outline : null, others);
+            if (fc) {
+              const fenced = await finder().find(finder().sheet(vectors, fills, doorSwings), click, unitsPerFoot, fc.fence);
+              if (fenced.ok) {
+                r = fenced;
+                aiWhy = `fence-${fc.why}`;
+              }
+            }
+          }
           // (Moved on to another sheet meanwhile: nothing's added to the wrong one.)
           if (sheetIdRef.current !== forSheet) return;
           // Saved quietly, to improve the room finder from real use (AreaFindLog).
@@ -3028,7 +3142,7 @@ export function PlanViewer({
             conditionId: cond.id,
             click,
             unitsPerFoot,
-            version: ROOM_DETECT_VERSION,
+            version: aiWhy ? `${ROOM_DETECT_VERSION}+ai-${aiWhy}` : ROOM_DETECT_VERSION,
             ms: performance.now() - t0,
             isDeduction,
           };
@@ -5007,13 +5121,18 @@ export function PlanViewer({
                   }
                 >
                   <PlanCanvas
+                    pictureTrace={aiOn}
                     url={plan.fileUrl}
                     kind={plan.kind}
                     pageNumber={pageNumber}
                     zoom={zoom}
                     onSize={onSize}
                     onPageCount={plan.kind === "PDF" ? onPageCount : undefined}
-                    onVectors={(s, f, d) => {
+                    onVectors={(s, f, d, pg, picture, all, fill) => {
+                      pdfPage.current = pg ?? null;
+                      pictureAll.current = all ?? null;
+                      pictureFill.current = fill ?? null;
+                      setPictureSheet(!!picture);
                       setVectors(s);
                       setFills(f);
                       setDoorSwings(d);
@@ -6244,7 +6363,7 @@ export function PlanViewer({
                         <option value="__new">+ New takeoff like this…</option>
                       </select>
                     ) : (
-                      <p className="mt-2 text-xs text-slate-500">Shapes of different types can't be moved to one takeoff.</p>
+                      <p className="mt-2 text-xs text-slate-500">Shapes of different types can&apos;t be moved to one takeoff.</p>
                     )}
                     {type && newLikeMany !== null ? (
                       <form

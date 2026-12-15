@@ -71,6 +71,8 @@ export type RoomFindOptions = {
    * at wall stubs (a shower's half wall, a vanity's nook) — 82 rooms broken, 19 fixed (2026-11-22).
    */
   splitOpenings?: boolean;
+  /** (Test.) Openings up to this wide (feet) with no door are closed too (default 3). */
+  splitUpToFt?: number;
 };
 
 /**
@@ -1281,7 +1283,7 @@ function findRoomOnce(segments: Float32Array | number[], click: Pt, opts: RoomFi
   const isDoorway = (w: Band, a: number, b: number) => {
     const width = b - a;
     // (Only inside walls, drawn under 5" thick: an outside wall's opening is a door, a window, a fireplace.)
-    if (!doors.length || opts.passages === false || opts.splitOpenings || width <= 3 * upf || 2 * w.half >= 5 * inch) return true;
+    if (!doors.length || opts.passages === false || opts.splitOpenings || width <= (opts.splitUpToFt ?? 3) * upf || 2 * w.half >= 5 * inch) return true;
     if (drawnAlong(w, a, b) >= 0.5) return true;
     // A door that shuts this opening: hinged on its line near one end, and its leaf, closed, lies along
     // the opening — one end of its swing sits on the opening's line, inside it. (The door of a room next

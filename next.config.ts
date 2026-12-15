@@ -3,7 +3,8 @@ import { securityHeaders } from "./src/lib/security-headers";
 
 const nextConfig: NextConfig = {
   agentRules: false,
-  serverExternalPackages: ["@prisma/client", "bcryptjs"],
+  // (The plan-reading AI on the server: native code and pdf.js, loaded as they are — src/lib/ai-read.)
+  serverExternalPackages: ["@prisma/client", "bcryptjs", "onnxruntime-node", "@napi-rs/canvas", "pdfjs-dist"],
   // Don't announce what the server runs on.
   poweredByHeader: false,
   // Local copy only: another computer on the home network can open it at this PC's address (Plan Lab labeling).

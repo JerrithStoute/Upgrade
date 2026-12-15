@@ -27,10 +27,12 @@
     "synth": "tsx scripts/plan-lab/synth/make.mts",
     "synth:clean": "tsx scripts/plan-lab/synth/clean.mts",
     "db:deploy": "prisma migrate deploy && npm run db:rules",
-    "go-online:copy": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.online scripts/move-online.ts"
+    "go-online:copy": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.online scripts/move-online.ts",
+    "ai:setup": "tsx --env-file-if-exists=.env scripts/room-ai-setup.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.18.0",
+    "@napi-rs/canvas": "^1.2.1",
     "@prisma/client": "^6.19.3",
     "archiver": "^7.0.1",
     "aws4fetch": "^1.0.20",
@@ -43,6 +45,7 @@
     "leaflet": "1.9.4",
     "lucide-react": "^1.48.0",
     "next": "^16.4.6",
+    "onnxruntime-node": "^1.31.1",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.3.289",
     "pg": "^8.23.1",
@@ -69,6 +72,7 @@
     "embedded-postgres": "^17.10.0-beta.17",
     "eslint": "^9",
     "eslint-config-next": "^16.4.6",
+    "onnxruntime-web": "1.31.1",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
     "typescript": "^5"

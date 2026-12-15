@@ -23,7 +23,7 @@
  */
 
 /** Which rules the wall finder runs: saved with each Find walls click (WallFindLog). Change it with them. */
-export const WALL_DETECT_VERSION = "2026-12-06b";
+export const WALL_DETECT_VERSION = "2026-12-08b";
 
 export type Pt = [number, number];
 export type WallKind = "exterior" | "interior";
@@ -57,11 +57,68 @@ export type WallFindOptions = {
   /** The sheet's filled shapes (color, rings as [x, y, …]): a plan that fills its outside and inside walls in different shades says which is which. */
   fills?: { color: string; rings: number[][] }[];
   /**
+   * A picture sheet's gray (pdf-vectors' `pictureLines` fill map): is (x, y) inside a wall's poché? Its stud walls and
+   * their brick or stone are gray bands alike, no hatching — a band filled along its middle is read as a hatched one
+   * (a plan that hatches its walls and its brick alike), so the wall is told from its veneer by the yard side, as
+   * there. 245 Balsam, 2026-12-07.
+   */
+  filled?: (x: number, y: number) => boolean;
+  /**
+   * A picture sheet (its lines traced from the picture): a little thing standing on its own in the yard — a post, a
+   * symbol's box — has the yard along both faces, as a wall would where the outside map got into the house. Under 3'
+   * it doesn't make the map doubted there (on 245 Balsam, a symbol by the garage threw out the yard along every wall
+   * near it).
+   */
+  picture?: boolean;
+  /**
    * The kind the takeoff asks for — its name says "Ext" or "Int" (`kindFromName`). The clicked wall is taken as that
    * kind whatever it looks like (the user, 2026-12-06: the takeoff already says which); the rest is read as before.
    */
   kind?: WallKind;
+  /**
+   * An inside wall clicked: every inside wall this thickness on the sheet, not just the ones joined to it (a 2x6
+   * plumbing wall is rarely joined to the next). Only with the plan-reading AI (src/lib/ai-read), which then keeps
+   * the ones it reads as this size — on its own this brings in shelves, counters and dimension lines too.
+   */
+  everyInside?: boolean;
+  /**
+   * The wall's size as the local wall AI reads it at the click (room-ai/walls.ts), when it's sure. Looking across
+   * the wall, the gap between the line bunches that's this size is the wall — not just the first gap out (a 2x4
+   * with siding drawn reads 11" that way; a closet's gap beside a 2x6 reads as the wall). The lines still give the
+   * faces. No gap that size: as without it.
+   */
+  wantStud?: "2x4" | "2x6";
+  /**
+   * The local wall AI's reading of the sheet (room-ai/walls.ts): 0 = no wall, 1 = 2x4, 2 = 2x6, per pixel. A gap in a
+   * straight wall (a window wall, a wide window in a hatched wall) that the AI reads as wall all across is bridged.
+   */
+  aiMap?: { ox: number; oy: number; S: number; W: number; H: number; cls: Uint8Array };
+  /**
+   * The line-reading AI's guess for the sheet's lines (line-ai/model.ts): x1, y1, x2, y2 per line, and per line 0 =
+   * not a wall face, 1–4 = a wall face (Int 2x4, Int 2x6+, Ext 2x4, Ext 2x6+). Looking across the wall at the click,
+   * only the faces count (siding, sheathing, a counter's edge drawn in the wall don't).
+   */
+  lineAi?: { lines: Float32Array; cls: Uint8Array };
 };
+
+/** The line AI's guess for a line: its class, or -1 when it didn't read it (shorter than 6"). */
+const lineAiCache = new WeakMap<object, Map<string, number>>();
+function lineAiOf(ai: { lines: Float32Array; cls: Uint8Array }, inch: number) {
+  let m = lineAiCache.get(ai);
+  if (!m) {
+    m = new Map();
+    const q = 0.25 * inch;
+    for (let i = 0; i < ai.cls.length; i++) {
+      const [x1, y1, x2, y2] = [ai.lines[4 * i], ai.lines[4 * i + 1], ai.lines[4 * i + 2], ai.lines[4 * i + 3]];
+      m.set(`${Math.round(x1 / q)},${Math.round(y1 / q)},${Math.round(x2 / q)},${Math.round(y2 / q)}`, ai.cls[i]);
+      m.set(`${Math.round(x2 / q)},${Math.round(y2 / q)},${Math.round(x1 / q)},${Math.round(y1 / q)}`, ai.cls[i]);
+    }
+    lineAiCache.set(ai, m);
+  }
+  const map = m;
+  const q = 0.25 * inch;
+  return (l: { x1: number; y1: number; x2: number; y2: number }) => map.get(`${Math.round(l.x1 / q)},${Math.round(l.y1 / q)},${Math.round(l.x2 / q)},${Math.round(l.y2 / q)}`) ?? -1;
+}
 
 /** "Ext 2x6 Wall" → exterior, "Interior Walls" → interior; a name that says neither (or both) → undefined. */
 export function kindFromName(name: string): WallKind | undefined {
@@ -85,7 +142,7 @@ export type WallFindResult =
 
 type Line = { x1: number; y1: number; x2: number; y2: number; ang: number; ux: number; uy: number; nx: number; ny: number; rho: number; s0: number; s1: number };
 /** A straight stretch of wall center line: along direction u, at offset rho along n, from s0 to s1. */
-type Piece = { bucket: number; ang: number; ux: number; uy: number; nx: number; ny: number; rho: number; s0: number; s1: number; open: number; openings?: number[] };
+type Piece = { bucket: number; ang: number; ux: number; uy: number; nx: number; ny: number; rho: number; s0: number; s1: number; open: number; openings?: number[]; spans?: [number, number][] };
 
 const DEG = Math.PI / 180;
 /** A band thinner than this (inches) beside a wall-wide gap is a veneer (stone drawn as an outline), not a wall — real walls are drawn 2¾" and up (Stoute's thinnest). */
@@ -249,8 +306,214 @@ function grid(lines: Line[], cell: number) {
  * itself stays out — it's its own size, taken off with its own click — unless it's a little one (under 3', a porch's
  * stub drawn fatter): that comes in with the outside wall.
  */
+// ── Decks and porches drawn with a stippled floor (scattered short marks): the yard, for telling outside walls. ──
+type OutMap = { x0: number; y0: number; cell: number; W: number; H: number; out: Uint8Array };
+const dsegD = (x: number, y: number, a: number, b: number, c: number, d: number) => {
+  const dx = c - a, dy = d - b, l = dx * dx + dy * dy || 1;
+  const t = Math.max(0, Math.min(1, ((x - a) * dx + (y - b) * dy) / l));
+  return Math.hypot(a + t * dx - x, b + t * dy - y);
+};
+function deckStats(segments: ArrayLike<number>, upf: number) {
+  const lo = 0.08 * upf, hi = 0.3 * upf, B = 8;
+  const n = segments.length / 4;
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < n; i++) { const [a, b, c, d] = [segments[4 * i], segments[4 * i + 1], segments[4 * i + 2], segments[4 * i + 3]]; x0 = Math.min(x0, a, c); y0 = Math.min(y0, b, d); x1 = Math.max(x1, a, c); y1 = Math.max(y1, b, d); }
+  const GW = Math.ceil((x1 - x0) / B) + 1, GH = Math.ceil((y1 - y0) / B) + 1;
+  const grid = new Map<number, number[]>();
+  for (let i = 0; i < n; i++) {
+    const [a, b, c, d] = [segments[4 * i], segments[4 * i + 1], segments[4 * i + 2], segments[4 * i + 3]];
+    if ((c - x0) - (a - x0) === 0 && d === b) continue; // dots: no say
+    const [i0, i1, j0, j1] = [Math.floor((Math.min(a, c) - x0) / B), Math.floor((Math.max(a, c) - x0) / B), Math.floor((Math.min(b, d) - y0) / B), Math.floor((Math.max(b, d) - y0) / B)];
+    if ((i1 - i0 + 1) * (j1 - j0 + 1) > 400) continue;
+    for (let j = j0; j <= j1; j++) for (let k = i0; k <= i1; k++) { const key = j * GW + k; let v = grid.get(key); if (!v) grid.set(key, (v = [])); v.push(i); }
+  }
+  const strokes: { x: number; y: number; ang: number }[] = [];
+  for (let i = 0; i < n; i++) {
+    const [a, b, c, d] = [segments[4 * i], segments[4 * i + 1], segments[4 * i + 2], segments[4 * i + 3]];
+    const L = Math.hypot(c - a, d - b);
+    if (L < lo || L > hi) continue;
+    const [mx, my] = [(a + c) / 2, (b + d) / 2];
+    const r = 3;
+    let alone = true;
+    const [gi, gj] = [Math.floor((mx - x0) / B), Math.floor((my - y0) / B)];
+    for (let j = gj - 1; j <= gj + 1 && alone; j++) for (let k = gi - 1; k <= gi + 1 && alone; k++)
+      for (const o of grid.get(j * GW + k) ?? []) if (o !== i && dsegD(mx, my, segments[4 * o], segments[4 * o + 1], segments[4 * o + 2], segments[4 * o + 3]) <= r + L / 2) { alone = false; break; }
+    if (alone) strokes.push({ x: mx, y: my, ang: Math.atan2(d - b, c - a) });
+  }
+  return strokes;
+}
+/** Cells (3' square) of evenly scattered lone short strokes at every angle: a deck's or porch's texture. */
+function deckGrid(segments: ArrayLike<number>, upf: number, minN = 8, maxR = 0.6) {
+  const strokes = deckStats(segments, upf);
+  const C = 3 * upf;
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const s of strokes) { x0 = Math.min(x0, s.x); y0 = Math.min(y0, s.y); x1 = Math.max(x1, s.x); y1 = Math.max(y1, s.y); }
+  if (!strokes.length) return null;
+  const W = Math.ceil((x1 - x0) / C) + 1, H = Math.ceil((y1 - y0) / C) + 1;
+  const cnt = new Float32Array(W * H), cx = new Float32Array(W * H), cy = new Float32Array(W * H);
+  for (const s of strokes) { const k = Math.floor((s.y - y0) / C) * W + Math.floor((s.x - x0) / C); cnt[k]++; cx[k] += Math.cos(2 * s.ang); cy[k] += Math.sin(2 * s.ang); }
+  // Dense across a 9' square around (rooms carry a stray mark or two — text, a dash), and in most of its cells: even.
+  const deck = new Uint8Array(W * H);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    let sum = 0, full = 0, cells = 0;
+    for (let b = j - 1; b <= j + 1; b++) for (let a = i - 1; a <= i + 1; a++) { if (a < 0 || b < 0 || a >= W || b >= H) continue; cells++; sum += cnt[b * W + a]; if (cnt[b * W + a] >= 2) full++; }
+    if (cnt[j * W + i] >= 2 && sum / 9 >= minN && full >= 6) deck[j * W + i] = 1;
+  }
+  return { strokes, x0, y0, C, W, H, deck, cnt, R: cx.map((v, k) => (cnt[k] ? Math.hypot(v, cy[k]) / cnt[k] : 0)) };
+}
+
+/**
+ * The outside map with decks and porches added (their stippled floor read by deckGrid): from the stippled cells out,
+ * as far as 9' but never across a line a foot long or more (the house's wall, a rail, a door's glass) — to the house's
+ * outside face. Only stippled areas that touch the yard already (a garage floor drawn stippled is inside).
+ */
+function withDecks(segments: ArrayLike<number>, upf: number, map: OutMap, minN = 2.5): OutMap {
+  const g = deckGrid(segments, upf, minN);
+  if (!g || !g.deck.some(Boolean)) return map;
+  const { x0, y0, cell, W, H } = map;
+  const block = new Uint8Array(W * H);
+  const mark = (x: number, y: number) => { const i = Math.floor((x - x0) / cell), j = Math.floor((y - y0) / cell); if (i >= 0 && j >= 0 && i < W && j < H) block[j * W + i] = 1; };
+  for (let k = 0; k + 3 < segments.length; k += 4) {
+    const [a, b, c, d] = [segments[k], segments[k + 1], segments[k + 2], segments[k + 3]];
+    const L = Math.hypot(c - a, d - b);
+    if (L < upf) continue;
+    const n = Math.ceil(L / (cell / 2));
+    for (let t = 0; t <= n; t++) mark(a + ((c - a) * t) / n, b + ((d - b) * t) / n);
+  }
+  // Seeds: map cells inside a stippled 3' cell, not on a line.
+  const dist = new Int32Array(W * H).fill(-1);
+  let ring: number[] = [];
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const k = j * W + i;
+    if (map.out[k] || block[k]) continue;
+    const [x, y] = [x0 + (i + 0.5) * cell, y0 + (j + 0.5) * cell];
+    const gi = Math.floor((x - g.x0) / g.C), gj = Math.floor((y - g.y0) / g.C);
+    if (gi >= 0 && gj >= 0 && gi < g.W && gj < g.H && g.deck[gj * g.W + gi]) { dist[k] = 0; ring.push(k); }
+  }
+  // Out from the stipple as far as 9', but only 1½' past the last of it (a door swing's short pieces don't stop it — a
+  // room past the front door isn't the porch).
+  const reach = Math.ceil((9 * upf) / cell), fuelMax = Math.ceil((1.5 * upf) / cell);
+  const fuel = new Int16Array(W * H).fill(-1);
+  // (The stipple: the deck's 3' cells and, next to them, cells marked as densely — its edges.)
+  const tex = g.deck.slice();
+  for (let j = 0; j < g.H; j++) for (let i = 0; i < g.W; i++) {
+    const k = j * g.W + i;
+    if (g.deck[k] || g.cnt[k] < 2) continue;
+    if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => i + a >= 0 && j + b >= 0 && i + a < g.W && j + b < g.H && g.deck[(j + b) * g.W + i + a])) tex[k] = 1;
+  }
+  const marked = (k: number) => { const [x, y] = [x0 + ((k % W) + 0.5) * cell, y0 + (Math.floor(k / W) + 0.5) * cell]; const gi = Math.floor((x - g.x0) / g.C), gj = Math.floor((y - g.y0) / g.C); return gi >= 0 && gj >= 0 && gi < g.W && gj < g.H && tex[gj * g.W + gi] === 1; };
+  for (const k of ring) fuel[k] = fuelMax;
+  for (let d = 1; d <= reach && ring.length; d++) {
+    const next: number[] = [];
+    for (const k of ring) {
+      const i = k % W;
+      for (const m of [i > 0 ? k - 1 : -1, i < W - 1 ? k + 1 : -1, k - W, k + W]) {
+        if (m < 0 || m >= W * H || map.out[m] || block[m]) continue;
+        const f = marked(m) ? fuelMax : fuel[k] - 1;
+        if (f < 0 || f <= fuel[m]) continue;
+        if (dist[m] < 0) dist[m] = d;
+        fuel[m] = f;
+        next.push(m);
+      }
+    }
+    ring = next;
+  }
+  // Each deck (its cells joined): only one that touches the yard — or a deck that does, across a line (a covered deck
+  // beside an open one, a beam between).
+  const out = map.out.slice();
+  const comp = new Int32Array(W * H).fill(-1);
+  const comps: number[][] = [];
+  for (let s0 = 0; s0 < W * H; s0++) {
+    if (dist[s0] < 0 || comp[s0] >= 0) continue;
+    const id = comps.length, cells = [s0]; comp[s0] = id;
+    for (let q = 0; q < cells.length; q++) {
+      const k = cells[q], i = k % W;
+      for (const m of [i > 0 ? k - 1 : -1, i < W - 1 ? k + 1 : -1, k - W, k + W]) if (m >= 0 && m < W * H && dist[m] >= 0 && comp[m] < 0) { comp[m] = id; cells.push(m); }
+    }
+    comps.push(cells);
+  }
+  const across = (cells: number[], ok: (m: number) => boolean) => cells.some((k) => {
+    const [i, j] = [k % W, Math.floor(k / W)];
+    for (let d = 1; d <= 3; d++) for (const [di, dj] of [[d, 0], [-d, 0], [0, d], [0, -d]]) { const ii = i + di, jj = j + dj; if (ii >= 0 && jj >= 0 && ii < W && jj < H && ok(jj * W + ii)) return true; }
+    return false;
+  });
+  // (A deck's own dots all over it: a room's corner taken in with the 3' cell beside it has none.)
+  const dots = new Int32Array(comps.length);
+  for (const st of g.strokes) { const i = Math.floor((st.x - x0) / cell), j = Math.floor((st.y - y0) / cell); if (i >= 0 && j >= 0 && i < W && j < H && comp[j * W + i] >= 0) dots[comp[j * W + i]]++; }
+  const sf = (cell / upf) ** 2;
+  const textured = (id: number) => dots[id] >= 3 && dots[id] / (comps[id].length * sf) >= 0.12;
+  const took = new Set<number>();
+  for (let changed = true; changed; ) {
+    changed = false;
+    comps.forEach((cells, id) => {
+      if (took.has(id) || !textured(id) || !across(cells, (m) => !!map.out[m] || (comp[m] >= 0 && comp[m] !== id && took.has(comp[m])))) return;
+      took.add(id); changed = true;
+      for (const k of cells) out[k] = 1;
+    });
+  }
+  return { ...map, out };
+}
+
+const deckMaps = new WeakMap<object, OutMap>();
+const deckRaw = new WeakMap<object, OutMap>();
 export function findWalls(segments: Float32Array | number[], click: Pt, opts: WallFindOptions): WallFindResult {
-  return sameShade(inLinesOnly(segments, findWallsOut(segments, click, opts), click, opts), click, opts);
+  // (A deck or porch drawn walled in — rails, posts, a beam — reads as part of the house to the outside map: its
+  // stippled floor says it's outside. 1172 N Redfish, 2026-12-08: a raised house with decks on three sides took a click a wall.)
+  if (opts.outside) {
+    let m = deckMaps.get(opts.outside);
+    if (!m) {
+      deckMaps.set(opts.outside, (m = withDecks(segments, opts.unitsPerFoot, opts.outside)));
+      if (m !== opts.outside) deckRaw.set(m, opts.outside);
+    }
+    opts = { ...opts, outside: m };
+  }
+  const r = sameShade(inLinesOnly(segments, findWallsOut(segments, click, opts), click, opts), click, opts);
+  return opts.outside && deckRaw.has(opts.outside) ? offDecks(r, opts.outside, deckRaw.get(opts.outside)!, opts.unitsPerFoot) : r;
+}
+
+/** On a deck sheet: an outside wall's line run on past the house as a rail — outside on both faces — is cut off. */
+function offDecks(r: WallFindResult, map: OutMap, raw: OutMap, upf: number): WallFindResult {
+  if (!r.ok || r.kind !== "exterior") return r;
+  const outIn = (m: OutMap, x: number, y: number) => {
+    const i = Math.floor((x - m.x0) / m.cell), j = Math.floor((y - m.y0) / m.cell);
+    return i >= 0 && j >= 0 && i < m.W && j < m.H && !!m.out[j * m.W + i];
+  };
+  const isOut = (x: number, y: number) => outIn(map, x, y);
+  // (A deck the reader found, not just the yard — a garage reads outside along both faces of its walls.)
+  const isDeck = (x: number, y: number) => outIn(map, x, y) && !outIn(raw, x, y);
+  const step = upf / 2, off = [1, 1.5].map((f) => f * upf);
+  let cut = 0;
+  const runs: Pt[][] = [];
+  for (const run of r.runs) {
+    let cur: Pt[] = [run[0]];
+    for (let k = 1; k < run.length; k++) {
+      const [ax, ay] = run[k - 1], [bx, by] = run[k], L = Math.hypot(bx - ax, by - ay);
+      if (L < 3 * upf) { cur.push(run[k]); continue; }
+      const ux = (bx - ax) / L, uy = (by - ay) / L, n = Math.max(1, Math.round(L / step));
+      const bad: boolean[] = [];
+      for (let q = 0; q < n; q++) {
+        const t = (q + 0.5) * (L / n), x = ax + ux * t, y = ay + uy * t;
+        bad.push(off.every((d) => isOut(x - uy * d, y + ux * d)) && off.every((d) => isOut(x + uy * d, y - ux * d)) && off.some((d) => isDeck(x - uy * d, y + ux * d) || isDeck(x + uy * d, y - ux * d)));
+      }
+      // Only a whole end, 2' or more, goes: a gap in the middle is a door or a window.
+      // (Mostly — 60% — rail-like from the end in: the deck reader stops a foot or two short of a rail.)
+      let a = 0, b = n;
+      for (let i = 1, c = 0; i <= n; i++) if (bad[i - 1] && ++c >= 0.6 * i) a = i;
+      for (let i = 1, c = 0; i <= n - a; i++) if (bad[n - i] && ++c >= 0.6 * i) b = n - i;
+      // (Only at a run's loose end: where it turns a corner into the next wall, it's the house's.)
+      if (a * (L / n) < 2 * upf || k > 1) a = 0;
+      if ((n - b) * (L / n) < 2 * upf || k < run.length - 1) b = n;
+      if (a >= b) { cut += L; if (cur.length > 1) runs.push(cur); cur = [run[k]]; continue; }
+      const pa: Pt = [ax + ux * a * (L / n), ay + uy * a * (L / n)], pb: Pt = [ax + ux * b * (L / n), ay + uy * b * (L / n)];
+      cut += L - (b - a) * (L / n);
+      if (a > 0) { if (cur.length > 1) runs.push(cur); cur = [pa]; }
+      cur.push(pb);
+      if (b < n) { runs.push(cur); cur = [run[k]]; }
+    }
+    if (cur.length > 1) runs.push(cur);
+  }
+  if (!cut) return r;
+  return { ...r, runs, lengthFt: r.lengthFt - cut / upf };
 }
 
 /**
@@ -538,7 +801,7 @@ function findWallsOut(segments: Float32Array | number[], click: Pt, opts: WallFi
   };
   // (A few looks at most: a click stays quick.)
   let looks = 6;
-  const look = (q: Pt) => (looks-- > 0 ? findWallsAt(segments, q, { ...opts, clickRadius: 0.5 * inch }) : null);
+  const look = (q: Pt) => (looks-- > 0 ? findWallsAt(segments, q, { ...opts, clickRadius: 0.5 * inch, lineAi: undefined }) : null);
   const runs = [...first.runs];
   let openings = first.openings;
   const over: Pt[][] = [];
@@ -720,7 +983,7 @@ function memoOf(segments: Float32Array | number[], upf: number) {
   if (!m) byScale.set(upf, (m = new Map()));
   return m;
 }
-const clonePieces = (ps: Piece[]) => ps.map((p) => ({ ...p, openings: p.openings && [...p.openings] }));
+const clonePieces = (ps: Piece[]) => ps.map((p) => ({ ...p, openings: p.openings && [...p.openings], spans: p.spans && p.spans.map((x) => [...x] as [number, number]) }));
 const cloneSorted = (s: Sorted): Sorted => ({ walls: clonePieces(s.walls), kinds: [...s.kinds], layers: [...s.layers], wrappedWall: [...s.wrappedWall], stoneWall: [...s.stoneWall], yard: [...s.yard] });
 
 function findWallsAt(segments: Float32Array | number[], click: Pt, opts: WallFindOptions): WallFindResult {
@@ -729,6 +992,7 @@ function findWallsAt(segments: Float32Array | number[], click: Pt, opts: WallFin
   const inch = upf / 12;
   const tMin = (opts.minThicknessIn ?? 2) * inch;
   const tMax = (opts.maxThicknessIn ?? 14) * inch;
+  const faceOf = opts.lineAi ? lineAiOf(opts.lineAi, inch) : null;
   const tol = (opts.toleranceIn ?? 0.5) * inch;
   const maxDoor = (opts.maxDoorFt ?? 7) * upf;
   const maxOpening = (opts.maxOpeningFt ?? 20) * upf;
@@ -786,6 +1050,15 @@ function findWallsAt(segments: Float32Array | number[], click: Pt, opts: WallFin
   // Hatching: short slanted strokes from face to face across a band — brick (or stone) veneer.
   const hatched = (p: Piece, half: number) => {
     const len = lengthOf(p);
+    if (opts.filled) {
+      // (Its middle line, an inch at a time: gray along most of it.)
+      let n = 0, f = 0;
+      for (let t = p.s0; t <= p.s1; t += inch, n++) {
+        const [x, y] = at(p, t);
+        if (opts.filled(x, y)) f++;
+      }
+      if (n && f >= 0.7 * n) return true;
+    }
     const a = at(p, p.s0);
     const b = at(p, p.s1);
     // Where along it (to the inch): a stroke drawn twice over (plans often double their lines) is one stroke.
@@ -925,10 +1198,10 @@ function findWallsAt(segments: Float32Array | number[], click: Pt, opts: WallFin
     poche = true;
   } else if (clicked) {
     // Across the clicked line at `cs` (how far along it): the wall's thickness there.
-    const pickAt = (cs: number, near = 0) => {
+    const pickAt = (cs: number, near = 0, ai = !!opts.wantStud, facesOnly = !!faceOf): { pick: { t: number; from: number; brick: boolean; thinPassed?: number } | null | undefined; poche: boolean; inOpening: boolean; bare: boolean } | null => {
       const across: number[] = [];
       for (const l of parallelIn(buckets, clicked.ang, clicked.rho - 2 * tMax, clicked.rho + 2 * tMax))
-        if (l.s1 - l.s0 >= 6 * inch && l.s0 <= cs + inch && l.s1 >= cs - inch) across.push(l.rho - clicked.rho);
+        if (l.s1 - l.s0 >= 6 * inch && l.s0 <= cs + inch && l.s1 >= cs - inch && (!facesOnly || l === clicked || faceOf!(l) !== 0)) across.push(l.rho - clicked.rho);
       across.sort((a, b) => a - b);
       const bunches: [number, number][] = [];
       // How many lines each bunch has (a line drawn twice over is one): a face's layers.
@@ -971,6 +1244,7 @@ function findWallsAt(segments: Float32Array | number[], click: Pt, opts: WallFin
       };
       // Hatched gaps passed on the way out (brick — or, on plans that hatch their walls, the wall).
       const hatchedGaps: { t: number; from: number; lo: number; layers: number }[] = [];
+      const wanted = (t: number) => (opts.wantStud === "2x6" ? t >= 4.5 * inch && t < 6.5 * inch : t >= 2.75 * inch && t < 4.5 * inch);
       const sides = [-1, 1].map((dir) => {
         let brick = false;
         let thinPassed = 0;
@@ -981,6 +1255,8 @@ function findWallsAt(segments: Float32Array | number[], click: Pt, opts: WallFin
             if (t < tMin) thinPassed++;
             continue;
           }
+          // The AI's size given: walk past gaps that aren't it (siding's, a closet's) to the one that is.
+          if (ai && !wanted(t) && !hatched(probe(lo, hi), t / 2)) continue;
           if (hatched(probe(lo, hi), t / 2)) {
             brick = true;
             // (Each band once — found from either side of the click.)
@@ -1003,6 +1279,8 @@ function findWallsAt(segments: Float32Array | number[], click: Pt, opts: WallFin
       const thin = (sd: (typeof sides)[number]) => !!sd && sd.t < VENEER_MAX * inch;
       if (sides.some(thin) && sides.some((sd) => sd && !thin(sd))) for (const [i, sd] of sides.entries()) if (thin(sd)) sides[i] = null;
       // Gaps both ways: the wall is the narrower (the other is a closet, a chase, a room's edge).
+      // The AI's size given and no gap that size either way: as without it.
+      if (ai && !sides.some((sd) => sd && wanted(sd.t))) return pickAt(cs, near, false, facesOnly);
       let pick: { t: number; from: number; brick: boolean; thinPassed?: number } | null | undefined = sides.find((sd) => sd?.brick) ?? sides.filter((sd) => sd).sort((a, b) => a!.t - b!.t)[0];
       let poche = false;
       let bare = false;
@@ -1020,26 +1298,30 @@ function findWallsAt(segments: Float32Array | number[], click: Pt, opts: WallFin
         // Its faces bare lines (no drywall, sheathing drawn): this plan draws its walls as hatched bands
         // with nothing more, so a hatched band is a wall, not brick — there's no telling the two apart.
         bare = hatchedGaps[0].layers < 2;
-      } else if (hatchedGaps.length >= 2 && opts.outside) {
+      } else if (hatchedGaps.length >= 2) {
+        // (Over an open gap either way too: a garage's workbench line off the wall's face, a room's edge — 2026-11-25 Goines.)
         // Two or more hatched bands side by side (a plan that hatches its walls and its brick alike): the wall is
-        // the one on the house side (away from the yard) — not an open gap either way (a garage's workbench line
-        // off the wall's face, a room's edge past it: 2026-11-25 Goines).
+        // the one the wall AI reads as its size here; without it, the one on the house side (away from the yard).
+        const sized = opts.wantStud ? hatchedGaps.filter((g) => wanted(g.t)) : [];
+        let g = sized.length === 1 ? sized[0] : null;
         const om = opts.outside;
-        const yard = (o: number) => {
-          const [x, y] = [clicked.ux * cs + clicked.nx * (clicked.rho + o), clicked.uy * cs + clicked.ny * (clicked.rho + o)];
-          const i = Math.floor((x - om.x0) / om.cell), j = Math.floor((y - om.y0) / om.cell);
-          return i >= 0 && j >= 0 && i < om.W && j < om.H && om.out[j * om.W + i] ? 1 : 0;
-        };
-        let score = hatchedGaps.map((h) => [-1, 1].reduce((n, d) => n + [8, 14].reduce((m, r) => m + yard(h.lo + h.t / 2 + d * (h.t / 2 + r * inch)), 0), 0));
-        // (A tie — brick 5" thick reads the same at 8" and 14" off as the wall behind it: just off the faces, the
-        // brick's outside face is the yard, the wall's are the brick and the room. 2026-11-24, Goines.)
-        if (score.filter((x) => x === Math.min(...score)).length > 1) {
-          const near = hatchedGaps.map((h) => [-1, 1].reduce((n, d) => n + yard(h.lo + h.t / 2 + d * (h.t / 2 + 2 * inch)), 0));
-          score = score.map((x, i) => 10 * x + near[i]);
+        if (!g && om) {
+          const yard = (o: number) => {
+            const [x, y] = [clicked.ux * cs + clicked.nx * (clicked.rho + o), clicked.uy * cs + clicked.ny * (clicked.rho + o)];
+            const i = Math.floor((x - om.x0) / om.cell), j = Math.floor((y - om.y0) / om.cell);
+            return i >= 0 && j >= 0 && i < om.W && j < om.H && om.out[j * om.W + i] ? 1 : 0;
+          };
+          let score = hatchedGaps.map((h) => [-1, 1].reduce((n, d) => n + [8, 14].reduce((m, r) => m + yard(h.lo + h.t / 2 + d * (h.t / 2 + r * inch)), 0), 0));
+          // (A tie — brick 5" thick reads the same at 8" and 14" off as the wall behind it: just off the faces, the
+          // brick's outside face is the yard, the wall's are the brick and the room. 2026-11-24, Goines.)
+          if (score.filter((x) => x === Math.min(...score)).length > 1) {
+            const near = hatchedGaps.map((h) => [-1, 1].reduce((n, d) => n + yard(h.lo + h.t / 2 + d * (h.t / 2 + 2 * inch)), 0));
+            score = score.map((x, i) => 10 * x + near[i]);
+          }
+          const lo = Math.min(...score);
+          if (Math.max(...score) > lo && score.filter((x) => x === lo).length === 1) g = hatchedGaps[score.indexOf(lo)];
         }
-        const lo = Math.min(...score);
-        if (Math.max(...score) > lo && score.filter((x) => x === lo).length === 1) {
-          const g = hatchedGaps[score.indexOf(lo)];
+        if (g) {
           pick = { t: g.t, from: g.from, brick: true };
           poche = true;
           bare = g.layers < 2;
@@ -1052,7 +1334,13 @@ function findWallsAt(segments: Float32Array | number[], click: Pt, opts: WallFin
       return { pick, poche, inOpening, bare };
     };
     const cs = click[0] * clicked.ux + click[1] * clicked.uy;
-    let here = pickAt(cs);
+    // With the line AI: the gap between the faces it reads is the wall's thickness; how the plan draws its walls
+    // (layers, hatching) is still read from all the lines.
+    let here = pickAt(cs, 0, !!opts.wantStud, false);
+    if (faceOf) {
+      const f = pickAt(cs);
+      if (f?.pick && (!here?.pick || Math.abs(f.pick.t - here.pick.t) > 0.25 * inch)) here = { ...(here ?? { poche: false, inOpening: false, bare: false }), pick: f.pick, inOpening: f.inOpening };
+    }
     if (!here) return { ok: false, reason: "no-wall" };
     // In a window: the wall it's in, a little along the line where it's plain wall.
     if (here.inOpening)
@@ -1079,7 +1367,7 @@ function findWallsAt(segments: Float32Array | number[], click: Pt, opts: WallFin
   // The walls this size on the page are the same whichever one is clicked: worked out once (per size, and
   // how this plan draws its walls), then reused — a click past a piece of another size looks again.
   const memo = memoOf(segments, upf);
-  const memoKey = `${thickness}|${poche}|${bareBands}|${poche ? bucketOf(wallAng) : ""}|${opts.outside ? 1 : 0}`;
+  const memoKey = `${thickness}|${poche}|${bareBands}|${poche ? bucketOf(wallAng) : ""}|${opts.outside ? 1 : 0}|${opts.aiMap ? 1 : 0}|${faceOf ? 1 : 0}`;
   const hit = memo.get(memoKey);
 
   // 2. Every pair of parallel lines that thickness apart with nothing between them (a stud
@@ -1111,10 +1399,25 @@ function findWallsAt(segments: Float32Array | number[], click: Pt, opts: WallFin
   // center lines a fraction of an inch apart — and two real walls can't be closer than a
   // wall's thickness: center lines nearer than that are the same wall.
   const sameWall = Math.max(tol, thickness * 0.6);
+  // Where a piece is drawn: end to end, less the openings it was joined across.
+  const coverOf = (x: Piece) => {
+    let c: [number, number][] = [[x.s0, x.s1]];
+    for (const [a, b] of x.spans ?? []) c = c.flatMap(([u, v]) => (b <= u || a >= v ? [[u, v] as [number, number]] : [...(a > u ? [[u, a] as [number, number]] : []), ...(b < v ? [[b, v] as [number, number]] : [])]));
+    return c;
+  };
   const absorb = (w: Piece, p: Piece) => {
     // Joined across an opening (not just touching): a door or window there (where, along it).
     const gap = gapOf(w, p);
     w.openings = [...(w.openings ?? []), ...(p.openings ?? []), ...(gap > inch ? [(Math.min(w.s1, p.s1) + Math.max(w.s0, p.s0)) / 2] : [])];
+    // (What's left undrawn between them: pieces join in any order — one can fill what was a gap between two others.)
+    const cover = [...coverOf(w), ...coverOf(p)].sort((a, b) => a[0] - b[0]);
+    const spans: [number, number][] = [];
+    let end = Math.min(w.s0, p.s0);
+    for (const [a, b] of cover) {
+      if (a - end > inch) spans.push([end, a]);
+      end = Math.max(end, b);
+    }
+    w.spans = spans;
     w.open = Math.min(w.open + p.open, Math.max(w.s1, p.s1) - Math.min(w.s0, p.s0));
     const lw = lengthOf(w);
     const lp = lengthOf(p);
@@ -1335,11 +1638,36 @@ function findWallsAt(segments: Float32Array | number[], click: Pt, opts: WallFin
       if (drawn(w.ang, lo + 0.4 * inch, hi - 0.4 * inch, from, to) > 0.3) return false;
       return (faces.some((f) => near(f, lo)) && faces.some((f) => f > hi + 0.75 * inch && f <= hi + 3 * inch)) || (faces.some((f) => near(f, hi)) && faces.some((f) => f < lo - 0.75 * inch && f >= lo - 3 * inch));
     };
+    // The wall AI reads wall all across the gap (its window wall, its wide window): one wall.
+    const am = opts.aiMap;
+    const aiAcross = (w: Piece, p: Piece) => {
+      // (Only on a plan that hatches its walls: elsewhere a window's drawn across its wall, and the rules above see it.)
+      if (!am || !poche) return false;
+      // (Only a 2x4 or 2x6 — the sizes the AI reads — and only where it reads this size: a wall of another size
+      // crossing the gap isn't this one.)
+      const want = thickness >= 2.75 * inch && thickness < 4.5 * inch ? 1 : thickness >= 4.5 * inch && thickness < 6.5 * inch ? 2 : 0;
+      if (!want) return false;
+      const rho = (w.rho + p.rho) / 2;
+      const [from, to] = [Math.min(w.s1, p.s1), Math.max(w.s0, p.s0)];
+      let n = 0, yes = 0;
+      for (let s = from + 0.25 * upf; s < to; s += 0.25 * upf) {
+        n++;
+        // wall within 2" of the center line, either side
+        let hit = false;
+        for (const o of [0, -2 * inch, 2 * inch]) {
+          const x = w.ux * s + w.nx * (rho + o), y = w.uy * s + w.ny * (rho + o);
+          const i = Math.round((x - am.ox) * am.S), j = Math.round((y - am.oy) * am.S);
+          if (i >= 0 && j >= 0 && i < am.W && j < am.H && am.cls[j * am.W + i] === want) hit = true;
+        }
+        if (hit) yes++;
+      }
+      return n > 0 && yes >= 0.9 * n;
+    };
     walls = merge(walls, (w, p) => {
       const gap = gapOf(w, p);
       if (gap <= inch) return true;
       if (SPLIT_SIZES && gap <= maxOpening && otherSizeAcross(w, p)) return false;
-      if (gap <= maxOpening && drawnAcross(w, p)) return true;
+      if (gap <= maxOpening && (drawnAcross(w, p) || aiAcross(w, p))) return true;
       // A door: the wall closed at the opening (on at least one side), and both sides free ends —
       // a wall that runs into another wall there is a hallway's side, not a door's.
       const [a, b] = w.s1 <= p.s0 ? [w, p] : [p, w];
@@ -1632,13 +1960,19 @@ function findWallsAt(segments: Float32Array | number[], click: Pt, opts: WallFin
     const looked = walls.map((w) => {
       const n = Math.max(1, Math.min(400, Math.round(lengthOf(w) / upf)));
       const step = lengthOf(w) / n;
-      return { n, step, looks: Array.from({ length: n }, (_, k) => lookAcross(w, w.s0 + step * (k + 0.5))) };
+      // (On a plan that hatches its walls, across a window or door it joined over: no say — a window's own lines read
+      // like a thin inside wall, and by a corner nothing past it outvotes them.)
+      const inGap = (s: number) => poche && (w.spans ?? []).some(([a, b]) => s > a && s < b);
+      return { n, step, looks: Array.from({ length: n }, (_, k) => (inGap(w.s0 + step * (k + 0.5)) ? null : lookAcross(w, w.s0 + step * (k + 0.5)))) };
     });
     // A wall drawn plain both sides (a porch's or patio's back wall — the siding or brick drawn only
     // where it's open to the yard) with outside the house along one face and the house along the other:
     // outside. (Outside along both is something standing in the yard or on the porch — a beam, a planter.)
     const map = opts.outside;
+    // (A sheet with decks found: the rules below marked for one apply only there.)
+    const decked = !!map && deckRaw.has(map);
     const yardLooks = looked.map((l) => new Uint8Array(l.n));
+    const deckEdge = looked.map((l) => new Uint8Array(l.n));
     // Feet read outside only because the yard or a porch runs along one face (set below): at the very end of an
     // inside wall, that's a porch's short wall carrying on from it — its own outside stretch, not smoothed away.
     const porchLooks = looked.map((l) => new Uint8Array(l.n));
@@ -1658,7 +1992,34 @@ function findWallsAt(segments: Float32Array | number[], click: Pt, opts: WallFin
         const j = Math.floor((y - map.y0) / map.cell);
         return i >= 0 && j >= 0 && i < map.W && j < map.H && map.out[j * map.W + i] ? j * map.W + i : -1;
       };
-      const yardCells = (w: Piece, s: number, face: number, side: number) => [6, 12, 18].map((d) => cellAt(w, s, face + side * d * inch)).filter((k) => k >= 0);
+      // (A wall crossed between the face and the yard: the yard isn't this wall's.)
+      // (On a deck sheet, a line pair joined to nothing at either end — a dimension string drawn double — isn't a wall
+      // in the way.)
+      const loose = walls.map((v, vi) => decked && [at(v, v.s0), at(v, v.s1)].every((e) => !walls.some((u, ui) => ui !== vi && lengthOf(u) >= 3 * upf && distToSeg(e[0], e[1], segOf(u)) <= half + 3 * inch)));
+      const wallBetween = (ax: number, ay: number, bx: number, by: number, self: Piece) =>
+        walls.some((v, vi) => {
+          if (v === self || loose[vi]) return false;
+          const g = segOf(v);
+          const d1 = (g.x2 - g.x1) * (ay - g.y1) - (g.y2 - g.y1) * (ax - g.x1), d2 = (g.x2 - g.x1) * (by - g.y1) - (g.y2 - g.y1) * (bx - g.x1);
+          const d3 = (bx - ax) * (g.y1 - ay) - (by - ay) * (g.x1 - ax), d4 = (bx - ax) * (g.y2 - ay) - (by - ay) * (g.x2 - ax);
+          return d1 * d2 < 0 && d3 * d4 < 0;
+        });
+      const yardCells = (w: Piece, s: number, face: number, side: number) => {
+        const near = [6, 12, 18].map((d) => cellAt(w, s, face + side * d * inch)).filter((k) => k >= 0);
+        if (near.length >= 2 || !decked) return near;
+        // Out to 6': a dimension line drawn along the house (its strip read closed in), a deck's edge — the yard past
+        // it is this wall's; another wall between isn't. 1172 N Redfish, 2026-12-08.
+        for (let d = 21; d <= 72; d += 3) {
+          const k = cellAt(w, s, face + side * d * inch);
+          if (k < 0) continue;
+          const k2 = cellAt(w, s, face + side * (d + 3) * inch);
+          if (k2 < 0) return near;
+          const b: Pt = [w.ux * s + w.nx * (w.rho + face + side * d * inch), w.uy * s + w.ny * (w.rho + face + side * d * inch)];
+          const from: Pt = [w.ux * s + w.nx * (w.rho + face), w.uy * s + w.ny * (w.rho + face)];
+          return wallBetween(from[0], from[1], b[0], b[1], w) ? near : [k, k2];
+        }
+        return near;
+      };
       // …and for a porch, on out to 4' (the map rounds off a porch's inside corner) — but only as far as
       // the first line in the way: past a closet's back wall is the house's outside wall, then the yard.
       const farYard = (w: Piece, s: number, face: number, side: number) => {
@@ -1689,6 +2050,14 @@ function findWallsAt(segments: Float32Array | number[], click: Pt, opts: WallFin
           });
         });
       const wrong: number[] = [];
+      const raw = (deckRaw.get(map) as typeof map | undefined) ?? map;
+      const rawCells = (w: Piece, s: number, face: number, side: number) => [6, 12, 18].map((d) => {
+        const [x, y] = [w.ux * s + w.nx * (w.rho + face + side * d * inch), w.uy * s + w.ny * (w.rho + face + side * d * inch)];
+        const i = Math.floor((x - raw.x0) / raw.cell), j = Math.floor((y - raw.y0) / raw.cell);
+        return i >= 0 && j >= 0 && i < raw.W && j < raw.H && raw.out[j * raw.W + i] ? j * raw.W + i : -1;
+      }).filter((k) => k >= 0);
+      // Per piece: looks across it, with the yard (the map as read, before decks) along both faces, along one.
+      const looksOf = walls.map(() => 0), bothOf = walls.map(() => 0), oneOf = walls.map(() => 0), wrongOf: number[][] = [];
       const porch: { look: Look[]; k: number; cells: number[]; wi: number }[] = [];
       const oneSide: { wi: number; k: number; cells: number[] }[] = [];
       walls.forEach((w, wi) => {
@@ -1698,9 +2067,17 @@ function findWallsAt(segments: Float32Array | number[], click: Pt, opts: WallFin
           const s = w.s0 + step * (k + 0.5);
           let left = yardCells(w, s, l.faces[0], -1);
           let right = yardCells(w, s, l.faces[1], 1);
-          if (left.length >= 2 && !right.length) oneSide.push({ wi, k, cells: left });
-          else if (right.length >= 2 && !left.length) oneSide.push({ wi, k, cells: right });
-          if (left.length >= 2 && right.length >= 2) wrong.push(...left, ...right);
+          // (…and the house 2'–3' in from the other face: a dimension line's pair out past the house has the yard there too.)
+          const houseIn = (face: number, side: number) => !decked || [24, 36].every((d) => cellAt(w, s, face + side * d * inch) < 0);
+          if (left.length >= 2 && !right.length && houseIn(l.faces[1], 1)) oneSide.push({ wi, k, cells: left });
+          else if (right.length >= 2 && !left.length && houseIn(l.faces[0], -1)) oneSide.push({ wi, k, cells: right });
+          // (The map is doubted by the yard it read itself, not a deck's floor added after.)
+          const rl = raw === map ? left : rawCells(w, s, l.faces[0], -1), rr = raw === map ? right : rawCells(w, s, l.faces[1], 1);
+          looksOf[wi]++;
+          if ((rl.length >= 2) !== (rr.length >= 2)) oneOf[wi]++;
+          // (The yard along both faces only with the decks counted: a deck's edge or rail, not the house.)
+          if (raw !== map && left.length >= 2 && right.length >= 2 && !(rl.length >= 2 && rr.length >= 2)) deckEdge[wi][k] = 1;
+          if (rl.length >= 2 && rr.length >= 2) { bothOf[wi]++; (wrongOf[wi] ??= []).push(...rl, ...rr); }
           // (Not the yard along only the face read as inside: that's the look misread — a garage door's lines beside
           // its beam taken for siding facing in — not the map. Doubting the map for 30' around there threw out the
           // yard along the outside wall next to it, and the whole house came back inside walls. Tatanka, 2026-12-05;
@@ -1714,6 +2091,36 @@ function findWallsAt(segments: Float32Array | number[], click: Pt, opts: WallFin
             else if (!left.length && (right.length >= 2 || (right = yard(right, l.faces[1], 1)).length >= 2)) porch.push({ look: looks as Look[], k, cells: right, wi });
           }
         });
+      });
+      // Which pieces with the yard along both faces say the map got into the house: not one standing out in the yard
+      // (a rail, a dimension's pair, a post — the yard along both faces most of its length), nor a line running right
+      // through the house and out the other side (a raised house's beam line drawn across the plan; walls meet walls,
+      // they don't cross them). 1172 N Redfish, 2026-12-08: such lines doubted the map over the whole house.
+      const crossesThrough = (wi: number) => {
+        const w = walls[wi];
+        return walls.some((v, vi) => {
+          if (vi === wi || Math.abs(w.ux * v.uy - w.uy * v.ux) < Math.sin(60 * DEG) || lengthOf(v) < 4 * upf) return false;
+          // Where w's line meets v's: both run on at least 2' each side of it.
+          const pa = at(w, w.s0);
+          const t = (v.rho - (pa[0] * v.nx + pa[1] * v.ny)) / (w.ux * v.nx + w.uy * v.ny);
+          const sw = w.s0 + t, x: Pt = [pa[0] + w.ux * t, pa[1] + w.uy * t];
+          const sv = x[0] * v.ux + x[1] * v.uy;
+          return sw - w.s0 >= 2 * upf && w.s1 - sw >= 2 * upf && sv - v.s0 >= 2 * upf && v.s1 - sv >= 2 * upf;
+        });
+      };
+      walls.forEach((w, wi) => {
+        if (!bothOf[wi]) return;
+        // (Joined to another wall 3' or longer at an end: part of the house's walls, not standing on its own.)
+        const ends = [at(w, w.s0), at(w, w.s1)];
+        const joined = walls.some((v, vi) => vi !== wi && lengthOf(v) >= 3 * upf && ends.some((e) => distToSeg(e[0], e[1], segOf(v)) <= half + 3 * inch));
+        const alone = bothOf[wi] >= 0.6 * looksOf[wi] && !joined;
+        // (The yard along one face nearly all its length, along both only here and there: the house's outside, or a
+        // dimension line's, read a foot or two wrong — not a room the map got into.)
+        const mostlyOne = bothOf[wi] < 0.4 * (bothOf[wi] + oneOf[wi]);
+        // (Under 3': a post, a symbol's box — standing out on a deck or in the yard.)
+        if (!decked) { if (!(opts.picture && lengthOf(w) < 3 * upf)) wrong.push(...wrongOf[wi]); return; }
+        if (lengthOf(w) < 3 * upf || alone || mostlyOne || crossesThrough(wi)) return;
+        wrong.push(...wrongOf[wi]);
       });
       if (porch.length || oneSide.length) {
         // (On a coarser grid, 4 cells a side: quick.)
@@ -1778,6 +2185,7 @@ function findWallsAt(segments: Float32Array | number[], click: Pt, opts: WallFin
       let says = looks.map((l) => l?.kind ?? null);
       const glass = looks.map((_, k) => glassAt(w, w.s0 + step * (k + 0.5)));
       says = says.map((k, i) => (glass[i] ? "exterior" : k));
+      says = says.map((k, i) => (deckEdge[wi][i] && !glass[i] ? "interior" : k));
       if (houseBoth[wi] && !glass.some(Boolean)) says = says.map((k) => (k ? "interior" : k));
       // A short wall (a bump-out's side) with brick along it is outside — too short to out-vote one look the other way.
       if (poche && n <= 3 && looks.some((l) => l?.brick)) says = says.map(() => "exterior");
@@ -2032,7 +2440,9 @@ function findWallsAt(segments: Float32Array | number[], click: Pt, opts: WallFin
       if (joined) kinds[j] = kind;
     }
   }
+  const onDeckSheet = !!opts.outside && deckRaw.has(opts.outside);
   const found = new Set([start]);
+  if (opts.everyInside && kind === "interior") walls.forEach((_, i) => kinds[i] === "interior" && found.add(i));
   const queue = [start];
   // An outside wall clicked: every other outside wall this size along the house's outline comes too — the yard
   // along one face for most of it — even where the walls don't join up (a gap, a piece of another size between).
@@ -2045,6 +2455,11 @@ function findWallsAt(segments: Float32Array | number[], click: Pt, opts: WallFin
     const near = (i: number, j: number) => {
       const a = segs[i];
       const b = segs[j];
+      // (Side by side — a dimension line 4' off the wall, a rail — isn't a gap in the wall: only in line, or touching.)
+      const [wi, wj] = [walls[i], walls[j]];
+      if (onDeckSheet && Math.abs(wi.ux * wj.uy - wi.uy * wj.ux) < Math.sin(10 * DEG) && Math.abs(wi.rho * (wi.nx * wj.nx + wi.ny * wj.ny >= 0 ? 1 : -1) - wj.rho) > join) {
+        if (!(distToSeg(a.x1, a.y1, b) <= join || distToSeg(a.x2, a.y2, b) <= join || distToSeg(b.x1, b.y1, a) <= join || distToSeg(b.x2, b.y2, a) <= join)) return false;
+      }
       return distToSeg(a.x1, a.y1, b) <= jump || distToSeg(a.x2, a.y2, b) <= jump || distToSeg(b.x1, b.y1, a) <= jump || distToSeg(b.x2, b.y2, a) <= jump;
     };
     const inHouse = new Set([start]);
@@ -2071,6 +2486,13 @@ function findWallsAt(segments: Float32Array | number[], click: Pt, opts: WallFin
       // (On a plan that stipples its walls, outside walls are known for sure: follow every wall to them — a short
       // jog between two outside walls can read as inside.)
       if (found.has(j) || (kind === "exterior" && kinds[j] !== kind && !stipple) || !touches(i, j)) continue;
+      // (On a deck sheet, a line run straight through an outside wall — a stair's, a counter's carried out past the
+      // house — isn't one of its walls.)
+      if (kind === "exterior" && onDeckSheet && Math.abs(walls[i].ux * walls[j].uy - walls[i].uy * walls[j].ux) > Math.sin(30 * DEG)) {
+        const a = segs[j], b = walls[i];
+        const o1 = a.x1 * b.nx + a.y1 * b.ny - b.rho, o2 = a.x2 * b.nx + a.y2 * b.ny - b.rho;
+        if (Math.sign(o1) !== Math.sign(o2) && Math.min(Math.abs(o1), Math.abs(o2)) > half + upf) continue;
+      }
       found.add(j);
       queue.push(j);
     }

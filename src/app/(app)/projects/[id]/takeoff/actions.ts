@@ -15,6 +15,7 @@ import { syncAutoItems } from "@/lib/walls";
 import { copyTakeoff, familyTakeoffFor, placeBySpan, resizeFamily, resizeSheet } from "@/lib/span-sizing";
 import { changeSections, parseSections, sectionsJson } from "@/lib/joist-sections";
 import { refreshLater } from "@/lib/takeoff-background";
+import { aiReadFor, askAiRead, type AiReadOut } from "@/lib/ai-read/queue";
 
 /** Sheets whose span-table joists need sizing again because these walls / beams changed. */
 const supportSheets = (rows: { type: string; sheetId: string }[]) => [
@@ -666,6 +667,18 @@ export async function saveUpperFloor(projectId: string, sheetId: string, raw: un
 }
 
 /** The walls traced on a sheet (to lay that floor over another), with its scale. */
+/**
+ * A floor-plan sheet open at a scale: the plan-reading AI's reading of it (rooms and walls) — asked for if it hasn't
+ * been read at this scale, and handed back once it's ready (the page asks again every few seconds until then).
+ */
+export async function sheetAi(projectId: string, sheetId: string): Promise<AiReadOut> {
+  await requireEdit("takeoffs");
+  const sheet = await db.takeoffSheet.findFirst({ where: { id: sheetId, plan: { projectId } }, select: { id: true } });
+  if (!sheet) return { on: false, status: "none" };
+  if (!(await askAiRead(sheet.id))) return { on: false, status: "none" };
+  return aiReadFor(sheet.id);
+}
+
 export async function sheetWalls(projectId: string, sheetId: string): Promise<{ walls: [number, number][][]; unitsPerFoot: number | null }> {
   await requireEdit("takeoffs");
   const sheet = await db.takeoffSheet.findFirst({ where: { id: sheetId, plan: { projectId } }, select: { id: true, unitsPerFoot: true } });
@@ -778,7 +791,7 @@ export async function bringTakeoffsForward(input: {
   return { moved };
 }
 
-/** Records how many pages a PDF has and creates its sheets (first time a plan is opened). */
+/** Records how many pages a PDF has and creates its sheets (first time a plan is opened — unless the AI's look at the upload made them first). */
 export async function initPlanPages(input: { projectId: string; planId: string; pageCount: number }) {
   await requireEdit("takeoffs");
   const { projectId, planId, pageCount } = z.object({ projectId: z.string(), planId: z.string(), pageCount: z.number().int().min(1).max(2000) }).parse(input);
@@ -787,7 +800,7 @@ export async function initPlanPages(input: { projectId: string; planId: string; 
   const have = new Set(plan.sheets.map((s) => s.pageNumber));
   const missing = Array.from({ length: pageCount }, (_, i) => i + 1).filter((n) => !have.has(n));
   await db.$transaction([
-    ...(missing.length ? [db.takeoffSheet.createMany({ data: missing.map((n) => ({ planId, pageNumber: n, name: `Page ${n}` })) })] : []),
+    ...(missing.length ? [db.takeoffSheet.createMany({ data: missing.map((n) => ({ planId, pageNumber: n, name: `Page ${n}` })), skipDuplicates: true })] : []),
     db.takeoffPlan.update({ where: { id: planId }, data: { pageCount } }),
   ]);
   revalidate(projectId);
