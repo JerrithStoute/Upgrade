@@ -23,7 +23,8 @@ export async function copyTakeoff(
 ) {
   const c = await db.takeoffCondition.findFirst({ where: { id, projectId }, include: { items: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] } } });
   if (!c) throw new Error("Takeoff not found");
-  const settings = without(c, "id", "createdAt", "updatedAt", "items", "name", "sortOrder");
+  // (A Doors / Windows takeoff's list isn't copied: a new one starts with a new list.)
+  const settings = without(c, "id", "createdAt", "updatedAt", "items", "name", "sortOrder", "unitList");
   // Make room right below the original.
   await db.takeoffCondition.updateMany({ where: { projectId, sortOrder: { gt: c.sortOrder } }, data: { sortOrder: { increment: 1 } } });
   const copy = await db.takeoffCondition.create({

@@ -65,7 +65,8 @@ export function subBidEmailText(o: {
   from: string[];
   plans: number;
 }): { subject: string; body: string } {
-  const trades = Array.from(new Set(o.bid.lines.map((l) => l.codeLabel)));
+  // What the sub sees: the line's name (a sub's bid with no cost code, or one named for them, never shows your codes).
+  const trades = Array.from(new Set(o.bid.lines.map((l) => l.name || l.codeLabel)));
   const due = o.bid.dueAt ? o.bid.dueAt.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }) : null;
   return {
     subject: `Request for bid — ${trades.join(", ")} — Job #${o.project.number} ${o.project.name} (Bid #${o.bid.number})`,

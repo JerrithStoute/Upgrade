@@ -252,7 +252,7 @@ export function UnitListPanel({
                       title={
                         (counts[l.id] ?? 0)
                           ? `Remove from the list and plan`
-                          : "Remove from this job's list"
+                          : "Remove from this list"
                       }
                       aria-label={`Take ${l.name} off the list`}
                       onClick={() => {
@@ -271,13 +271,13 @@ export function UnitListPanel({
           })}
         </div>
       ) : (
-        <p className="text-slate-500">No {noun}s on this job yet. Add the first one below.</p>
+        <p className="text-slate-500">No {noun}s on this list yet. Add the first one below.</p>
       )}
       {!compact && (editing || lines.length < max) ? (
         <div className={cn("space-y-1.5 rounded-md border p-1.5", editing ? "border-blue-300 bg-blue-50/40" : "border-dashed border-slate-300")}>
           {editing ? (
             <p className="text-[11px] font-medium text-blue-900">
-              Changing {editing.line.name} — {counts[editing.line.id] ?? 0} placed on this job change with it.
+              Changing {editing.line.name} — {counts[editing.line.id] ?? 0} placed with this takeoff change with it.
             </p>
           ) : null}
           <div className="flex items-center gap-1.5">

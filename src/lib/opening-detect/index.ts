@@ -9,6 +9,9 @@
  * the wall: a line running jamb to jamb doesn't close it. Nothing found: null — the two clicks still work.
  */
 
+/** Saved with each Find openings click (OpeningFindLog): bump it when the finder changes, so results compare within a version. */
+export const OPENING_DETECT_VERSION = "2026-12-15a";
+
 export type Pt = [number, number];
 
 export type OpeningFind = { a: Pt; b: Pt; widthIn: number };

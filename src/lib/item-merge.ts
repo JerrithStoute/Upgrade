@@ -27,6 +27,8 @@ export async function mergeItems(keepId: string, dropId: string) {
     where: { OR: [{ windowList: { contains: dropId } }, { doorList: { contains: dropId } }] },
     select: { id: true, windowList: true, doorList: true },
   });
+  // (Each Doors / Windows takeoff's own list, the same way.)
+  const listedTakeoffs = await db.takeoffCondition.findMany({ where: { unitList: { contains: dropId } }, select: { id: true, unitList: true } });
   const swap = (raw: string | null) => {
     if (!raw || !raw.includes(dropId)) return undefined;
     try {
@@ -79,6 +81,7 @@ export async function mergeItems(keepId: string, dropId: string) {
     db.jobSubstitution.updateMany({ where: { toItemId: dropId }, data: { toItemId: keepId } }),
     ...(drop.inventory ? [db.inventoryItem.update({ where: { id: drop.inventory.id }, data: { materialItemId: keepId } })] : []),
     ...listed.map((p) => db.project.update({ where: { id: p.id }, data: { windowList: swap(p.windowList), doorList: swap(p.doorList) } })),
+    ...listedTakeoffs.map((c) => db.takeoffCondition.update({ where: { id: c.id }, data: { unitList: swap(c.unitList) } })),
     ...renamed,
     ...renamedTemplates,
     db.materialItem.update({ where: { id: keepId }, data: { trimUses: Array.from(new Set([...keep.trimUses, ...drop.trimUses])) } }),

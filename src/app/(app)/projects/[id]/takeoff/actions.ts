@@ -1056,6 +1056,67 @@ export async function logWallFind(input: {
   }
 }
 
+/** One Find openings click and what it gave (OpeningFindLog) — quietly, to learn which openings it misses. */
+export async function logOpeningFind(input: {
+  projectId: string;
+  sheetId: string;
+  conditionId: string | null;
+  click: [number, number];
+  unitsPerFoot: number;
+  version: string;
+  ok: boolean;
+  reason?: string | null;
+  a?: [number, number] | null;
+  b?: [number, number] | null;
+  widthIn?: number | null;
+  measurementId?: string | null;
+  ms?: number | null;
+}) {
+  try {
+    await requireEdit("takeoffs");
+    const d = z
+      .object({
+        projectId: z.string(),
+        sheetId: z.string(),
+        conditionId: z.string().nullable(),
+        click: ptSchema,
+        unitsPerFoot: z.number().finite().positive(),
+        version: z.string().max(40),
+        ok: z.boolean(),
+        reason: z.string().max(40).nullable().optional(),
+        a: ptSchema.nullable().optional(),
+        b: ptSchema.nullable().optional(),
+        widthIn: z.number().finite().nullable().optional(),
+        measurementId: z.string().max(40).nullable().optional(),
+        ms: z.number().finite().nullable().optional(),
+      })
+      .parse(input);
+    await viewerSheet(d.projectId, d.sheetId);
+    await db.openingFindLog.create({
+      data: {
+        projectId: d.projectId,
+        sheetId: d.sheetId,
+        conditionId: d.conditionId,
+        clickX: d.click[0],
+        clickY: d.click[1],
+        unitsPerFoot: d.unitsPerFoot,
+        version: d.version,
+        ok: d.ok,
+        reason: d.reason ?? null,
+        ax: d.a?.[0] ?? null,
+        ay: d.a?.[1] ?? null,
+        bx: d.b?.[0] ?? null,
+        by: d.b?.[1] ?? null,
+        widthIn: d.widthIn ?? null,
+        measurementId: d.measurementId ?? null,
+        ms: d.ms == null ? null : Math.round(d.ms),
+      },
+    });
+  } catch {
+    // Only a record for later — the click itself already worked (or said why not).
+  }
+}
+
 export async function updateMeasurement(input: {
   projectId: string;
   id: string;
@@ -1621,7 +1682,7 @@ export async function substituteChoices() {
   return db.materialItem.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, unit: true, unitCost: true, category: true } });
 }
 
-// --- The job's doors and windows (Doors / Windows takeoffs: the short list to pick from) -------------------
+// --- Doors and windows (each Doors / Windows takeoff's own short list to pick from) -------------------------
 
 /** A line on a job's door or window list: the Item List item, its size, and its picks by part (unit-parts.ts). */
 export type JobUnitLine = {
@@ -1635,8 +1696,17 @@ type UnitsResult = { ok: true; lines: JobUnitLine[] } | { ok: false; error: stri
 
 const unitType = (kind: UnitKind) => (kind === "window" ? "WINDOW" : "DOOR");
 const maxLines = (kind: UnitKind) => (kind === "window" ? MAX_LINES : MAX_DOOR_LINES);
-const readJobList = (kind: UnitKind, project: { windowList: string | null; doorList: string | null }) =>
-  kind === "window" ? readJobWindows(project.windowList) : readJobDoors(project.doorList);
+const readUnitList = (kind: UnitKind, s: string | null) => (kind === "window" ? readJobWindows(s) : readJobDoors(s));
+
+/** The Doors / Windows takeoff whose list it is (on this job, of that kind). */
+async function unitCondition(projectId: string, kind: UnitKind, conditionId: unknown) {
+  const c = await db.takeoffCondition.findFirst({
+    where: { id: String(conditionId ?? ""), projectId, type: unitType(kind) },
+    select: { id: true, unitList: true },
+  });
+  if (!c) throw new Error("That takeoff is no longer on this job. Reload the page.");
+  return c;
+}
 
 async function jobUnitLines(ids: string[]): Promise<JobUnitLine[]> {
   const items = await db.materialItem.findMany({
@@ -1650,8 +1720,8 @@ async function jobUnitLines(ids: string[]): Promise<JobUnitLine[]> {
     .map((i) => ({ id: i.id, name: i.name, widthIn: i.widthIn!, heightIn: i.heightIn!, values: itemValues(i) }));
 }
 
-async function saveJobList(kind: UnitKind, projectId: string, list: { lines: string[] }): Promise<UnitsResult> {
-  await db.project.update({ where: { id: projectId }, data: kind === "window" ? { windowList: JSON.stringify(list) } : { doorList: JSON.stringify(list) } });
+async function saveJobList(projectId: string, conditionId: string, list: { lines: string[] }): Promise<UnitsResult> {
+  await db.takeoffCondition.update({ where: { id: conditionId }, data: { unitList: JSON.stringify(list) } });
   revalidatePath(`/projects/${projectId}/takeoff`, "layout");
   return { ok: true, lines: await jobUnitLines(list.lines) };
 }
@@ -1664,6 +1734,8 @@ async function saveJobList(kind: UnitKind, projectId: string, list: { lines: str
  */
 export async function addJobUnit(input: {
   projectId: string;
+  /** The Doors / Windows takeoff whose list it goes on. */
+  conditionId: string;
   kind: UnitKind;
   size: string;
   values: Record<string, string>;
@@ -1674,6 +1746,7 @@ export async function addJobUnit(input: {
   const kind: UnitKind = input.kind === "window" ? "window" : "door";
   const noun = kind === "window" ? "window" : "door";
   const project = await getProject(String(input.projectId));
+  const cond = await unitCondition(project.id, kind, input.conditionId);
   const size = readSizeCode(String(input.size ?? ""));
   if (!size)
     return {
@@ -1701,26 +1774,28 @@ export async function addJobUnit(input: {
     id = item.id;
     revalidatePath("/catalog/items");
   }
-  const list = readJobList(kind, project);
+  const list = readUnitList(kind, cond.unitList);
   if (input.replace) {
-    list.lines = await replaceLine(project.id, unitType(kind), list.lines, String(input.replace), id);
-    return saveJobList(kind, project.id, list);
+    list.lines = await replaceLine(cond.id, list.lines, String(input.replace), id);
+    return saveJobList(project.id, cond.id, list);
   }
   if (!list.lines.includes(id)) {
     if (list.lines.length >= maxLines(kind)) return { ok: false, error: `The list already has ${maxLines(kind)} ${noun}s. Remove one first.` };
     list.lines.push(id);
   }
-  return saveJobList(kind, project.id, list);
+  return saveJobList(project.id, cond.id, list);
 }
 
 /** The list's order, or a line taken off (it stays on the Item List and the plan). */
-export async function setJobUnits(input: { projectId: string; kind: UnitKind; lines?: string[] }): Promise<UnitsResult> {
+export async function setJobUnits(input: { projectId: string; conditionId: string; kind: UnitKind; lines?: string[] }): Promise<UnitsResult> {
   await requireEdit("takeoffs");
   const kind: UnitKind = input.kind === "window" ? "window" : "door";
   const project = await getProject(String(input.projectId));
-  const list = readJobList(kind, project);
-  if (Array.isArray(input.lines)) list.lines = input.lines.map(String).filter((id) => list.lines.includes(id));
-  return saveJobList(kind, project.id, list);
+  const cond = await unitCondition(project.id, kind, input.conditionId);
+  const list = readUnitList(kind, cond.unitList);
+  // (The list as shown may hold doors placed but not saved on it — from before the lists, or brought back with Ctrl+Z.)
+  if (Array.isArray(input.lines)) list.lines = Array.from(new Set(input.lines.map(String))).slice(0, maxLines(kind));
+  return saveJobList(project.id, cond.id, list);
 }
 
 /**
@@ -1767,12 +1842,11 @@ export async function addUnitChoice(input: {
 // --- Changing or removing a line on the job's window / door list ---------------------------------------
 
 /**
- * A line edited (Slab → Prehung): every door / window of the old one placed on this job becomes the new
+ * A line edited (Slab → Prehung): every door / window of the old one placed with this takeoff becomes the new
  * one — the plan, material list and bids follow — and the new one takes its place on the list.
  */
-async function replaceLine(projectId: string, type: "DOOR" | "WINDOW", lines: string[], fromId: string, toId: string) {
-  if (fromId !== toId)
-    await db.takeoffMeasurement.updateMany({ where: { materialItemId: fromId, condition: { projectId, type } }, data: { materialItemId: toId } });
+async function replaceLine(conditionId: string, lines: string[], fromId: string, toId: string) {
+  if (fromId !== toId) await db.takeoffMeasurement.updateMany({ where: { materialItemId: fromId, conditionId }, data: { materialItemId: toId } });
   // The new one where the old one was (or where it already is, when it's on the list too).
   const out: string[] = [];
   for (const x of lines) out.push(x === fromId ? toId : x);
@@ -1784,18 +1858,17 @@ async function replaceLine(projectId: string, type: "DOOR" | "WINDOW", lines: st
  * × on a line with doors / windows placed: they come off the plan (every sheet — `except`: the ones this
  * sheet is taking off itself, so Ctrl+Z can bring them back) and the line off the list. The item stays on the Item List.
  */
-export async function removeJobUnitLine(input: { projectId: string; kind: UnitKind; id: string; except?: string[] }) {
+export async function removeJobUnitLine(input: { projectId: string; conditionId: string; kind: UnitKind; id: string; except?: string[] }) {
   await requireEdit("takeoffs");
   const kind: UnitKind = input.kind === "window" ? "window" : "door";
   const project = await getProject(String(input.projectId));
+  const cond = await unitCondition(project.id, kind, input.conditionId);
   const id = String(input.id);
   const except = (input.except ?? []).map(String).slice(0, 5000);
-  const gone = await db.takeoffMeasurement.deleteMany({
-    where: { materialItemId: id, condition: { projectId: project.id, type: unitType(kind) }, id: { notIn: except } },
-  });
-  const list = readJobList(kind, project);
+  const gone = await db.takeoffMeasurement.deleteMany({ where: { materialItemId: id, conditionId: cond.id, id: { notIn: except } } });
+  const list = readUnitList(kind, cond.unitList);
   list.lines = list.lines.filter((x) => x !== id);
-  return { ...(await saveJobList(kind, project.id, list)), removed: gone.count };
+  return { ...(await saveJobList(project.id, cond.id, list)), removed: gone.count };
 }
 
 /**

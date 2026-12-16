@@ -102,7 +102,7 @@ const fileSize = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed
 function SubBidPage({ token, found, brand }: { token: string; found: NonNullable<Awaited<ReturnType<typeof bidForLink>>>; brand: CustomerBrand | null }) {
   const { bid, company, closed, plans } = found;
   const address = [bid.project.address, [bid.project.city, bid.project.state].filter(Boolean).join(", ")].filter(Boolean).join(", ");
-  const trades = bid.lines.map((l) => ({ id: l.id, name: l.codeLabel || l.name, price: l.unitPrice, note: l.note }));
+  const trades = bid.lines.map((l) => ({ id: l.id, name: l.name || l.codeLabel, price: l.unitPrice, note: l.note }));
   const due = bid.dueAt ? bid.dueAt.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }) : null;
   return (
     <Shell brand={brand}>

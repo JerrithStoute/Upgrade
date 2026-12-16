@@ -153,7 +153,8 @@ export const FINANCIALS: HelpArticle[] = [
       {
         heading: "Send to subs",
         items: [
-          { name: "Trade", what: "The cost code(s) the sub is bidding; each receives its own price. Type in the box to find one.", how: "Tick more than one if a sub bids them together (rough and finish plumbing)." },
+          { name: "What to price", what: "What the sub sees they are pricing. Blank: “Price per plans”." },
+          { name: "Cost code (optional)", what: "Only you see it: used to compare bids and put the price on the budget. Type in the box to find one.", how: "Select more than one if a sub bids them together (rough and finish plumbing); the sub then sees each code's name to price them separately." },
           { name: "Plans to send", what: "This job's files from the Plans, Documents and Permits folders. Plans are ticked by default; old plan revisions are not listed. Nothing is attached to the email; the sub opens or downloads the files from their bid's page (a plan set is too large for email)." },
           { name: "Subs", what: "The recipients. Subs who bid this cost code are ticked by default. **New sub** and the pencil work the same as for vendors." },
           { name: "Due by / Note", what: "Shown in the email and on their page, such as \"Bid per plans. Include permit.\"" },

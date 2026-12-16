@@ -185,6 +185,22 @@ test("uploads a plan, adds a takeoff from the new-takeoff panel, renames the pla
   await edit.getByRole("button", { name: "Save", exact: true }).first().click();
   await expect(page.getByText('Saved "Flow LVP"')).toBeVisible();
 
+  // Doors: each Doors takeoff has its own list — a door added to one isn't on the next one made.
+  for (const name of ["Flow int doors", "Flow ext doors"]) {
+    await page.getByRole("button", { name: "New takeoff" }).click();
+    await page.getByRole("menuitem", { name: "Doors" }).click();
+    const made = page.locator("form").filter({ has: page.getByText("New takeoff", { exact: true }) });
+    await made.getByLabel("Name", { exact: true }).fill(name);
+    await made.getByRole("button", { name: "Add takeoff" }).first().click();
+    await expect(page.getByText("No doors on this list yet. Add the first one below.")).toBeVisible();
+    if (name === "Flow int doors") {
+      await page.getByLabel("Door size").fill("2868");
+      await page.getByLabel("Door size").press("Enter");
+      await expect(page.getByRole("button", { name: /^Take 2868 .* off the list$/ })).toBeVisible();
+    }
+  }
+  await expect(page.getByRole("button", { name: /^Take 2868 .* off the list$/ })).toHaveCount(0);
+
   await page.goto(`${job}/plans`);
   await page.getByRole("link", { name: /^Edit Flow plans/ }).click();
   await page.getByLabel("Plan name").fill("Flow permit set");
@@ -838,6 +854,18 @@ test("makes a takeoff template with a takeoff and an item, then deletes it", asy
   await page.getByLabel("Description").fill("Made by the flow test");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("Made by the flow test")).toBeVisible();
+  // A second takeoff, moved above the first (Alt + ↑ on its handle): jobs get them in this order.
+  await page.getByRole("link", { name: "Add takeoff" }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Flow walls");
+  await page.getByRole("button", { name: "Add takeoff" }).first().click();
+  await expect(page.getByText("Flow walls", { exact: true })).toBeVisible();
+  await expect(page.locator("[id^=condition-]").first()).toContainText("Flow slab");
+  await page.getByRole("button", { name: /^Move Flow walls/ }).press("Alt+ArrowUp");
+  await expect(page.locator("[id^=condition-]").first()).toContainText("Flow walls");
+  await expect(async () => {
+    await page.reload();
+    await expect(page.locator("[id^=condition-]").first()).toContainText("Flow walls", { timeout: 1000 });
+  }).toPass();
   page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Delete template…" }).click();
   await expect(page).toHaveURL(/\/catalog\/takeoff-templates$/);

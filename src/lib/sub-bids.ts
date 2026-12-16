@@ -84,7 +84,7 @@ export async function putSubBidOnEstimate(
   projectId: string,
   o: { codeKey: string; codeLabel: string; total: number; vendorName: string; bidNumber: number },
 ): Promise<BudgetResult> {
-  if (o.codeKey === "none") return { ok: false, why: "it has no cost code" };
+  if (o.codeKey === "none" || o.codeKey.startsWith("none:")) return { ok: false, why: "it has no cost code" };
   const est = await db.estimate.findFirst({ where: { projectId, status: "DRAFT" }, orderBy: { version: "desc" }, include: { items: true, specs: true } });
   if (!est) {
     const any = await db.estimate.findFirst({ where: { projectId }, orderBy: { version: "desc" }, select: { status: true } });

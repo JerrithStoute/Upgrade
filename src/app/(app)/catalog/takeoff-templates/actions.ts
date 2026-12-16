@@ -9,6 +9,7 @@ import { logActivity } from "@/lib/activity";
 import { resolveMaterialItem } from "@/lib/material-items";
 import { assemblyFields, conditionFields } from "@/lib/takeoff-forms";
 import { str, strOrNull } from "@/lib/utils";
+import { z } from "zod";
 
 const PATH = "/catalog/takeoff-templates";
 
@@ -139,3 +140,16 @@ export const deleteTemplateItem = friendly(async function deleteTemplateItem(fd:
   revalidatePath(detail(templateId));
   redirect(detail(templateId, `#condition-${item.conditionId}`));
 });
+
+/** The template's takeoffs in a new order (dragged on the template page): every id, top to bottom. Jobs get them in it. */
+export async function reorderTemplateConditions(input: { templateId: string; ids: string[] }) {
+  await requireEdit("lists");
+  const { templateId, ids } = z.object({ templateId: z.string(), ids: z.array(z.string()).max(2000) }).parse(input);
+  await loadTemplate(templateId);
+  const mine = await db.takeoffTemplateCondition.findMany({ where: { templateId }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }], select: { id: true } });
+  const known = new Set(mine.map((c) => c.id));
+  // Ones not in the list (added in another window meanwhile) keep their place at the end.
+  const order = [...ids.filter((id) => known.has(id)), ...mine.map((c) => c.id).filter((id) => !ids.includes(id))];
+  await db.$transaction(order.map((id, i) => db.takeoffTemplateCondition.update({ where: { id }, data: { sortOrder: i } })));
+  revalidatePath(detail(templateId));
+}

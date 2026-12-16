@@ -173,20 +173,20 @@ model User {
   updatedAt         DateTime     @updatedAt
 
   client           Client?
-  clientPerson     ClientPerson?     @relation("ClientPersonLogin")
-  timeOff          CalendarEvent[]   @relation("TimeOffFor")
+  clientPerson     ClientPerson?         @relation("ClientPersonLogin")
+  timeOff          CalendarEvent[]       @relation("TimeOffFor")
   jobDelays        JobDelay[]
-  approvedBills    VendorBill[]      @relation("BillApprover")
-  managedProjects  Project[]         @relation("ProjectManager")
+  approvedBills    VendorBill[]          @relation("BillApprover")
+  managedProjects  Project[]             @relation("ProjectManager")
   jobTeams         ProjectMember[]
-  assignedTasks    ScheduleTask[]    @relation("TaskAssignee")
-  assignedTodos    Todo[]            @relation("TodoAssignee")
-  createdTodos     Todo[]            @relation("TodoCreator")
-  warrantyAssigned WarrantyRequest[] @relation("WarrantyAssignee")
-  warrantyCreated  WarrantyRequest[] @relation("WarrantyCreator")
-  warrantyNotes    WarrantyNote[]    @relation("WarrantyNoteAuthor")
+  assignedTasks    ScheduleTask[]        @relation("TaskAssignee")
+  assignedTodos    Todo[]                @relation("TodoAssignee")
+  createdTodos     Todo[]                @relation("TodoCreator")
+  warrantyAssigned WarrantyRequest[]     @relation("WarrantyAssignee")
+  warrantyCreated  WarrantyRequest[]     @relation("WarrantyCreator")
+  warrantyNotes    WarrantyNote[]        @relation("WarrantyNoteAuthor")
   dailyLogs        DailyLog[]
-  leadsOwned       Lead[]            @relation("LeadOwner")
+  leadsOwned       Lead[]                @relation("LeadOwner")
   leadEntries      LeadEntry[]
   inventoryMoves   InventoryMove[]
   uploadedFiles    FileAsset[]
@@ -196,10 +196,10 @@ model User {
   threadReads      MessageThreadRead[]   @relation("ThreadRead")
   activities       Activity[]
   expenses         Expense[]
-  timeEntries      TimeEntry[]       @relation("TimeEntryUser")
+  timeEntries      TimeEntry[]           @relation("TimeEntryUser")
   authTokens       AuthToken[]
-  invitesSent      Invite[]          @relation("InviteSender")
-  editedTime       TimeEntry[]       @relation("TimeEntryEditor")
+  invitesSent      Invite[]              @relation("InviteSender")
+  editedTime       TimeEntry[]           @relation("TimeEntryEditor")
 
   @@unique([companyId, email])
   @@index([companyId])
@@ -397,6 +397,7 @@ model Project {
   takeoffPlans      TakeoffPlan[]
   areaFinds         AreaFindLog[]
   wallFinds         WallFindLog[]
+  openingFinds      OpeningFindLog[]
   takeoffConditions TakeoffCondition[]
   bids              Bid[]
   bidAwards         BidAward[]
@@ -1277,20 +1278,20 @@ model FileView {
 /// A plan set (PDF or image) uploaded for takeoff. The file itself lives in Files → Plans.
 /// kind: PDF | IMAGE
 model TakeoffPlan {
-  id        String    @id @default(cuid())
+  id          String    @id @default(cuid())
   // The company this belongs to (filled in by the program; see src/lib/tenant.ts).
-  companyId String    @default(dbgenerated("current_setting('app.company_id'::text)"))
-  projectId String
-  project   Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  fileId    String    @unique
-  file      FileAsset @relation(fields: [fileId], references: [id], onDelete: Cascade)
-  name      String
-  kind      String    @default("PDF")
-  pageCount Int? // filled in the first time the plan is opened (or by the AI's look at a new upload)
-  createdAt DateTime  @default(now())
+  companyId   String    @default(dbgenerated("current_setting('app.company_id'::text)"))
+  projectId   String
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  fileId      String    @unique
+  file        FileAsset @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  name        String
+  kind        String    @default("PDF")
+  pageCount   Int? // filled in the first time the plan is opened (or by the AI's look at a new upload)
+  createdAt   DateTime  @default(now())
   // When the plan-reading AI looked over a new upload for floor plans to read ahead (src/lib/ai-read/scan.ts).
   aiScannedAt DateTime?
-  updatedAt DateTime  @updatedAt
+  updatedAt   DateTime  @updatedAt
 
   // Revisions: the plan set this one replaces (Rev 2 → Rev 1), its number, and when a
   // newer revision took its takeoffs (then it's kept only to compare against).
@@ -1332,6 +1333,7 @@ model TakeoffSheet {
   measurements TakeoffMeasurement[]
   areaFinds    AreaFindLog[]
   wallFinds    WallFindLog[]
+  openingFinds OpeningFindLog[]
   aiRead       SheetAiRead?
 
   @@unique([planId, pageNumber])
@@ -1379,6 +1381,9 @@ model TakeoffCondition {
   spanTableId   String?
   spanTable     SpanTable?  @relation(fields: [spanTableId], references: [id], onDelete: SetNull)
   sizeGroup     String?
+  // Doors / Windows takeoffs: their own short list to pick from — JSON { "lines": ["<materialItemId>", …] }.
+  // Null = empty (a new one starts with a new list). Was one list per job (Project.doorList / windowList).
+  unitList      String?
   sortOrder     Int         @default(0)
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
@@ -1457,6 +1462,42 @@ model WallFindLog {
   measurementIds String?
   ms             Int? // how long the click took to work out
   createdAt      DateTime     @default(now())
+
+  @@index([companyId])
+  @@index([sheetId])
+}
+
+// Every Find openings click and what it gave — kept quietly, like WallFindLog, to learn which openings (windows
+// especially) the opening finder misses (src/lib/opening-detect). What happened next is read later from the
+// measurements: the opening still there as found, changed or gone, and openings measured by hand near a miss.
+// Not shown in the app.
+model OpeningFindLog {
+  id            String       @id @default(cuid())
+  // The company this belongs to (filled in by the program; see src/lib/tenant.ts).
+  companyId     String       @default(dbgenerated("current_setting('app.company_id'::text)"))
+  projectId     String
+  project       Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  sheetId       String
+  sheet         TakeoffSheet @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+  conditionId   String? // the takeoff it was added to
+  // Where the click was (page units) and the sheet's scale then.
+  clickX        Float
+  clickY        Float
+  unitsPerFoot  Float
+  // The opening finder's version (OPENING_DETECT_VERSION) — results are compared within a version.
+  version       String
+  // What it gave: the opening (jamb to jamb, page units, and its width) or why not ("none", "taken", "scanned").
+  ok            Boolean
+  reason        String?
+  ax            Float?
+  ay            Float?
+  bx            Float?
+  by            Float?
+  widthIn       Float?
+  // The opening it added (a plain id, not a link: it being undone or deleted is the point).
+  measurementId String?
+  ms            Int? // how long the click took to work out
+  createdAt     DateTime     @default(now())
 
   @@index([companyId])
   @@index([sheetId])
@@ -1822,23 +1863,23 @@ model MessageThreadRead {
 }
 
 model Message {
-  id        String        @id @default(cuid())
+  id               String        @id @default(cuid())
   // The company this belongs to (filled in by the program; see src/lib/tenant.ts).
-  companyId String        @default(dbgenerated("current_setting('app.company_id'::text)"))
-  threadId  String
-  thread    MessageThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
-  authorId  String?
-  author    User?         @relation(fields: [authorId], references: [id], onDelete: SetNull)
-  body      String
+  companyId        String        @default(dbgenerated("current_setting('app.company_id'::text)"))
+  threadId         String
+  thread           MessageThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  authorId         String?
+  author           User?         @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  body             String
   // Translated messages (src/lib/translate.ts): the language it's written in, and { es: "…", en: "…" } for readers in other languages.
-  lang         String?
-  translations String?
+  lang             String?
+  translations     String?
   // The team took it back from the client: it's not in their portal (the team still sees it).
-  hiddenFromClient Boolean   @default(false)
+  hiddenFromClient Boolean       @default(false)
   // The client's email (and phone notification) waits 2 minutes, so a slip can be hidden before it goes.
   emailDueAt       DateTime?
   emailedAt        DateTime?
-  createdAt DateTime      @default(now())
+  createdAt        DateTime      @default(now())
 
   @@index([companyId])
   @@index([emailDueAt])

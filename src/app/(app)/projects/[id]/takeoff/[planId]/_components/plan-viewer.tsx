@@ -126,7 +126,7 @@ import {
   type Clutter,
 } from "@/lib/symbol-match";
 import { findDimensions } from "@/lib/room-detect";
-import { findOpening } from "@/lib/opening-detect";
+import { OPENING_DETECT_VERSION, findOpening } from "@/lib/opening-detect";
 import { buildSnapIndex, findSnap, type SnapHit } from "./snap";
 import { ConditionDrawer, type DrawerCondition } from "./condition-drawer";
 import { NewTakeoffMenu } from "./new-takeoff-menu";
@@ -145,6 +145,7 @@ import {
   createMeasurement,
   logAreaFind,
   logWallFind,
+  logOpeningFind,
   addJobUnit,
   setJobUnits,
   addUnitChoice,
@@ -510,6 +511,8 @@ export function PlanViewer({
   windows,
   jobWindows,
   jobDoors,
+  unitLists,
+  unitCounts,
   codeAlert,
   countMarkers,
   revision,
@@ -570,10 +573,14 @@ export function PlanViewer({
   doors: DoorChoice[];
   /** Windows on the Item List (category Windows, with a size) for the Windows takeoff. */
   windows: DoorChoice[];
-  /** The job's windows: its short list to pick from (keys 1–9), what a window is described by (Catalog → Windows), how many of each. */
-  jobWindows: { parts: UnitPart[]; counts: Record<string, number>; lines: JobUnitLine[] };
-  /** The job's doors (Doors takeoff), like its windows. */
-  jobDoors: { parts: UnitPart[]; counts: Record<string, number>; lines: JobUnitLine[] };
+  /** The job's windows: what a window is described by (Catalog → Windows), how many of each on the whole job (the bid list). */
+  jobWindows: { parts: UnitPart[]; counts: Record<string, number> };
+  /** The job's doors, like its windows. */
+  jobDoors: { parts: UnitPart[]; counts: Record<string, number> };
+  /** Each Windows / Doors takeoff's own short list to pick from (keys 1–9), by takeoff id. */
+  unitLists: Record<string, JobUnitLine[]>;
+  /** How many of each window / door each of those takeoffs has, by takeoff id. */
+  unitCounts: Record<string, Record<string, number>>;
   /** Cost codes and the remembered "same code for all …" answers, for new doors / windows. */
   codes: UnitCodes;
   /** "3 items need a cost code" — floats over the plan's corner when there are any. */
@@ -650,36 +657,40 @@ export function PlanViewer({
   const [nextCardMin, setNextCardMin] = useState(false);
   // Windows: whether the next window placed is cased, per Windows takeoff (cased unless switched off).
   const [casedPick, setCasedPick] = useState<Record<string, boolean>>({});
-  // The job's window and door lists as last saved — one added shows at once; the page's copy follows.
-  const [winList, setWinList] = useState({ lines: jobWindows.lines });
-  const [winFrom, setWinFrom] = useState(jobWindows);
-  if (winFrom !== jobWindows) {
-    setWinFrom(jobWindows);
-    setWinList({ lines: jobWindows.lines });
+  // Each Windows / Doors takeoff's list as last saved — one added shows at once; the page's copy follows.
+  const [lists, setLists] = useState(unitLists);
+  const [listsFrom, setListsFrom] = useState(unitLists);
+  if (listsFrom !== unitLists) {
+    setListsFrom(unitLists);
+    setLists(unitLists);
   }
-  const winLineNo = new Map(winList.lines.map((l, i) => [l.id, i + 1]));
+  const listOf = (conditionId: string | null | undefined) => (conditionId ? lists[conditionId] : undefined) ?? [];
+  // A window / door's number on its takeoff's list, by takeoff.
+  const lineNos = useMemo(() => new Map(Object.entries(lists).map(([c, ls]) => [c, new Map(ls.map((l, i) => [l.id, i + 1]))])), [lists]);
+  // The bid lists: every Windows / Doors takeoff's lines together, in the takeoff list's order.
+  const bidLines = (type: "WINDOW" | "DOOR") => {
+    const out = new Map<string, JobUnitLine>();
+    for (const c of conditions) if (c.type === type) for (const l of listOf(c.id)) if (!out.has(l.id)) out.set(l.id, l);
+    return [...out.values()];
+  };
   const [windowBids, setWindowBids] = useState(false);
   const [windowBidsMin, setWindowBidsMin] = useState(false);
-  const [doorList, setDoorList] = useState({ lines: jobDoors.lines });
-  const [doorFrom, setDoorFrom] = useState(jobDoors);
-  if (doorFrom !== jobDoors) {
-    setDoorFrom(jobDoors);
-    setDoorList({ lines: jobDoors.lines });
-  }
-  const doorLineNo = new Map(doorList.lines.map((l, i) => [l.id, i + 1]));
-  const setUnitList = (kind: UnitKind) => (kind === "window" ? setWinList : setDoorList);
-  const addUnit = (kind: UnitKind) => async (u: { size: string; values: Record<string, string>; replace?: string | null }) => {
-    const r = await addJobUnit({ projectId, kind, ...u });
+  const setListOf = (conditionId: string, lines: JobUnitLine[]) => setLists((cur) => ({ ...cur, [conditionId]: lines }));
+  const addUnit = (kind: UnitKind, conditionId: string) => async (u: { size: string; values: Record<string, string>; replace?: string | null }) => {
+    const r = await addJobUnit({ projectId, conditionId, kind, ...u });
     if (r.ok) {
-      setUnitList(kind)({ lines: r.lines });
+      setListOf(conditionId, r.lines);
       router.refresh();
     }
     return r;
   };
-  const setUnits = (kind: UnitKind) => async (change: { lines?: string[] }) => {
-    if (change.lines) setUnitList(kind)((w) => ({ ...w, lines: change.lines!.map((id) => w.lines.find((l) => l.id === id)!).filter(Boolean) }));
+  const setUnits = (kind: UnitKind, conditionId: string) => async (change: { lines?: string[] }) => {
+    if (change.lines) {
+      const was = listOf(conditionId);
+      setListOf(conditionId, change.lines.map((id) => was.find((l) => l.id === id)!).filter(Boolean));
+    }
     try {
-      await setJobUnits({ projectId, kind, ...change });
+      await setJobUnits({ projectId, conditionId, kind, ...change });
     } catch (e) {
       setError(actionMessage(e, `The ${kind} list was not saved.`));
     }
@@ -707,9 +718,8 @@ export function PlanViewer({
     if (r.ok) (kind === "window" ? setWinParts : setDoorParts)(r.parts);
     return r;
   };
-  const removeUnitLine = (kind: "door" | "window") => (line: { id: string; name: string }, placed: number) => {
-    const type = kind === "window" ? "WINDOW" : "DOOR";
-    const here = shapes.filter((m) => m.materialItemId === line.id && condById.get(m.conditionId)?.type === type && !m.pending).map((m) => m.id);
+  const removeUnitLine = (kind: "door" | "window", conditionId: string) => (line: { id: string; name: string }, placed: number) => {
+    const here = shapes.filter((m) => m.materialItemId === line.id && m.conditionId === conditionId && !m.pending).map((m) => m.id);
     const elsewhere = placed - here.length;
     if (
       !window.confirm(
@@ -721,10 +731,8 @@ export function PlanViewer({
     if (here.length) removeMany(here);
     startTransition(async () => {
       try {
-        const r = await removeJobUnitLine({ projectId, kind, id: line.id, except: here });
-        if (r.ok) {
-          if (r.ok) setUnitList(kind)({ lines: r.lines });
-        }
+        const r = await removeJobUnitLine({ projectId, conditionId, kind, id: line.id, except: here });
+        if (r.ok) setListOf(conditionId, r.lines);
         router.refresh();
       } catch (e) {
         setError(actionMessage(e, `The ${kind} was not removed.`));
@@ -1225,6 +1233,13 @@ export function PlanViewer({
   };
   const winCounts = liveCounts("WINDOW", jobWindows.counts);
   const doorCounts = liveCounts("DOOR", jobDoors.counts);
+  // The same for one Windows / Doors takeoff (its list's counts).
+  const countsOf = (conditionId: string) => {
+    const out = { ...(unitCounts[conditionId] ?? {}) };
+    for (const m of measurements) if (m.materialItemId && m.conditionId === conditionId) out[m.materialItemId] = (out[m.materialItemId] ?? 0) - 1;
+    for (const m of shapes) if (m.materialItemId && m.conditionId === conditionId) out[m.materialItemId] = (out[m.materialItemId] ?? 0) + 1;
+    return out;
+  };
 
   // The takeoff list: the takeoffs used on this page (plus the one you're measuring with and any
   // you just picked); "Show all" lists the whole job. A span-table family shows together.
@@ -2585,10 +2600,10 @@ export function PlanViewer({
         e.type === "keydown" &&
         /^[1-9]$/.test(e.key) &&
         (active?.type === "WINDOW" || active?.type === "DOOR") &&
-        (active.type === "WINDOW" ? winList : doorList).lines[Number(e.key) - 1]
+        listOf(active.id)[Number(e.key) - 1]
       ) {
-        // Windows and doors: its number on the job's list picks it (then click the plan).
-        const id = (active.type === "WINDOW" ? winList : doorList).lines[Number(e.key) - 1].id;
+        // Windows and doors: its number on the takeoff's list picks it (then click the plan).
+        const id = listOf(active.id)[Number(e.key) - 1].id;
         setDoorPick((cur) => ({ ...cur, [active.id]: id }));
         if (tool !== "measure") setTool("measure");
       } else if (e.key === "d" || e.key === "D") {
@@ -2622,8 +2637,7 @@ export function PlanViewer({
     tool,
     upperPlacing,
     upperPicking,
-    winList,
-    doorList,
+    lists,
     // (Splitting changes what Enter / Backspace do — without it here, Backspace deleted the area being split.)
     splitting,
   ]);
@@ -2974,16 +2988,29 @@ export function PlanViewer({
       // on a wall). By hand is Measure.
       if (!active || !sheet || active.type !== "OPENING") return;
       if (!unitsPerFoot) return setError("Set the sheet scale first.");
-      if (!vectors || !vectors.length)
-        return setError("Openings can't be detected on scanned sheets. Use Measure.");
       if (e.detail >= 2) return;
       const click = toPage(e.clientX, e.clientY);
+      // Saved quietly, to learn which openings the finder misses (OpeningFindLog).
+      const log = { projectId, sheetId: sheet.id, conditionId: active.id, click, unitsPerFoot, version: OPENING_DETECT_VERSION };
+      if (!vectors || !vectors.length) {
+        void logOpeningFind({ ...log, ok: false, reason: "scanned" });
+        return setError("Openings can't be detected on scanned sheets. Use Measure.");
+      }
+      const t0 = performance.now();
       const o = findOpening(vectors, click, { unitsPerFoot, swings: doorSwings });
-      if (!o) return setFlash("No opening found. Click inside an opening.");
-      if (openingTaken(o.a, o.b)) return setFlash("That opening is already measured. Nothing was added.");
+      const ms = performance.now() - t0;
+      if (!o) {
+        void logOpeningFind({ ...log, ok: false, reason: "none", ms });
+        return setFlash("No opening found. Click inside an opening.");
+      }
+      const found = { ...log, ok: true, a: o.a, b: o.b, widthIn: o.widthIn, ms };
+      if (openingTaken(o.a, o.b)) {
+        void logOpeningFind({ ...found, reason: "taken" });
+        return setFlash("That opening is already measured. Nothing was added.");
+      }
       recentOpenings.current = [...recentOpenings.current.filter((r) => Date.now() - r.at < 3000), { a: o.a, b: o.b, at: Date.now() }];
       setOpeningSnap({ click, a: o.a, b: o.b, key: Date.now() });
-      save(active, [o.a, o.b]);
+      createShape(shapeFor(active, sheet.id, [o.a, o.b]), true, (id) => void logOpeningFind({ ...found, measurementId: id }));
       return;
     }
     if (tool === "findwalls") {
@@ -3774,8 +3801,8 @@ export function PlanViewer({
             >
               ?
             </text>
-          ) : (c.type === "WINDOW" ? winLineNo : doorLineNo).get(door.id) ? (
-            // Its number on the job's window / door list.
+          ) : lineNos.get(c.id)?.get(door.id) ? (
+            // Its number on its takeoff's window / door list.
             <text
               x={x}
               y={y}
@@ -3787,7 +3814,7 @@ export function PlanViewer({
               fill={m.cased === false ? color : "white"}
               pointerEvents="none"
             >
-              {(c.type === "WINDOW" ? winLineNo : doorLineNo).get(door!.id)}
+              {lineNos.get(c.id)?.get(door!.id)}
             </text>
           ) : c.type === "WINDOW" && door ? (
             <line
@@ -6036,13 +6063,13 @@ export function PlanViewer({
                     <UnitListPanel
                       kind="window"
                       parts={winParts}
-                      lines={winList.lines}
-                      counts={winCounts}
+                      lines={listOf(active.id)}
+                      counts={countsOf(active.id)}
                       value={doorPick[active.id] ?? null}
                       onPick={(id) => setDoorPick((cur) => ({ ...cur, [active.id]: id }))}
-                      onAdd={addUnit("window")}
-                      onSet={setUnits("window")}
-                      onRemove={removeUnitLine("window")}
+                      onAdd={addUnit("window", active.id)}
+                      onSet={setUnits("window", active.id)}
+                      onRemove={removeUnitLine("window", active.id)}
                       onAddChoice={addChoice("window")}
                       onAddPart={addPart("window")}
                     />
@@ -6062,13 +6089,13 @@ export function PlanViewer({
                     <UnitListPanel
                       kind="door"
                       parts={doorParts}
-                      lines={doorList.lines}
-                      counts={doorCounts}
+                      lines={listOf(active.id)}
+                      counts={countsOf(active.id)}
                       value={doorPick[active.id] ?? null}
                       onPick={(id) => setDoorPick((cur) => ({ ...cur, [active.id]: id }))}
-                      onAdd={addUnit("door")}
-                      onSet={setUnits("door")}
-                      onRemove={removeUnitLine("door")}
+                      onAdd={addUnit("door", active.id)}
+                      onSet={setUnits("door", active.id)}
+                      onRemove={removeUnitLine("door", active.id)}
                       onAddChoice={addChoice("door")}
                       onAddPart={addPart("door")}
                     />
@@ -6128,8 +6155,8 @@ export function PlanViewer({
               <UnitBidList
                 kind="window"
                 parts={winParts}
-                lines={winList.lines}
-                others={windows.filter((w) => !winLineNo.has(w.id))}
+                lines={bidLines("WINDOW")}
+                others={windows.filter((w) => !bidLines("WINDOW").some((l) => l.id === w.id))}
                 counts={winCounts}
                 bidsHref={`/projects/${projectId}/bids`}
               />
@@ -6165,8 +6192,8 @@ export function PlanViewer({
               <UnitBidList
                 kind="door"
                 parts={doorParts}
-                lines={doorList.lines}
-                others={doors.filter((d) => !doorLineNo.has(d.id))}
+                lines={bidLines("DOOR")}
+                others={doors.filter((d) => !bidLines("DOOR").some((l) => l.id === d.id))}
                 counts={doorCounts}
                 bidsHref={`/projects/${projectId}/bids`}
               />
@@ -6481,15 +6508,15 @@ export function PlanViewer({
                       kind="window"
                       key={sel.m.id}
                       parts={winParts}
-                      lines={winList.lines}
-                      counts={winCounts}
+                      lines={listOf(sel.c.id)}
+                      counts={countsOf(sel.c.id)}
                       value={sel.m.materialItemId ?? null}
                       onPick={(id) => {
                         patchShape(sel.m.id, { materialItemId: id });
                         setDoorPick((cur) => ({ ...cur, [sel.c!.id]: id }));
                       }}
-                      onAdd={addUnit("window")}
-                      onSet={setUnits("window")}
+                      onAdd={addUnit("window", sel.c.id)}
+                      onSet={setUnits("window", sel.c.id)}
                       compact
                     />
                   ) : (
@@ -6497,16 +6524,16 @@ export function PlanViewer({
                       kind="door"
                       key={sel.m.id}
                       parts={doorParts}
-                      lines={doorList.lines}
-                      counts={doorCounts}
+                      lines={listOf(sel.c.id)}
+                      counts={countsOf(sel.c.id)}
                       value={sel.m.materialItemId ?? null}
                       onPick={(id) => {
                         patchShape(sel.m.id, { materialItemId: id });
                         // The next door placed on this takeoff follows the last one picked.
                         setDoorPick((cur) => ({ ...cur, [sel.c!.id]: id }));
                       }}
-                      onAdd={addUnit("door")}
-                      onSet={setUnits("door")}
+                      onAdd={addUnit("door", sel.c.id)}
+                      onSet={setUnits("door", sel.c.id)}
                       compact
                     />
                   )}

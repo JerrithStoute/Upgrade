@@ -78,17 +78,13 @@ export default async function PlanViewerPage({
       .map((d) => ({ id: d.id, name: d.name, widthIn: d.widthIn!, heightIn: d.heightIn!, exterior: d.exterior, style: d.style }));
   const doors = unitsIn("doors");
   const windows = unitsIn("windows");
-  // The job's windows: its short list to pick from, how many of each are on the job, and the company's
-  // own window details. A job from before the list starts with the windows already on it, most-used first.
-  const [windowCounts, doorCounts, windowParts, doorParts] = await Promise.all([
+  // Windows and doors: each Windows / Doors takeoff's short list to pick from, how many of each are placed
+  // (per takeoff, and on the whole job for the bid lists), and the company's own details.
+  const unitConds = new Map(conditions.filter((c) => c.type === "WINDOW" || c.type === "DOOR").map((c) => [c.id, c]));
+  const [placed, windowParts, doorParts] = await Promise.all([
     db.takeoffMeasurement.groupBy({
-      by: ["materialItemId"],
-      where: { condition: { projectId: project.id, type: "WINDOW" }, materialItemId: { not: null } },
-      _count: { _all: true },
-    }),
-    db.takeoffMeasurement.groupBy({
-      by: ["materialItemId"],
-      where: { condition: { projectId: project.id, type: "DOOR" }, materialItemId: { not: null } },
+      by: ["conditionId", "materialItemId"],
+      where: { conditionId: { in: [...unitConds.keys()] }, materialItemId: { not: null } },
       _count: { _all: true },
     }),
     // What the company's windows and doors are described by (Catalog → Windows / Doors).
@@ -100,10 +96,10 @@ export default async function PlanViewerPage({
     const d = byItem.get(i)!;
     return { id: d.id, name: d.name, widthIn: d.widthIn!, heightIn: d.heightIn!, values: itemValues(d) };
   };
-  // A job's list: the saved list, then any placed that aren't on it (from before the list, or brought back
+  // A takeoff's list: the saved list, then any placed that aren't on it (from before the list, or brought back
   // with Ctrl+Z after its line was taken off) — most-used first. Every one placed has its line.
-  const jobList = (ids: Set<string>, saved: string[] | null, counts: Record<string, number>, max: number) => {
-    const listed = saved ? saved.filter((i) => ids.has(i)) : [];
+  const jobList = (ids: Set<string>, saved: string[], counts: Record<string, number>, max: number) => {
+    const listed = saved.filter((i) => ids.has(i));
     return [
       ...listed,
       ...Object.entries(counts)
@@ -112,18 +108,27 @@ export default async function PlanViewerPage({
         .map(([i]) => i),
     ].slice(0, max);
   };
-  const counts = Object.fromEntries(windowCounts.map((c) => [c.materialItemId!, c._count._all]));
-  const jobWindows = {
-    parts: windowParts.parts,
-    counts,
-    lines: jobList(new Set(windows.map((w) => w.id)), project.windowList ? readJobWindows(project.windowList).lines : null, counts, MAX_LINES).map(line),
-  };
-  const dCounts = Object.fromEntries(doorCounts.map((c) => [c.materialItemId!, c._count._all]));
-  const jobDoors = {
-    parts: doorParts.parts,
-    counts: dCounts,
-    lines: jobList(new Set(doors.map((d) => d.id)), project.doorList ? readJobDoors(project.doorList).lines : null, dCounts, MAX_DOOR_LINES).map(line),
-  };
+  const condCounts: Record<string, Record<string, number>> = {};
+  const counts: Record<string, number> = {};
+  const dCounts: Record<string, number> = {};
+  for (const g of placed) {
+    const n = g._count._all;
+    (condCounts[g.conditionId] ??= {})[g.materialItemId!] = n;
+    const job = unitConds.get(g.conditionId)?.type === "WINDOW" ? counts : dCounts;
+    job[g.materialItemId!] = (job[g.materialItemId!] ?? 0) + n;
+  }
+  const windowIds = new Set(windows.map((w) => w.id));
+  const doorIds = new Set(doors.map((d) => d.id));
+  // Each takeoff's list (a new takeoff starts with an empty one).
+  const unitLists = Object.fromEntries(
+    [...unitConds.values()].map((c) => {
+      const win = c.type === "WINDOW";
+      const saved = (win ? readJobWindows(c.unitList) : readJobDoors(c.unitList)).lines;
+      return [c.id, jobList(win ? windowIds : doorIds, saved, condCounts[c.id] ?? {}, win ? MAX_LINES : MAX_DOOR_LINES).map(line)];
+    }),
+  );
+  const jobWindows = { parts: windowParts.parts, counts };
+  const jobDoors = { parts: doorParts.parts, counts: dCounts };
   if (!plan) notFound();
 
   // Revisions: the one this replaces (with its sheets, to compare and bring takeoffs forward) and any newer one.
@@ -264,6 +269,8 @@ export default async function PlanViewerPage({
       windows={windows}
       jobWindows={jobWindows}
       jobDoors={jobDoors}
+      unitLists={unitLists}
+      unitCounts={condCounts}
       codes={{ costCodes: codeChoices, rules: codeRules }}
       codeAlert={<NeedsCodes key="needs-codes" variant="button" projectId={project.id} items={needsCodes} costCodes={codeChoices} rules={codeRules} />}
       projectId={project.id}

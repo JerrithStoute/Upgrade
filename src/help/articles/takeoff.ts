@@ -261,7 +261,7 @@ export const TAKEOFF: HelpArticle[] = [
           "Each item reads like a recipe: **qty** of an item **per** so much of the measurement. For example, 1 sheet per 32 sf of area. The program calculates: measured amount × qty ÷ per, plus waste, rounded up if **Round up** is selected.",
         ],
         items: [
-          { name: "Orders / Add-ons", what: "On a new takeoff: a single line; **Add** opens it. Find the item (or type a new one), enter how many per how much of the measurement, then click **Add**. Selecting an Item List item fills in its unit, price, waste, round-up and cost code; **More…** opens those for editing. A new name is added to the Item List when you save. Click an added item to change it, or × to remove it." },
+          { name: "Orders / Add-ons", what: "On a new takeoff: a single line; **Add** opens it. Find the item (or type a new one), enter how many per how much of the measurement, then click **Add**. Selecting an Item List item fills in its unit, price, waste, round-up and cost code, shown below it to change. A new name is added to the Item List when you save. Click an added item to change it, or × to remove it." },
           { name: "An item's line (editing a takeoff)", what: "One line each: the item, its recipe (\"1 roll per 100 sf · round up\") and its price. Hover over it to see its cost code.", how: "Click the line to edit it in place: the item, the recipe, waste and **Round up**, the price, **This job only** and the cost code. **Save** keeps it; **Remove…** asks for confirmation, then removes it. **+ Add an item** opens the same box empty." },
           { name: "Item", what: "Search the Item List or type a new item. Selecting one fills in its unit, price, waste, round-up and cost code. A new name is added to the Item List when you save." },
           { name: "Cost code", what: "Where this item's cost lands on the estimate and Budget, for this takeoff only. The price is shared with the Item List." },
@@ -411,8 +411,8 @@ export const TAKEOFF: HelpArticle[] = [
     what: "Doors and Windows takeoffs place each door or window on the plan with one click. The program orders the door or window, its header, studs and trim from what you place.",
     how: [
       "Select a **Doors** or **Windows** takeoff on the left and click **Measure**.",
-      "Windows: the card at the top left is this job's window list. Add each window once (its size, like 3050, and a selection for each part your company requires, such as type and color), then click a line, or press its number 1–9, and click the plan where each one goes. The number shows on every window placed.",
-      "Doors work the same way. The card is this job's door list. Add each door once (size like 2868, Int or Ext, and a selection for each part your company requires), then click a line, or press its number 1–9, and click the plan where each one goes. The number shows on every door placed.",
+      "Windows: the card at the top left is this takeoff's window list. Each Windows takeoff has its own list, and a new one starts empty. Add each window once (its size, like 3050, and a selection for each part your company requires, such as type and color), then click a line, or press its number 1–9, and click the plan where each one goes. The number shows on every window placed.",
+      "Doors work the same way. The card is this takeoff's door list (each Doors takeoff has its own, such as Interior doors and Exterior doors). Add each door once (size like 2868, Int or Ext, and a selection for each part your company requires), then click a line, or press its number 1–9, and click the plan where each one goes. The number shows on every door placed.",
       "A red marker with a **?** still needs a door or window assigned (you clicked the plan before selecting one from the list): click it and choose one in **Which door is this?** (or **Which window is this?**).",
     ],
     sections: [
@@ -422,7 +422,7 @@ export const TAKEOFF: HelpArticle[] = [
           "Doors and windows work the same way. What you're asked for each one comes from **Catalog → Doors** and **Catalog → Windows**: your company decides which parts are asked (type, jamb, core, color, or parts of your own like Material) and what the choices are.",
         ],
         items: [
-          { name: "The list", what: "This job's doors (or windows), numbered, with how many are on the job (every sheet). Click one, or press its number (1–9 for the first nine), to place it. It holds as many as the job needs, and every one placed on the job is on it. Int / Ext (doors) and the color (windows) show as a tag at the end of the line: dark when it isn't the default." },
+          { name: "The list", what: "This takeoff's doors (or windows), numbered, with how many are placed with this takeoff (every sheet). Click one, or press its number (1–9 for the first nine), to place it. It holds as many as the takeoff needs, and every one placed with this takeoff is on it. Int / Ext (doors) and the color (windows) show as a tag at the end of the line: dark when it isn't the default." },
           {
             name: "Add door / Add window",
             what: "Type the size in standard notation (2868 is 2'8\" by 6'8\", 3050 is 3'0\" by 5'0\", or 32x80 in inches) and select each part from its dropdown. Each part starts at its default choice; change one and it stays that way for the next one you add. It's added to your Item List under the name the selections create, like \"2868 Int Prehung Hollow 2x4 Jamb\" or \"3050 Single Hung White/Black\", filed with your doors or windows and their cost code. The same selections are the same item every time, on every job.",
@@ -437,7 +437,7 @@ export const TAKEOFF: HelpArticle[] = [
           },
           { name: "⚙", what: "Opens **Catalog → Doors** (or **Windows**) in a new tab, to change which parts are asked and their choices." },
           { name: "✎", what: "Changes one on the list: size or any selection. **Save changes** and every one placed on this job changes with it (the plan, Material list and bid list); for example, doors placed as Slab that should be Prehung are corrected in one save." },
-          { name: "×", what: "Removes one from this job's list. If some are placed, it asks for confirmation and removes them from the plan too. Ctrl+Z restores them (and their line). It remains on the Item List." },
+          { name: "×", what: "Removes one from this takeoff's list. If some are placed, it asks for confirmation and removes them from the plan too. Ctrl+Z restores them (and their line). It remains on the Item List." },
           { name: "Door bid list / Window bid list", what: "How many of each are on the job, with a column for each part, ready for **Send to vendors**. **−** collapses it to a small chip so you can see the plan; click the chip to open it again." },
           { name: "Trim: Cased / Not cased", what: "Windows only: whether this window gets casing." },
           { name: "−", what: "Shrinks the card to a small chip to see more of the plan." },
@@ -787,7 +787,7 @@ export const TAKEOFF: HelpArticle[] = [
           {
             name: "Possible duplicates · N",
             what: "Items that could be the same thing under two names. Each pair is tagged with the reason: **A letter or two off** (a misspelling, with the differing letters marked), **Same size, written differently** (2x4 × 16' and 2x4x16), **Same words, other order** (Casing, Colonial and Colonial Casing), or, for doors and windows, **Same size, nothing different** (the same size, and no conflicting details). Names with different numbers are never paired: 2x4x16 and 2x4x14, 1x4 and 1x6. Appears only when there are some.",
-            how: "Click it. The pills at the top show **All**, **Trim**, **Lumber**, **Doors & windows** or **Other**. For each pair, click **Keep this one** under the one to keep: it keeps its name and price, the other is removed from the Item List, and everything that used it (takeoffs, trim boxes, estimates, bids, the jobs' door and window lists) now uses the one you kept. Or click **Not the same** and the pair won't appear again.",
+            how: "Click it. The pills at the top show **All**, **Trim**, **Lumber**, **Doors & windows** or **Other**. For each pair, click **Keep this one** under the one to keep: it keeps its name and price, the other is removed from the Item List, and everything that used it (takeoffs, trim boxes, estimates, bids, the door and window lists) now uses the one you kept. Or click **Not the same** and the pair won't appear again.",
           },
           { name: "All / category pills", what: "Shows every item, or one category, with how many are in each." },
           { name: "Rename or merge…", what: "On each category's heading in the table: type a new name to rename it, or select another category to merge it into, and click **Save**." },
@@ -827,7 +827,7 @@ export const TAKEOFF: HelpArticle[] = [
     group: "Catalog",
     area: "lists",
     pages: ["/catalog/doors", "/catalog/windows"],
-    what: "**Catalog → Doors** and **Catalog → Windows** define how a door or window is described when you add one to a job's list on the takeoff: which parts are asked, the choices for each, the default, and what goes in its name. Choices are selected, not typed, so the same door gets the same name, and is the same Item List item, on every job.",
+    what: "**Catalog → Doors** and **Catalog → Windows** define how a door or window is described when you add one to a Doors or Windows takeoff's list: which parts are asked, the choices for each, the default, and what goes in its name. Choices are selected, not typed, so the same door gets the same name, and is the same Item List item, on every job.",
     how: [
       "Go to **Catalog → Doors** (or **Windows**).",
       "Turn off what you don't track (for example, clear **Ask** on the Core row if you don't track hollow or solid), add the choices you use, and select the default.",
@@ -839,7 +839,7 @@ export const TAKEOFF: HelpArticle[] = [
         items: [
           { name: "Size", what: "Always asked, entered in standard notation (2868, 3050)." },
           { name: "Ask", what: "Selected: it's asked when one is added, and is in its name and on the bid list. Cleared: never asked, never in the name. Int / Ext is always asked on doors: it files the door as interior or exterior, for its cost code and the bid list." },
-          { name: "Choices", what: "What can be selected. Click **+ Add** on the row, type one and press Enter or click **Add** (add as many as needed, then click **Done**); the **×** on one removes it (doors already created keep their names). The default is shown in blue. A long list shows the first few and **+N more**. Choices can also be added directly from a job's list on the takeoff (**+ Add a choice…**)." },
+          { name: "Choices", what: "What can be selected. Click **+ Add** on the row, type one and press Enter or click **Add** (add as many as needed, then click **Done**); the **×** on one removes it (doors already created keep their names). The default is shown in blue. A long list shows the first few and **+N more**. Choices can also be added directly from a takeoff's list (**+ Add a choice…**)." },
           { name: "Usual", what: "Selected by default when one is added." },
           { name: "In the name", what: "**Always**, or **Only when it isn't the usual**. With Color set to only when it isn't Standard, a white window is \"3050 Single Hung\" and a black one \"3050 Single Hung Black/Black\"." },
           { name: "A part of your own", what: "Something only some doors or windows have. **Choices you pick from** (Material: Wood, Metal, Fiberglass) or **A tick box** (Grids: in the name when it's selected). Click **+ Add a part of your own…**, name it, select how it's answered, click **Add part**, add its choices, and click **Save**. A part of your own has **Remove…** on its row." },
@@ -870,6 +870,7 @@ export const TAKEOFF: HelpArticle[] = [
           { name: "A template's name", what: "Opens it: its takeoffs, each with its items under it. **Edit** beside the name changes the name and description; **← Takeoff templates** returns to the list." },
           { name: "+ Add takeoff / + Add an item", what: "Opens a box to add a takeoff to the template (at the top), or an item to one of its takeoffs (under its items), with **Cancel** at the top. Lumber lines are added on each job from its layout." },
           { name: "Edit (takeoff or item)", what: "Opens it in place. **Remove takeoff…** or **Remove item…** is at the top, next to **Cancel**." },
+          { name: "Drag handle", what: "Left of each takeoff: reorders the template. Jobs get its takeoffs in this order.", how: "Drag the takeoff, or press Alt + ↑ / ↓ on its handle." },
           { name: "Delete template…", what: "Top right. Removes it; jobs that used it keep their takeoffs." },
         ],
         text: ["The fastest way to create a template: set up the takeoffs on a real job, then on the takeoff screen open **Add from your Library** and click **Save this job's takeoffs to your Library…** at the bottom."],

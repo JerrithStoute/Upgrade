@@ -11,6 +11,7 @@ import { ConfirmForm, EmptyState, SubmitButton } from "@/components/ui";
 import { ConditionForm } from "@/app/(app)/projects/[id]/takeoff/_components/condition-form";
 import { AssemblyForm } from "@/app/(app)/projects/[id]/takeoff/_components/assembly-form";
 import { requireView } from "@/lib/auth";
+import { TemplateOrder } from "./template-order";
 import {
   createTemplateCondition,
   createTemplateItem,
@@ -29,7 +30,16 @@ export default async function TakeoffTemplatePage({
   searchParams,
 }: {
   params: Promise<{ templateId: string }>;
-  searchParams: Promise<{ edit?: string; editItem?: string; addItem?: string; add?: string; details?: string; added?: string; updated?: string; kept?: string }>;
+  searchParams: Promise<{
+    edit?: string;
+    editItem?: string;
+    addItem?: string;
+    add?: string;
+    details?: string;
+    added?: string;
+    updated?: string;
+    kept?: string;
+  }>;
 }) {
   await requireView("lists");
   const { templateId } = await params;
@@ -51,7 +61,10 @@ export default async function TakeoffTemplatePage({
     }),
     activeCostCodes(),
     materialItemOptions(),
-    db.memberSize.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }], select: { id: true, name: true, kind: true, soldAs: true, stockLengths: true } }),
+    db.memberSize.findMany({
+      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+      select: { id: true, name: true, kind: true, soldAs: true, stockLengths: true },
+    }),
     loadCodeRules(),
     db.spanTable.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }], select: { id: true, name: true, use: true } }),
   ]);
@@ -103,7 +116,12 @@ export default async function TakeoffTemplatePage({
               Edit
             </Link>
           </div>
-          <ConfirmForm action={deleteTakeoffTemplate} hidden={hidden} message={`Delete the template "${template.name}"? Jobs that used it keep their takeoffs.`} variant="ghost">
+          <ConfirmForm
+            action={deleteTakeoffTemplate}
+            hidden={hidden}
+            message={`Delete the template "${template.name}"? Jobs that used it keep their takeoffs.`}
+            variant="ghost"
+          >
             <span className="text-xs text-rose-600">Delete template…</span>
           </ConfirmForm>
         </div>
@@ -149,120 +167,153 @@ export default async function TakeoffTemplatePage({
         {template.conditions.length === 0 ? (
           <EmptyState icon={Layers} title="No takeoffs in this template" description="Add the takeoffs you measure on this kind of job." />
         ) : (
-          template.conditions.map((c) => {
-            const facts = [
-              CONDITION_TYPE_LABELS[c.type as ConditionType] ?? c.type,
-              c.memberSize,
-              c.type === "FRAMING" ? `${num(c.spacing, 2)}" o.c.` : null,
-              c.pitch > 0 ? `${num(c.pitch, 2)}/12${c.type === "HIP_VALLEY" && c.pitch2 != null && c.pitch2 !== c.pitch ? ` & ${num(c.pitch2, 2)}/12` : ""} pitch` : null,
-              metricLabel(c.metric),
-            ].filter(Boolean);
-            return (
-              <div key={c.id} id={`condition-${c.id}`} className="scroll-mt-24 border-b border-slate-100 last:border-b-0">
-                {edit === c.id ? (
-                  <div className="bg-blue-50/40 px-4 py-3">
-                    {boxHead(
-                      `Edit ${c.name}`,
-                      `${base}#condition-${c.id}`,
-                      <ConfirmForm action={deleteTemplateCondition} hidden={{ ...hidden, id: c.id }} message={`Remove "${c.name}" from this template?`} variant="ghost">
-                        <span className="text-xs text-rose-600">Remove takeoff…</span>
-                      </ConfirmForm>,
+          <TemplateOrder
+            templateId={template.id}
+            rows={template.conditions.map((c) => {
+              const facts = [
+                CONDITION_TYPE_LABELS[c.type as ConditionType] ?? c.type,
+                c.memberSize,
+                c.type === "FRAMING" ? `${num(c.spacing, 2)}" o.c.` : null,
+                c.pitch > 0
+                  ? `${num(c.pitch, 2)}/12${c.type === "HIP_VALLEY" && c.pitch2 != null && c.pitch2 !== c.pitch ? ` & ${num(c.pitch2, 2)}/12` : ""} pitch`
+                  : null,
+                metricLabel(c.metric),
+              ].filter(Boolean);
+              return {
+                id: c.id,
+                name: c.name,
+                node: (
+                  <div id={`condition-${c.id}`} className="scroll-mt-24 border-b border-slate-100">
+                    {edit === c.id ? (
+                      <div className="bg-blue-50/40 py-3 pl-6 pr-4">
+                        {boxHead(
+                          `Edit ${c.name}`,
+                          `${base}#condition-${c.id}`,
+                          <ConfirmForm
+                            action={deleteTemplateCondition}
+                            hidden={{ ...hidden, id: c.id }}
+                            message={`Remove "${c.name}" from this template?`}
+                            variant="ghost"
+                          >
+                            <span className="text-xs text-rose-600">Remove takeoff…</span>
+                          </ConfirmForm>,
+                        )}
+                        <ConditionForm
+                          action={updateTemplateCondition}
+                          hidden={hidden}
+                          costCodes={costCodes}
+                          codeRules={codeRules}
+                          memberSizes={memberSizes}
+                          spanTables={spanTables}
+                          itemOptions={items}
+                          values={c}
+                        />
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 bg-slate-50/70 py-2 pl-6 pr-4">
+                        <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: c.color }} />
+                        <span className="text-sm font-medium text-slate-900">{c.name}</span>
+                        <span className="text-xs text-slate-500">{facts.join(" · ")}</span>
+                        <Link href={`${base}?edit=${c.id}#condition-${c.id}`} scroll={false} className={`${link} ml-auto`} aria-label={`Edit ${c.name}`}>
+                          Edit
+                        </Link>
+                      </div>
                     )}
-                    <ConditionForm
-                      action={updateTemplateCondition}
-                      hidden={hidden}
-                      costCodes={costCodes}
-                      codeRules={codeRules}
-                      memberSizes={memberSizes}
-                      spanTables={spanTables}
-                      itemOptions={items}
-                      values={c}
-                    />
-                  </div>
-                ) : (
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 bg-slate-50/70 px-4 py-2">
-                    <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: c.color }} />
-                    <span className="text-sm font-medium text-slate-900">{c.name}</span>
-                    <span className="text-xs text-slate-500">{facts.join(" · ")}</span>
-                    <Link href={`${base}?edit=${c.id}#condition-${c.id}`} scroll={false} className={`${link} ml-auto`} aria-label={`Edit ${c.name}`}>
-                      Edit
-                    </Link>
-                  </div>
-                )}
-                <div className="px-4 py-2 pl-8">
-                  {c.items.length > 0 ? (
-                    <div className="overflow-x-auto">
-                      <table className="w-full min-w-[560px] text-sm">
-                        <thead className="text-xs text-slate-500">
-                          <tr>
-                            <th className="py-1 pr-3 text-left font-normal">Item</th>
-                            <th className="py-1 pr-3 text-left font-normal">Formula</th>
-                            <th className="py-1 pr-3 text-right font-normal">Price</th>
-                            <th />
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {c.items.map((item) =>
-                            editItem === item.id ? (
-                              <tr key={item.id} className="border-t border-slate-100">
-                                <td colSpan={4} className="bg-blue-50/40 px-3 py-3">
-                                  {boxHead(
-                                    `Edit ${item.description}`,
-                                    `${base}#condition-${c.id}`,
-                                    <ConfirmForm action={deleteTemplateItem} hidden={{ ...hidden, id: item.id }} message={`Remove "${item.description}"?`} variant="ghost">
-                                      <span className="text-xs text-rose-600">Remove item…</span>
-                                    </ConfirmForm>,
-                                  )}
-                                  <AssemblyForm action={updateTemplateItem} hidden={hidden} condition={c} costCodes={costCodes} items={items} values={item} />
-                                </td>
+                    <div className="px-4 py-2 pl-8">
+                      {c.items.length > 0 ? (
+                        <div className="overflow-x-auto">
+                          <table className="w-full min-w-[560px] text-sm">
+                            <thead className="text-xs text-slate-500">
+                              <tr>
+                                <th className="py-1 pr-3 text-left font-normal">Item</th>
+                                <th className="py-1 pr-3 text-left font-normal">Formula</th>
+                                <th className="py-1 pr-3 text-right font-normal">Price</th>
+                                <th />
                               </tr>
-                            ) : (
-                              <tr key={item.id} className="border-t border-slate-100 align-top">
-                                <td className="py-1.5 pr-3 text-slate-900">
-                                  {item.description}
-                                  {item.costCode ? <span className="block text-xs text-slate-500">{costCodeLabel(item.costCode)}</span> : null}
-                                </td>
-                                <td className="py-1.5 pr-3 text-xs text-slate-600">
-                                  {num(item.qty, 4)} {item.unit} per {num(item.per, 4)} {metricUnit(item.metric)} of{" "}
-                                  {metricLabel(item.metric)
-                                    .replace(/ \(.*\)$/, "")
-                                    .toLowerCase()}
-                                  {item.wastePct > 0 ? ` + ${num(item.wastePct, 1)}%` : ""}
-                                  {item.roundUp ? " · round up" : ""}
-                                </td>
-                                <td className="whitespace-nowrap py-1.5 pr-3 text-right text-xs text-slate-600">
-                                  {item.materialItem ? `Item List ${money(item.materialItem.unitCost)}/${item.materialItem.unit}` : `${money(item.unitCost)}/${item.unit}`}
-                                </td>
-                                <td className="py-1.5 text-right">
-                                  <Link href={`${base}?editItem=${item.id}#condition-${c.id}`} scroll={false} className={link} aria-label={`Edit ${item.description}`}>
-                                    Edit
-                                  </Link>
-                                </td>
-                              </tr>
-                            ),
-                          )}
-                        </tbody>
-                      </table>
+                            </thead>
+                            <tbody>
+                              {c.items.map((item) =>
+                                editItem === item.id ? (
+                                  <tr key={item.id} className="border-t border-slate-100">
+                                    <td colSpan={4} className="bg-blue-50/40 px-3 py-3">
+                                      {boxHead(
+                                        `Edit ${item.description}`,
+                                        `${base}#condition-${c.id}`,
+                                        <ConfirmForm
+                                          action={deleteTemplateItem}
+                                          hidden={{ ...hidden, id: item.id }}
+                                          message={`Remove "${item.description}"?`}
+                                          variant="ghost"
+                                        >
+                                          <span className="text-xs text-rose-600">Remove item…</span>
+                                        </ConfirmForm>,
+                                      )}
+                                      <AssemblyForm
+                                        action={updateTemplateItem}
+                                        hidden={hidden}
+                                        condition={c}
+                                        costCodes={costCodes}
+                                        items={items}
+                                        values={item}
+                                      />
+                                    </td>
+                                  </tr>
+                                ) : (
+                                  <tr key={item.id} className="border-t border-slate-100 align-top">
+                                    <td className="py-1.5 pr-3 text-slate-900">
+                                      {item.description}
+                                      {item.costCode ? <span className="block text-xs text-slate-500">{costCodeLabel(item.costCode)}</span> : null}
+                                    </td>
+                                    <td className="py-1.5 pr-3 text-xs text-slate-600">
+                                      {num(item.qty, 4)} {item.unit} per {num(item.per, 4)} {metricUnit(item.metric)} of{" "}
+                                      {metricLabel(item.metric)
+                                        .replace(/ \(.*\)$/, "")
+                                        .toLowerCase()}
+                                      {item.wastePct > 0 ? ` + ${num(item.wastePct, 1)}%` : ""}
+                                      {item.roundUp ? " · round up" : ""}
+                                    </td>
+                                    <td className="whitespace-nowrap py-1.5 pr-3 text-right text-xs text-slate-600">
+                                      {item.materialItem
+                                        ? `Item List ${money(item.materialItem.unitCost)}/${item.materialItem.unit}`
+                                        : `${money(item.unitCost)}/${item.unit}`}
+                                    </td>
+                                    <td className="py-1.5 text-right">
+                                      <Link
+                                        href={`${base}?editItem=${item.id}#condition-${c.id}`}
+                                        scroll={false}
+                                        className={link}
+                                        aria-label={`Edit ${item.description}`}
+                                      >
+                                        Edit
+                                      </Link>
+                                    </td>
+                                  </tr>
+                                ),
+                              )}
+                            </tbody>
+                          </table>
+                        </div>
+                      ) : null}
+                      {addItem === c.id ? (
+                        <div className="mt-1 rounded-lg bg-blue-50/40 px-3 py-3">
+                          {boxHead(isMemberType(c.type) ? "Add an add-on item" : "Add an item", `${base}#condition-${c.id}`)}
+                          <AssemblyForm action={createTemplateItem} hidden={hidden} condition={c} costCodes={costCodes} items={items} />
+                        </div>
+                      ) : (
+                        <p className="py-1 text-xs text-slate-500">
+                          {c.items.length === 0 ? "No items yet · " : null}
+                          <Link href={`${base}?addItem=${c.id}#condition-${c.id}`} scroll={false} className={link}>
+                            {isMemberType(c.type) ? "+ Add an add-on item (hangers, ties, blocking, sheathing…)" : "+ Add an item"}
+                          </Link>
+                          {isMemberType(c.type) ? <span className="ml-2">Lumber lines are added on each job from its layout.</span> : null}
+                        </p>
+                      )}
                     </div>
-                  ) : null}
-                  {addItem === c.id ? (
-                    <div className="mt-1 rounded-lg bg-blue-50/40 px-3 py-3">
-                      {boxHead(isMemberType(c.type) ? "Add an add-on item" : "Add an item", `${base}#condition-${c.id}`)}
-                      <AssemblyForm action={createTemplateItem} hidden={hidden} condition={c} costCodes={costCodes} items={items} />
-                    </div>
-                  ) : (
-                    <p className="py-1 text-xs text-slate-500">
-                      {c.items.length === 0 ? "No items yet · " : null}
-                      <Link href={`${base}?addItem=${c.id}#condition-${c.id}`} scroll={false} className={link}>
-                        {isMemberType(c.type) ? "+ Add an add-on item (hangers, ties, blocking, sheathing…)" : "+ Add an item"}
-                      </Link>
-                      {isMemberType(c.type) ? <span className="ml-2">Lumber lines are added on each job from its layout.</span> : null}
-                    </p>
-                  )}
-                </div>
-              </div>
-            );
-          })
+                  </div>
+                ),
+              };
+            })}
+          />
         )}
       </section>
     </div>

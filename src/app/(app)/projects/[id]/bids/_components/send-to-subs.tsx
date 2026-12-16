@@ -12,7 +12,7 @@ type Plan = { id: string; name: string; folder: string; size: number };
 const fileSize = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
 /**
- * Send to subs: the trade (cost codes) to bid, the subs — ticked for you if they bid that code (or add one
+ * Send to subs: what to price (what the sub sees), the cost code (optional, yours only), the subs — ticked for you if they bid that code (or add one
  * here) — the job's plans to go with it, when it's due and a note. Send makes each sub's bid and opens its
  * email to read over and send: a link to the plans and a page to send their price, nothing attached.
  */
@@ -41,6 +41,7 @@ export function SendToSubs({
   const [find, setFind] = useState("");
   const [chosen, setChosen] = useState<Set<string>>(() => new Set(initialVendors.filter((v) => v.codes.some((c) => startCodes.includes(c))).map((v) => v.id)));
   const [touched, setTouched] = useState(false);
+  const [scope, setScope] = useState("");
   const noEmail = vendors.filter((v) => chosen.has(v.id) && !v.email).map((v) => v.name);
   // The plan sheets go by default; other documents when you tick them.
   const [files, setFiles] = useState<Set<string>>(() => new Set(plans.filter((p) => p.folder === "Plans").map((p) => p.id)));
@@ -71,8 +72,15 @@ export function SendToSubs({
       ))}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div className="space-y-3">
+          <label className="block">
+            <span className="label">What to price</span>
+            <input name="scope" className="input" maxLength={120} value={scope} onChange={(e) => setScope(e.target.value)} placeholder="Plumbing per plans" />
+            <span className="mt-1 block text-xs text-slate-500">
+              {picked.size > 1 ? "Several cost codes: the sub sees each code's name to price them separately." : "The sub sees this. Blank: “Price per plans”."}
+            </span>
+          </label>
           <div>
-            <p className="label">Trade</p>
+            <p className="label">Cost code (optional)</p>
             <div className="relative mb-1.5">
               <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
               <input
@@ -99,7 +107,7 @@ export function SendToSubs({
               ))}
               {shown.length === 0 ? <li className="py-1 text-xs text-slate-500">No matching cost code. Add it in Settings → Cost codes.</li> : null}
             </ul>
-            <p className="mt-1 text-xs text-slate-500">The sub prices each trade separately. Select more than one if they bid them together.</p>
+            <p className="mt-1 text-xs text-slate-500">Only you see it: for comparing bids and putting the price on the budget. Several: the sub prices each one.</p>
           </div>
           <div>
             <p className="label">Plans to send</p>
@@ -170,13 +178,13 @@ export function SendToSubs({
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <SubmitButton size="xs" pendingText="Making…" disabled={!picked.size || !chosen.size}>
+        <SubmitButton size="xs" pendingText="Making…" disabled={!chosen.size}>
           <HardHat className="h-3.5 w-3.5" /> Send to {chosen.size || ""} sub{chosen.size === 1 ? "" : "s"}
         </SubmitButton>
-        <span className={cn("text-xs", picked.size && chosen.size ? "text-slate-600" : "text-slate-400")}>
-          {picked.size && chosen.size
+        <span className={cn("text-xs", chosen.size ? "text-slate-600" : "text-slate-400")}>
+          {chosen.size
             ? `Next, each sub's email opens for you to review and send, with a link to ${files.size ? `the plans (${files.size} file${files.size === 1 ? "" : "s"})` : "send their bid (no plans picked)"}.${noEmail.length ? ` No email on file for ${noEmail.join(", ")} — type it in their email.` : ""}`
-            : "Select the trade and the recipients."}
+            : "Select the subs."}
         </span>
       </div>
     </form>

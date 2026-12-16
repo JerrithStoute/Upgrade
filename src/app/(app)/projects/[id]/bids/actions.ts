@@ -383,6 +383,8 @@ export const takeBids = friendly(async function takeBids(fd: FormData) {
 
 /**
  * Send to subs: a bid for each sub picked — the trades (cost codes) picked, one line each for their price,
+ * or, with no cost code, one line named by "What to price" (the sub never sees your cost codes then;
+ * one cost code + What to price: they see that name, the code stays yours for comparing and the budget),
  * with the job's plans picked (they open them from the bid's page) and when it's due. Each one's email window
  * opens next, to read over and send.
  */
@@ -392,14 +394,19 @@ export const requestSubBids = friendly(async function requestSubBids(fd: FormDat
   const back = (msg: string) => redirect(`${bidsPath(project.id)}?error=${encodeURIComponent(msg)}#subs`);
   const codeIds = Array.from(new Set(fd.getAll("code").map(String)));
   const vendorIds = Array.from(new Set(fd.getAll("vendor").map(String)));
-  if (!codeIds.length) back("Select the trade (cost code) to bid.");
   if (!vendorIds.length) back("Select at least one sub.");
   const [codes, vendors, files] = await Promise.all([
     db.costCode.findMany({ where: { id: { in: codeIds } }, orderBy: [{ sortOrder: "asc" }, { code: "asc" }] }),
     db.vendor.findMany({ where: { id: { in: vendorIds } } }),
     db.fileAsset.findMany({ where: { id: { in: fd.getAll("plan").map(String) }, projectId: project.id, folder: { in: PLAN_FOLDERS } }, select: { id: true } }),
   ]);
-  if (!codes.length) back("This cost code is no longer on your list. Reload the page and select again.");
+  if (codeIds.length && !codes.length) back("This cost code is no longer on your list. Reload the page and select again.");
+  const scope = str(fd, "scope").replace(/\s+/g, " ").slice(0, 120);
+  const named = scope || "Price per plans";
+  // No cost code: one line, kept apart in the comparison by its name. One code: named for the sub when asked.
+  const tradeLines = codes.length
+    ? codes.map((c) => ({ key: `trade:${c.id}`, codeKey: c.id, codeLabel: codeLabelOf(c), name: codes.length === 1 && scope ? scope : codeLabelOf(c) }))
+    : [{ key: "trade:none", codeKey: `none:${named.toLowerCase().slice(0, 60)}`, codeLabel: named, name: named }];
   if (!vendors.length) back("This sub is no longer on your vendor list. Reload the page and select again.");
   // (Midday: the same date in every US time zone.)
   const due = /^\d{4}-\d{2}-\d{2}$/.test(str(fd, "due")) ? new Date(`${str(fd, "due")}T12:00:00Z`) : null;
@@ -421,11 +428,8 @@ export const requestSubBids = friendly(async function requestSubBids(fd: FormDat
         notes: note,
         planFileIds: files.length ? JSON.stringify(files.map((f) => f.id)) : null,
         lines: {
-          create: codes.map((c, i) => ({
-            key: `trade:${c.id}`,
-            codeKey: c.id,
-            codeLabel: codeLabelOf(c),
-            name: codeLabelOf(c),
+          create: tradeLines.map((t, i) => ({
+            ...t,
             unit: "ls",
             quantity: 1,
             sortOrder: i,
@@ -440,7 +444,7 @@ export const requestSubBids = friendly(async function requestSubBids(fd: FormDat
     projectId: project.id,
     userId: user.id,
     type: "bid.requested",
-    description: `Sub bid${made.length === 1 ? "" : "s"} ${made.join(", ")} — ${codes.map(codeLabelOf).join(", ")}${files.length ? `, ${files.length} plan file${files.length === 1 ? "" : "s"}` : ""}`,
+    description: `Sub bid${made.length === 1 ? "" : "s"} ${made.join(", ")} — ${tradeLines.map((t) => t.codeLabel).join(", ")}${files.length ? `, ${files.length} plan file${files.length === 1 ? "" : "s"}` : ""}`,
   });
   revalidateBids(project.id);
   // Their email windows open on the page, one after another, to read over and send.

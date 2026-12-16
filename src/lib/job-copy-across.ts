@@ -84,7 +84,8 @@ async function readSource(projectId: string) {
     if (i.materialItemId) itemIds.add(i.materialItemId);
   }
   // The door and window lists name items by id.
-  for (const list of [project.windowList, project.doorList]) for (const m of (list ?? "").matchAll(/"([a-z0-9]{20,40})"/g)) itemIds.add(m[1]);
+  for (const list of [project.windowList, project.doorList, ...conditions.map((c) => c.unitList)])
+    for (const m of (list ?? "").matchAll(/"([a-z0-9]{20,40})"/g)) itemIds.add(m[1]);
   const items = await db.materialItem.findMany({ where: { id: { in: [...itemIds] } } });
   for (const i of items) if (i.costCodeId) codeIds.add(i.costCodeId);
   const [codes, sizes, spans, params] = await Promise.all([
@@ -225,6 +226,7 @@ export async function copyJobAcross(opts: CopyAcross) {
                 costCodeId: code(cond.costCodeId),
                 memberSizeId: cond.memberSizeId ? (sizeMap.get(cond.memberSizeId) ?? null) : null,
                 spanTableId: cond.spanTableId ? (spanMap.get(cond.spanTableId) ?? null) : null,
+                unitList: remapIds(cond.unitList, itemMap),
               } as never,
             });
             condMap.set(cond.id, made.id);
