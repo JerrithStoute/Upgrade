@@ -1,7 +1,7 @@
 import { byCategory, type SheetLine, type SheetSpec } from "./estimate-sheet";
 import { NO_VIEW } from "./proposal-options";
 import { evaluateFormula, formulaRefs } from "./formula";
-import { followTable, followTax, tableProfitPct, tableTaxPct, type MarkupRow } from "./markup";
+import { followCostType, followTable, followTax, tableProfitPct, tableTaxPct, type MarkupRow } from "./markup";
 import { settleSales, usesSales } from "./sales-price";
 
 /**
@@ -40,27 +40,64 @@ export function formulaQty(formula: string, values: Record<string, number>) {
 
 export type SheetAction =
   | { type: "reset"; state: SheetState }
-  | { type: "header"; patch: Partial<Pick<SheetState, "basePrice" | "totalSqFt">> }
+  | {
+      type: "header";
+      patch: Partial<Pick<SheetState, "basePrice" | "totalSqFt">>;
+    }
   /** A job parameter's value: every item whose formula uses it updates. */
   | { type: "paramValue"; id: string; value: number | null }
   /** The Markup, Margin & Tax table changed: lines still at the old table profit % follow it. */
   | { type: "markup"; rows: MarkupRow[] }
-  | { type: "spec"; spec: string; patch: Partial<Omit<SheetSpec, "key" | "id" | "lines">> }
-  | { type: "line"; spec: string; line: string; patch: Partial<Omit<SheetLine, "key" | "id">> }
+  | {
+      type: "spec";
+      spec: string;
+      patch: Partial<Omit<SheetSpec, "key" | "id" | "lines">>;
+    }
+  | {
+      type: "line";
+      spec: string;
+      line: string;
+      patch: Partial<Omit<SheetLine, "key" | "id">>;
+    }
   /** spec null: into whichever item `before` is in, just above that line. */
-  | { type: "addLine"; spec: string | null; key: string; markupPct: number; init?: Partial<SheetLine>; before?: string | null }
+  | {
+      type: "addLine";
+      spec: string | null;
+      key: string;
+      markupPct: number;
+      init?: Partial<SheetLine>;
+      before?: string | null;
+    }
   | { type: "addSpec"; category: string; key: string; name?: string }
   | { type: "duplicateSpec"; spec: string; key: string; lineKeys: string[] }
   | { type: "renameCategory"; from: string; to: string }
   | { type: "deleteSpec"; spec: string }
   | { type: "deleteCategory"; category: string }
   | { type: "deleteLines"; lines: string[] }
-  | { type: "patchLines"; lines: string[]; patch: Partial<Omit<SheetLine, "key" | "id">> }
-  | { type: "specLines"; spec: string; patch: (l: SheetLine) => Partial<SheetLine> }
+  | {
+      type: "patchLines";
+      lines: string[];
+      patch: Partial<Omit<SheetLine, "key" | "id">>;
+    }
+  | {
+      type: "specLines";
+      spec: string;
+      patch: (l: SheetLine) => Partial<SheetLine>;
+    }
   /** toSpec null: into whichever item `before` is in. */
-  | { type: "moveLine"; line: string; toSpec: string | null; before: string | null }
+  | {
+      type: "moveLine";
+      line: string;
+      toSpec: string | null;
+      before: string | null;
+    }
   /** toCategory null: into whichever category `before` is in. */
-  | { type: "moveSpec"; spec: string; toCategory: string | null; before: string | null }
+  | {
+      type: "moveSpec";
+      spec: string;
+      toCategory: string | null;
+      before: string | null;
+    }
   | { type: "moveCategory"; category: string; before: string | null }
   /** Several categories into one division (Move to division): at its end, or a new division right after the first one's. */
   | { type: "moveSpecs"; specs: string[]; toCategory: string }
@@ -186,7 +223,10 @@ function reduce(state: SheetState, a: SheetAction): SheetState {
       }
       return edit(
         state,
-        mapSpec(state.specs, a.spec, (s) => ({ ...s, lines: s.lines.map((l) => (l.key === a.line ? { ...l, ...patch } : l)) })),
+        mapSpec(state.specs, a.spec, (s) => ({
+          ...s,
+          lines: s.lines.map((l) => (l.key === a.line ? { ...l, ...patch } : l)),
+        })),
       );
     }
     case "markup": {
@@ -197,7 +237,11 @@ function reduce(state: SheetState, a: SheetAction): SheetState {
           const tax = followTax(state.markup, a.rows, l);
           if (pct === null && tax === null) return l;
           changed = true;
-          return { ...l, ...(pct !== null ? { markupPct: pct } : {}), ...(tax !== null ? { taxPct: tax } : {}) };
+          return {
+            ...l,
+            ...(pct !== null ? { markupPct: pct } : {}),
+            ...(tax !== null ? { taxPct: tax } : {}),
+          };
         });
         return changed ? { ...s, lines } : s;
       });
@@ -228,7 +272,10 @@ function reduce(state: SheetState, a: SheetAction): SheetState {
           const lines = [...s.lines];
           const at = a.before ? lines.findIndex((l) => l.key === a.before) : -1;
           // Taxed when the table's tax rows cover its cost type.
-          const init = { taxPct: tableTaxPct(state.markup, a.init?.costType ?? "MATERIAL"), ...a.init };
+          const init = {
+            taxPct: tableTaxPct(state.markup, a.init?.costType ?? "MATERIAL"),
+            ...a.init,
+          };
           lines.splice(at === -1 ? lines.length : at, 0, newLine(a.key, a.markupPct, init));
           return { ...s, lines };
         }),
@@ -250,7 +297,14 @@ function reduce(state: SheetState, a: SheetAction): SheetState {
         key: a.key,
         name: `${src.name} (copy)`,
         // Copies aren't tied to the takeoff (it would update both) and aren't re-added to the Item List.
-        lines: src.lines.map((l, j) => ({ ...l, id: null, key: a.lineKeys[j], fromTakeoff: false, takeoffKey: null, takeoffStopped: null })),
+        lines: src.lines.map((l, j) => ({
+          ...l,
+          id: null,
+          key: a.lineKeys[j],
+          fromTakeoff: false,
+          takeoffKey: null,
+          takeoffStopped: null,
+        })),
       };
       const specs = [...state.specs];
       specs.splice(i + 1, 0, copy);
@@ -282,13 +336,28 @@ function reduce(state: SheetState, a: SheetAction): SheetState {
       const keys = new Set(a.lines);
       return edit(
         state,
-        state.specs.map((s) => (s.lines.some((l) => keys.has(l.key)) ? { ...s, lines: s.lines.map((l) => (keys.has(l.key) ? { ...l, ...unlink(a.patch) } : l)) } : s)),
+        state.specs.map((s) =>
+          s.lines.some((l) => keys.has(l.key))
+            ? {
+                ...s,
+                lines: s.lines.map((l) => {
+                  if (!keys.has(l.key)) return l;
+                  // A new cost type: profit and tax follow it, as on one line.
+                  const follow = a.patch.costType !== undefined && a.patch.costType !== l.costType ? followCostType(state.markup, l, a.patch.costType) : {};
+                  return { ...l, ...follow, ...unlink(a.patch) };
+                }),
+              }
+            : s,
+        ),
       );
     }
     case "specLines":
       return edit(
         state,
-        mapSpec(state.specs, a.spec, (s) => ({ ...s, lines: s.lines.map((l) => ({ ...l, ...unlink(a.patch(l)) })) })),
+        mapSpec(state.specs, a.spec, (s) => ({
+          ...s,
+          lines: s.lines.map((l) => ({ ...l, ...unlink(a.patch(l)) })),
+        })),
       );
     case "moveLine": {
       if (a.line === a.before) return state;

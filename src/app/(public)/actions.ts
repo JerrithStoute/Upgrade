@@ -1,6 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
+import { guessCostType } from "@/lib/estimate-sheet";
 import { redirect } from "next/navigation";
 import { db, systemDb } from "@/lib/db";
 import { stationLog } from "@/lib/station-auth";
@@ -84,7 +85,7 @@ export async function signUp(_prev: FormState, fd: FormData): Promise<FormState>
   const company = await systemDb.company.create({ data: { name: companyName, notifyRules: "{}" } });
   const user = await runAsCompany(company.id, async () => {
     const u = await db.user.create({ data: { email, name, passwordHash: await hashPassword(password), role: "ADMIN", passwordChangedAt: new Date(), ...termsAcceptance() } });
-    if (starter) await db.costCode.createMany({ data: STARTER_COST_CODES.map((c, i) => ({ code: c.code, name: c.name, division: c.division, sortOrder: i })) });
+    if (starter) await db.costCode.createMany({ data: STARTER_COST_CODES.map((c, i) => ({ code: c.code, name: c.name, division: c.division, costType: guessCostType(c.name), sortOrder: i })) });
     if (starterLumber) await addStarterLumber();
     // A made-up house to explore first (sample-job.ts) — after the cost codes, so it files under theirs.
     if (sampleJob) await addSampleJob(u.id);

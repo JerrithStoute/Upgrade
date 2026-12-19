@@ -71,13 +71,29 @@ export async function importCoConstructJob(companyId: string, est: CcEstimate, p
 
     // Cost codes by code; any missing are added (under the division CoConstruct had them in).
     const codes = new Map<string, string>();
-    for (const cc of await db.costCode.findMany({ select: { id: true, code: true } })) if (cc.code) codes.set(cc.code.trim(), cc.id);
+    // Each code's type: its lines take it (a code added here takes the type CoConstruct had).
+    const typeOfCode = new Map<string, string>();
+    for (const cc of await db.costCode.findMany({
+      select: { id: true, code: true, costType: true },
+    }))
+      if (cc.code) {
+        codes.set(cc.code.trim(), cc.id);
+        typeOfCode.set(cc.code.trim(), cc.costType);
+      }
     const codeOf = async (i: CcItem, division: string) => {
       if (!i.code) return null;
       const have = codes.get(i.code);
       if (have) return have;
-      const made = await db.costCode.create({ data: { code: i.code, name: i.codeName || i.code, division: plainName(division) || "Other" } });
+      const made = await db.costCode.create({
+        data: {
+          code: i.code,
+          name: i.codeName || i.code,
+          division: plainName(division) || "Other",
+          costType: i.costType,
+        },
+      });
       codes.set(i.code, made.id);
+      typeOfCode.set(i.code, i.costType);
       return made.id;
     };
 
@@ -101,7 +117,16 @@ export async function importCoConstructJob(companyId: string, est: CcEstimate, p
       },
     });
     for (const [i, p] of household.slice(1).entries())
-      await db.clientPerson.create({ data: { clientId: client.id, firstName: p.firstName, lastName: p.lastName || client.lastName, email: p.email, phone: p.phone, sort: i + 1 } });
+      await db.clientPerson.create({
+        data: {
+          clientId: client.id,
+          firstName: p.firstName,
+          lastName: p.lastName || client.lastName,
+          email: p.email,
+          phone: p.phone,
+          sort: i + 1,
+        },
+      });
     const project = await db.project.create({
       data: {
         number: await nextProjectNumber(),
@@ -136,7 +161,15 @@ export async function importCoConstructJob(companyId: string, est: CcEstimate, p
       });
 
       // The estimate: Division → Category → Items, and a selection for each category that is one.
-      const finals: { sel: string; title: string; category: string; choice: string; price: number; allowance: number; code: string | null }[] = [];
+      const finals: {
+        sel: string;
+        title: string;
+        category: string;
+        choice: string;
+        price: number;
+        allowance: number;
+        code: string | null;
+      }[] = [];
       const chosen: typeof finals = [];
       let sort = 0;
       for (const { c, p } of cats.filter((x) => x.p.role === "ESTIMATE")) {
@@ -167,7 +200,7 @@ export async function importCoConstructJob(companyId: string, est: CcEstimate, p
             unit: i.unit,
             unitCost: i.unitCost,
             markupPct: i.markupPct,
-            costType: i.costType,
+            costType: (i.code && typeOfCode.get(i.code.trim())) || i.costType,
             costCodeId: await codeOf(i, c.division),
             isAllowance,
             notes: i.notes,
@@ -177,8 +210,15 @@ export async function importCoConstructJob(companyId: string, est: CcEstimate, p
         if (!p.selection) continue;
 
         // Its allowance figured the way the selections page does (with or without profit, per the company).
-        const company = await db.company.findFirst({ select: { allowanceProfit: true } });
-        const allowance = isAllowance ? allowanceAmount(rows.map((r) => ({ ...r, isOptional: false })), company?.allowanceProfit ?? false) : 0;
+        const company = await db.company.findFirst({
+          select: { allowanceProfit: true },
+        });
+        const allowance = isAllowance
+          ? allowanceAmount(
+              rows.map((r) => ({ ...r, isOptional: false })),
+              company?.allowanceProfit ?? false,
+            )
+          : 0;
         const ch = choiceOf(c, p);
         const sel = await db.selection.create({
           data: {
@@ -196,9 +236,18 @@ export async function importCoConstructJob(companyId: string, est: CcEstimate, p
         // Its comments in CoConstruct (not CoConstruct's own "see change log" notes). Shared with nobody: team only.
         if (info?.comments.length)
           await db.selectionComment.createMany({
-            data: info.comments.map((m) => ({ selectionId: sel.id, authorName: m.by || "CoConstruct", body: m.body, internal: !m.shared, createdAt: when(m.when) ?? now })),
+            data: info.comments.map((m) => ({
+              selectionId: sel.id,
+              authorName: m.by || "CoConstruct",
+              body: m.body,
+              internal: !m.shared,
+              createdAt: when(m.when) ?? now,
+            })),
           });
-        await db.estimateSpec.update({ where: { id: spec.id }, data: { selectionId: sel.id } });
+        await db.estimateSpec.update({
+          where: { id: spec.id },
+          data: { selectionId: sel.id },
+        });
         if (ch) {
           const first = ch.name.split("\n")[0];
           const opt = await db.selectionOption.create({
@@ -210,10 +259,21 @@ export async function importCoConstructJob(companyId: string, est: CcEstimate, p
               cost: ch.price,
             },
           });
-          await db.selection.update({ where: { id: sel.id }, data: { chosenOptionId: opt.id } });
+          await db.selection.update({
+            where: { id: sel.id },
+            data: { chosenOptionId: opt.id },
+          });
           const diff = cents(ch.price - allowance);
           if (diff)
-            (p.status === "FINAL" ? finals : chosen).push({ sel: sel.id, title: c.name, category: division, choice: opt.name, price: ch.price, allowance, code: rows[0]?.costCodeId ?? null });
+            (p.status === "FINAL" ? finals : chosen).push({
+              sel: sel.id,
+              title: c.name,
+              category: division,
+              choice: opt.name,
+              price: ch.price,
+              allowance,
+              code: rows[0]?.costCodeId ?? null,
+            });
         }
       }
 
@@ -221,7 +281,14 @@ export async function importCoConstructJob(companyId: string, est: CcEstimate, p
       const approve = (id: string, when: Date) =>
         db.changeOrder.update({
           where: { id },
-          data: { status: "APPROVED", sentAt: when, clientApproval: true, clientApprovedAt: when, decidedAt: when, decidedBy: `${job.clientFirst} ${job.clientLast}`.trim() },
+          data: {
+            status: "APPROVED",
+            sentAt: when,
+            clientApproval: true,
+            clientApprovedAt: when,
+            decidedAt: when,
+            decidedBy: `${job.clientFirst} ${job.clientLast}`.trim(),
+          },
         });
       const plain = { profitMode: "NONE", profitValue: 0, taxPct: 0 };
       // A category's lines on a change order (their profit in the lines).
@@ -267,7 +334,11 @@ export async function importCoConstructJob(companyId: string, est: CcEstimate, p
           date: p.coDate,
           make: async () => {
             const cc = extra ? changeOrderNamed(extra.pd, extra.match.get(c.row)?.changeOrder ?? null) : null;
-            const co = await newChangeOrder(project.id, { title: p.coTitle.trim() || plainName(c.name), reason: REASON, description: cc?.text || c.choice });
+            const co = await newChangeOrder(project.id, {
+              title: p.coTitle.trim() || plainName(c.name),
+              reason: REASON,
+              description: cc?.text || c.choice,
+            });
             await db.changeOrder.update({ where: { id: co.id }, data: plain });
             if (!c.items.length && cc) await ccLines(co.id, cc);
             else await categoryLines(co.id, c, p.skip);
@@ -284,14 +355,23 @@ export async function importCoConstructJob(companyId: string, est: CcEstimate, p
         made.push({
           date,
           make: async () => {
-            const co = await newChangeOrder(project.id, { title: cc.title.trim() || "Change order", reason: `${REASON} — ${cc.status}`, description: cc.text });
+            const co = await newChangeOrder(project.id, {
+              title: cc.title.trim() || "Change order",
+              reason: `${REASON} — ${cc.status}`,
+              description: cc.text,
+            });
             await db.changeOrder.update({ where: { id: co.id }, data: plain });
             if (cat?.items.length) await categoryLines(co.id, cat, []);
             else await ccLines(co.id, cc);
             const when = day(date);
             await db.changeOrder.update({
               where: { id: co.id },
-              data: { status, sentAt: when, decidedAt: when, decidedBy: status === "DECLINED" ? `${job.clientFirst} ${job.clientLast}`.trim() : null },
+              data: {
+                status,
+                sentAt: when,
+                decidedAt: when,
+                decidedBy: status === "DECLINED" ? `${job.clientFirst} ${job.clientLast}`.trim() : null,
+              },
             });
           },
         });
@@ -303,7 +383,11 @@ export async function importCoConstructJob(companyId: string, est: CcEstimate, p
       // The choices' over/under: final ones on one change order, the rest on the draft the app keeps in step.
       const selectionsCo = async (list: typeof finals, approved: boolean, auto: boolean) => {
         if (!list.length) return;
-        const co = await newChangeOrder(project.id, { title: "Selections", reason: approved ? `${REASON} — final choices` : "Client selections", autoSelections: auto });
+        const co = await newChangeOrder(project.id, {
+          title: "Selections",
+          reason: approved ? `${REASON} — final choices` : "Client selections",
+          autoSelections: auto,
+        });
         await db.changeOrder.update({ where: { id: co.id }, data: plain });
         for (const [k, s] of list.entries())
           await db.changeOrderItem.create({
@@ -334,7 +418,14 @@ export async function importCoConstructJob(companyId: string, est: CcEstimate, p
       for (const f of files) {
         const meta = await saveUpload(f, project.id);
         saved.push(meta.storagePath);
-        await db.fileAsset.create({ data: { projectId: project.id, ...meta, folder: "Documents", clientVisible: false } });
+        await db.fileAsset.create({
+          data: {
+            projectId: project.id,
+            ...meta,
+            folder: "Documents",
+            clientVisible: false,
+          },
+        });
       }
       if (extra) await bringInZipExtras(project.id, extra, saved, now);
     } catch (err) {
@@ -352,19 +443,33 @@ export async function importCoConstructJob(companyId: string, est: CcEstimate, p
 async function bringInZipExtras(projectId: string, extra: CcZipExtra, saved: string[], now: Date) {
   const { pd } = extra;
   // The team, by name: a message or task by "Jessica Stoute" is hers here too.
-  const team = await db.user.findMany({ where: { role: { in: ["ADMIN", "STAFF"] } }, select: { id: true, name: true } });
+  const team = await db.user.findMany({
+    where: { role: { in: ["ADMIN", "STAFF"] } },
+    select: { id: true, name: true },
+  });
   const person = (name: string | null) => (name ? (team.find((u) => u.name.trim().toLowerCase() === name.trim().toLowerCase())?.id ?? null) : null);
 
   // The messages: one conversation, oldest first, for the team (open it to the client from Messages).
   if (pd.messages.length) {
     const list = pd.messages.map((m) => ({ ...m, at: when(m.when) ?? now })).sort((a, b) => a.at.getTime() - b.at.getTime());
     const thread = await db.messageThread.create({
-      data: { projectId, subject: "Messages from CoConstruct", clientVisible: false, createdAt: list[0].at, lastMessageAt: list[list.length - 1].at },
+      data: {
+        projectId,
+        subject: "Messages from CoConstruct",
+        clientVisible: false,
+        createdAt: list[0].at,
+        lastMessageAt: list[list.length - 1].at,
+      },
     });
     await db.message.createMany({
       data: list.map((m) => {
         const authorId = person(m.by);
-        return { threadId: thread.id, authorId, body: authorId || !m.by ? m.body : `${m.by}: ${m.body}`, createdAt: m.at };
+        return {
+          threadId: thread.id,
+          authorId,
+          body: authorId || !m.by ? m.body : `${m.by}: ${m.body}`,
+          createdAt: m.at,
+        };
       }),
     });
   }
@@ -380,7 +485,9 @@ async function bringInZipExtras(projectId: string, extra: CcZipExtra, saved: str
     const meta = await saveUpload(new File([new Uint8Array(bytes)], f.name), projectId);
     saved.push(meta.storagePath);
     const folder = photos.has(f.name.toLowerCase()) || IMAGE.test(f.name) ? "Photos" : "Documents";
-    await db.fileAsset.create({ data: { projectId, ...meta, folder, clientVisible: false } });
+    await db.fileAsset.create({
+      data: { projectId, ...meta, folder, clientVisible: false },
+    });
   }
 
   // The schedule: CoConstruct's tasks (its phase rows become phases), dates as they stand, and what each waits on.

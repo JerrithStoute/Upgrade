@@ -108,7 +108,7 @@ async function matchLists(src: Source) {
   let order = theirCodes.reduce((m, c) => Math.max(m, c.sortOrder), 0);
   for (const c of src.codes) {
     const hit = theirCodes.find((t) => (c.code && t.code ? lower(t.code) === lower(c.code) : false)) ?? theirCodes.find((t) => lower(t.name) === lower(c.name));
-    const id = hit?.id ?? (await db.costCode.create({ data: { code: c.code, name: c.name, division: c.division, sortOrder: ++order } })).id;
+    const id = hit?.id ?? (await db.costCode.create({ data: { code: c.code, name: c.name, division: c.division, costType: c.costType, sortOrder: ++order } })).id;
     codeMap.set(c.id, id);
   }
 

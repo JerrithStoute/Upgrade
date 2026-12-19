@@ -1,8 +1,31 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { allowanceExtras, asMarkup, followTable, followTax, parseMarkupTable, startingTable, tableExtras, tableProfitPct, tableTaxPct, taxRateFor, type MarkupRow } from "./markup";
+import {
+  allowanceExtras,
+  asMarkup,
+  followCostType,
+  followTable,
+  followTax,
+  parseMarkupTable,
+  startingTable,
+  tableExtras,
+  tableProfitPct,
+  tableTaxPct,
+  taxRateFor,
+  type MarkupRow,
+} from "./markup";
 
-const row = (p: Partial<MarkupRow>): MarkupRow => ({ id: "x", name: "", kind: "PROFIT", pct: 0, basis: "MARKUP", appliesTo: "ALL", costCodeId: null, inAllowance: false, ...p });
+const row = (p: Partial<MarkupRow>): MarkupRow => ({
+  id: "x",
+  name: "",
+  kind: "PROFIT",
+  pct: 0,
+  basis: "MARKUP",
+  appliesTo: "ALL",
+  costCodeId: null,
+  inAllowance: false,
+  ...p,
+});
 const lines = [
   { quantity: 1, unitCost: 10000, costType: "MATERIAL" },
   { quantity: 1, unitCost: 6000, costType: "LABOR" },
@@ -58,5 +81,18 @@ describe("markup, margin & tax table", () => {
   it("starts from your profit % when nothing is saved", () => {
     assert.deepEqual(parseMarkupTable(null, 18), startingTable(18));
     assert.deepEqual(parseMarkupTable("garbage", 18), startingTable(18));
+  });
+});
+
+describe("a line's new cost type", () => {
+  const rows = [row({ kind: "PROFIT", pct: 20 }), row({ id: "t", kind: "TAX", pct: 8.25, appliesTo: "MATERIAL" })];
+  it("drops tax a Material line had from the table when it becomes Subcontractor", () => {
+    assert.deepEqual(followCostType(rows, { costType: "MATERIAL", markupPct: 20, taxPct: 8.25 }, "SUBCONTRACTOR"), { costType: "SUBCONTRACTOR", markupPct: 20, taxPct: 0 });
+  });
+  it("taxes a line that becomes Material", () => {
+    assert.equal(followCostType(rows, { costType: "LABOR", markupPct: 20, taxPct: 0 }, "MATERIAL").taxPct, 8.25);
+  });
+  it("keeps tax and profit set by hand", () => {
+    assert.deepEqual(followCostType(rows, { costType: "LABOR", markupPct: 35, taxPct: 5 }, "MATERIAL"), { costType: "MATERIAL" });
   });
 });

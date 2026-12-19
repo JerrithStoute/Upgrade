@@ -427,6 +427,8 @@ model CostCode {
   // How often prices under this code go stale (lumber every 3 weeks, windows every 6 months…): blank = never.
   priceRecheckEvery Int?
   priceRecheckUnit  String? // days | weeks | months
+  // What every new estimate line with this code is: MATERIAL | LABOR | SUBCONTRACTOR | EQUIPMENT | OTHER (tax and profit follow it).
+  costType          String   @default("MATERIAL")
   // Added by the sample job for a company that started blank: removed with it, unless used since.
   fromSample        Boolean  @default(false)
   createdAt         DateTime @default(now())

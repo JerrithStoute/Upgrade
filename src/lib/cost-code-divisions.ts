@@ -1,4 +1,4 @@
-export type SheetCostCode = { id: string; code: string | null; name: string; division: string };
+export type SheetCostCode = { id: string; code: string | null; name: string; division: string; costType?: string };
 
 /**
  * Cost codes grouped by division, in your list's order. Leaves out a stray

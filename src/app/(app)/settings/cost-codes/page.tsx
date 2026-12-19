@@ -9,6 +9,7 @@ import { STARTER_COST_CODES } from "@/lib/starter-cost-codes";
 import { CostCodeCsvImport } from "./_components/csv-import";
 import { CostCodeTable } from "./_components/cost-code-table";
 import { RECHECK_UNITS } from "@/lib/price-recheck";
+import { COST_TYPES } from "@/lib/estimate-sheet";
 
 /** "Recheck prices every [3] [weeks]" — blank = this code's prices never go stale. */
 function RecheckInputs({ every, unit, form, id }: { every?: number | null; unit?: string | null; form?: string; id?: string }) {
@@ -45,7 +46,17 @@ export default async function CostCodesSettingsPage({ searchParams }: { searchPa
   const codes = await db.costCode.findMany({
     // Sort order first so groups appear in the order they were entered / imported.
     orderBy: [{ sortOrder: "asc" }, { code: "asc" }, { name: "asc" }, { id: "asc" }],
-    include: { _count: { select: { estimateItems: true, templateItems: true, changeOrderItems: true, expenses: true, selections: true } } },
+    include: {
+      _count: {
+        select: {
+          estimateItems: true,
+          templateItems: true,
+          changeOrderItems: true,
+          expenses: true,
+          selections: true,
+        },
+      },
+    },
   });
   const divisions = [...new Set(codes.map((c) => c.division))];
   const existingForImport = codes.map((c) => ({
@@ -55,7 +66,10 @@ export default async function CostCodesSettingsPage({ searchParams }: { searchPa
     division: c.division,
     refs: Object.values(c._count).reduce((a, b) => a + b, 0),
   }));
-  const groups = divisions.map((d) => ({ division: d, codes: codes.filter((c) => c.division === d) }));
+  const groups = divisions.map((d) => ({
+    division: d,
+    codes: codes.filter((c) => c.division === d),
+  }));
   // The NAHB-style starter codes you don't have yet (matched by code number), by group.
   const haveCodes = new Set(codes.map((c) => c.code).filter(Boolean));
   const missing = STARTER_COST_CODES.filter((c) => !haveCodes.has(c.code));
@@ -71,7 +85,8 @@ export default async function CostCodesSettingsPage({ searchParams }: { searchPa
 
       {starter ? (
         <p className="flex items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">
-          <CheckCircle2 className="h-4 w-4" /> Added {starter} cost code{starter === "1" ? "" : "s"} from the starter list. Rename or turn off any you don&apos;t use.
+          <CheckCircle2 className="h-4 w-4" /> Added {starter} cost code
+          {starter === "1" ? "" : "s"} from the starter list. Rename or turn off any you don&apos;t use.
         </p>
       ) : null}
 
@@ -87,7 +102,9 @@ export default async function CostCodesSettingsPage({ searchParams }: { searchPa
         >
           <form action={addStarterCostCodes} className="space-y-4">
             <p className="text-sm text-slate-600">
-              Organized the way the NAHB chart of accounts groups construction costs: 1000 Preparation, 2000 Excavation & Foundation, 3000 Rough Structure, 4000 Full Enclosure, 5000 Finishing Trades, 6000 Completion & Inspection. Common residential codes to start from (not the official NAHB list); rename, add to or turn off any of them. Codes you already have, by number, are not changed.
+              Organized the way the NAHB chart of accounts groups construction costs: 1000 Preparation, 2000 Excavation & Foundation, 3000 Rough Structure, 4000 Full Enclosure,
+              5000 Finishing Trades, 6000 Completion & Inspection. Common residential codes to start from (not the official NAHB list); rename, add to or turn off any of them.
+              Codes you already have, by number, are not changed.
             </p>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {missingGroups.map((g) => (
@@ -148,6 +165,16 @@ export default async function CostCodesSettingsPage({ searchParams }: { searchPa
             <Field label="Sort order" htmlFor="new-sort">
               <input id="new-sort" name="sortOrder" type="number" className="input" defaultValue={(codes.length + 1) * 10} />
             </Field>
+            <Field label="Type" htmlFor="new-type" hint="New estimate lines with this code take it.">
+              <select id="new-type" name="costType" className="input" defaultValue="">
+                <option value="">From the name</option>
+                {COST_TYPES.map((t) => (
+                  <option key={t.value} value={t.value}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
             <Field label="Recheck prices every" htmlFor="new-recheck" hint="Leave blank for never. Examples: lumber 3 weeks, windows 6 months.">
               <RecheckInputs id="new-recheck" />
             </Field>
@@ -160,9 +187,16 @@ export default async function CostCodesSettingsPage({ searchParams }: { searchPa
         <EmptyState icon={Hash} title="No cost codes" description="Add cost codes to organize estimates, change orders and expenses." />
       ) : (
         <Card>
-          <CardHeader title="Cost code library" description={`${codes.filter((c) => c.active).length} active · ${codes.length} total across ${divisions.length} groups`}
+          <CardHeader
+            title="Cost code library"
+            description={`${codes.filter((c) => c.active).length} active · ${codes.length} total across ${divisions.length} groups`}
             actions={
-              <a href="/settings/cost-codes/export" download className={buttonClasses("secondary", "sm")} title="A CSV file in the layout Import from CSV reads, for another company">
+              <a
+                href="/settings/cost-codes/export"
+                download
+                className={buttonClasses("secondary", "sm")}
+                title="A CSV file in the layout Import from CSV reads, for another company"
+              >
                 <FileDown className="mr-1.5 h-4 w-4" /> Export to CSV
               </a>
             }
@@ -180,6 +214,7 @@ export default async function CostCodesSettingsPage({ searchParams }: { searchPa
                 active: c.active,
                 priceRecheckEvery: c.priceRecheckEvery,
                 priceRecheckUnit: c.priceRecheckUnit,
+                costType: c.costType,
                 refs: Object.values(c._count).reduce((a, b) => a + b, 0),
                 refsTitle: `${c._count.estimateItems} estimate items · ${c._count.templateItems} template items · ${c._count.changeOrderItems} change order items · ${c._count.expenses} expenses · ${c._count.selections} selections`,
                 label: costCodeLabel(c, " "),

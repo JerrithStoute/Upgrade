@@ -40,7 +40,18 @@ export const newRowId = () => `r${Date.now().toString(36)}${++seq}`;
 
 /** The table you start with: one profit row at your starting profit %. */
 export function startingTable(profitPct: number): MarkupRow[] {
-  return [{ id: "profit", name: "Builder profit", kind: "PROFIT", pct: profitPct, basis: "MARKUP", appliesTo: "ALL", costCodeId: null, inAllowance: false }];
+  return [
+    {
+      id: "profit",
+      name: "Builder profit",
+      kind: "PROFIT",
+      pct: profitPct,
+      basis: "MARKUP",
+      appliesTo: "ALL",
+      costCodeId: null,
+      inAllowance: false,
+    },
+  ];
 }
 
 export function parseMarkupTable(json: string | null | undefined, fallbackProfit: number): MarkupRow[] {
@@ -108,7 +119,13 @@ export function startingProfit(companyTable: string | null | undefined) {
   return tableProfitPct(parseMarkupTable(companyTable, 20), "ALL") ?? 20;
 }
 
-type Line = { quantity: number; unitCost: number; costType: string; isOptional?: boolean; taxPct?: number | null };
+type Line = {
+  quantity: number;
+  unitCost: number;
+  costType: string;
+  isOptional?: boolean;
+  taxPct?: number | null;
+};
 
 /**
  * The amounts the overhead / other rows add on top of the lines. Each is % of the cost of
@@ -121,11 +138,20 @@ export function tableExtras(rows: MarkupRow[], lines: Line[]) {
     .filter((r) => r.kind !== "PROFIT" && r.kind !== "TAX" && r.pct > 0)
     .map((r) => {
       const base = included.filter((l) => applies(r, l.costType)).reduce((n, l) => n + l.quantity * l.unitCost, 0);
-      return { row: r, amount: Math.round(((base * asMarkup(r)) / 100) * 100) / 100 };
+      return {
+        row: r,
+        amount: Math.round(((base * asMarkup(r)) / 100) * 100) / 100,
+      };
     });
   const sum = (xs: typeof out) => Math.round(xs.reduce((n, x) => n + x.amount, 0) * 100) / 100;
   const taxTotal = Math.round(included.reduce((n, l) => n + (l.quantity * l.unitCost * (l.taxPct ?? 0)) / 100, 0) * 100) / 100;
-  return { rows: out, overhead: out, overheadTotal: sum(out), taxTotal, total: sum(out) };
+  return {
+    rows: out,
+    overhead: out,
+    overheadTotal: sum(out),
+    taxTotal,
+    total: sum(out),
+  };
 }
 
 /** What the rows marked "include in client allowance amounts" add to an allowance (its lines' share). */
@@ -145,4 +171,19 @@ export function followTable(oldRows: MarkupRow[], newRows: MarkupRow[], line: { 
   const after = tableProfitPct(newRows, line.costType);
   if (after === null || before === after) return null;
   return before !== null && Math.abs(line.markupPct - before) < 1e-6 ? after : null;
+}
+
+/**
+ * A line's new cost type: profit still at the table's % for its old type takes the new type's,
+ * and tax as the table has it for the old type follows the new type's (same as on the estimate).
+ */
+export function followCostType(rows: MarkupRow[], line: { costType: string; markupPct: number; taxPct: number }, costType: string) {
+  const out: { costType: string; markupPct?: number; taxPct?: number } = {
+    costType,
+  };
+  const before = tableProfitPct(rows, line.costType);
+  const after = tableProfitPct(rows, costType);
+  if (before !== null && after !== null && Math.abs(line.markupPct - before) < 1e-6) out.markupPct = after;
+  if (Math.abs(line.taxPct - tableTaxPct(rows, line.costType)) < 1e-6) out.taxPct = tableTaxPct(rows, costType);
+  return out;
 }

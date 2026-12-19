@@ -1,6 +1,7 @@
 "use server";
 
 import { randomBytes } from "crypto";
+import { guessCostType } from "@/lib/estimate-sheet";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { db, systemDb } from "@/lib/db";
@@ -50,7 +51,7 @@ export async function addCompany(_prev: AddCompanyState, fd: FormData): Promise<
         ...termsAcceptance(),
       },
     });
-    if (starter) await db.costCode.createMany({ data: STARTER_COST_CODES.map((c, i) => ({ code: c.code, name: c.name, division: c.division, sortOrder: i })) });
+    if (starter) await db.costCode.createMany({ data: STARTER_COST_CODES.map((c, i) => ({ code: c.code, name: c.name, division: c.division, costType: guessCostType(c.name), sortOrder: i })) });
     if (starterLumber) await addStarterLumber();
     if (sampleJob) await addSampleJob(u.id);
     await logActivity({ userId: u.id, type: "company.created", description: `${me.name} created ${companyName}` });

@@ -7,7 +7,8 @@ import { parseMarkupTable, tableTaxPct } from "./markup";
 import { guessCostType, rollupTakeoff } from "./estimate-sheet";
 import { divisionCategories } from "./estimate-categories";
 import { detailChanges, mergeNote, parseAutoNote, parseSnapshot, toSnapshot, type ChangeLine, type SnapRow } from "./takeoff-changes";
-import { usesTakeoffWaste,
+import {
+  usesTakeoffWaste,
   addMetrics,
   assemblyQuantity,
   emptyMetrics,
@@ -60,14 +61,24 @@ import { stalePrices } from "./stale-prices";
  * plus, for joists/rafters, the price of each board length (for packing by cost).
  */
 export async function loadConditions(projectId: string) {
-  const [found, lengthSubs] = await Promise.all([findConditions(projectId), db.jobSubstitution.findMany({ where: { projectId, fromLen: { not: null } } })]);
+  const [found, lengthSubs] = await Promise.all([
+    findConditions(projectId),
+    db.jobSubstitution.findMany({
+      where: { projectId, fromLen: { not: null } },
+    }),
+  ]);
   // A length substituted on this job ("2x6 × 26'" → 28'): its takeoffs don't use that length.
   const conditions = withLengthSubstitutions(found, lengthSubs);
   return withSizeBands(await withLengthPrices(conditions));
 }
 
 /** Joist pieces of an area that are ordered under another size, given to that size's takeoff: the sheet they're on and their lengths. */
-export type BandExtra = { sheet: Awaited<ReturnType<typeof findConditions>>[number]["measurements"][number]["sheet"]; angle: number; pitch: number | null; lengths: number[] };
+export type BandExtra = {
+  sheet: Awaited<ReturnType<typeof findConditions>>[number]["measurements"][number]["sheet"];
+  angle: number;
+  pitch: number | null;
+  lengths: number[];
+};
 
 /**
  * Joists/rafters broken where they're held up (joist-pieces.ts): a joist crossing a wall or beam
@@ -80,8 +91,16 @@ export type BandExtra = { sheet: Awaited<ReturnType<typeof findConditions>>[numb
  * `bandSplit.extra`: pieces other areas give this takeoff; `bandSplit.pieces`: every piece of a
  * shape and the takeoff it's under, for the plan to draw and label.
  */
-function withSizeBands<T extends Awaited<ReturnType<typeof findConditions>>[number] & { lengthPrices?: LengthPrices | null }>(conditions: T[]) {
-  const empty = { own: new Map<string, number[]>(), extra: [] as BandExtra[], pieces: new Map<string, MemberPiece[][]>() };
+function withSizeBands<
+  T extends Awaited<ReturnType<typeof findConditions>>[number] & {
+    lengthPrices?: LengthPrices | null;
+  },
+>(conditions: T[]) {
+  const empty = {
+    own: new Map<string, number[]>(),
+    extra: [] as BandExtra[],
+    pieces: new Map<string, MemberPiece[][]>(),
+  };
   if (!conditions.some((c) => c.type === "FRAMING")) return conditions.map((c) => ({ ...c, bandSplit: empty }));
 
   // What holds joists up, sheet by sheet: the walls and beams traced on it (and which each piece is part of).
@@ -121,9 +140,17 @@ function withSizeBands<T extends Awaited<ReturnType<typeof findConditions>>[numb
       const upf = m.sheet.unitsPerFoot;
       const held = supports.get(m.sheetId);
       if (!upf || m.isDeduction || !held?.length) continue;
-      const shape = { points: parsePoints(m.points), arcs: parseArcs(m.points), angle: m.angle, pitch: m.pitch };
+      const shape = {
+        points: parsePoints(m.points),
+        arcs: parseArcs(m.points),
+        angle: m.angle,
+        pitch: m.pitch,
+      };
       const mine = parseSections(m.sections);
-      const { pieces: split, whole } = joistPieces(calc, shape, upf, held, { keys: supportKeys.get(m.sheetId), through: mine.through });
+      const { pieces: split, whole } = joistPieces(calc, shape, upf, held, {
+        keys: supportKeys.get(m.sheetId),
+        through: mine.through,
+      });
       const sizeFor = (span: number) => (table && !m.sizeLocked ? pickSize(table, span, c.spacing).size : null);
       const auto = table && !m.sizeLocked ? sizePieces(split, (span) => sizeFor(span)) : null;
       // What the table calls for, then your size for a bay over it.
@@ -137,7 +164,11 @@ function withSizeBands<T extends Awaited<ReturnType<typeof findConditions>>[numb
       // than the pieces broken on it (at real prices only — joist-pieces.ts).
       if (c.packMode === "CHEAPEST") {
         const takeoffOf = (size: string | null) => (size ? bySize.get(itemNameKey(size)) : undefined) ?? c;
-        const priced = (f: (typeof conditions)[number]) => ({ stockLengths: f.stockLengths, soldAs: f.memberSizeRef?.soldAs, lengthPrices: f.lengthPrices });
+        const priced = (f: (typeof conditions)[number]) => ({
+          stockLengths: f.stockLengths,
+          soldAs: f.memberSizeRef?.soldAs,
+          lengthPrices: f.lengthPrices,
+        });
         split.forEach((row, i) => {
           // A joist with a bay you sized yourself, or broken on a wall you said to break on, stays as you set it.
           if (row.length < 2 || picked[i].some((x) => x) || row.slice(0, -1).some((p) => mine.breaks.includes(p.to))) return;
@@ -146,7 +177,17 @@ function withSizeBands<T extends Awaited<ReturnType<typeof findConditions>>[numb
           if (!wholeIsCheaper(costs, boardCost(whole[i].lengthFt, priced(takeoffOf(wholeSize))))) return;
           // One board over the walls it crossed: they show as walls it runs through (Break splits it there again).
           const over = [...new Set([...row.flatMap((p) => p.over ?? []), ...row.slice(0, -1).map((p) => p.to)])];
-          split[i] = [{ a: 0, b: 1, spanFt: whole[i].spanFt, lengthFt: whole[i].lengthFt, from: row[0].from, to: row[row.length - 1].to, over }];
+          split[i] = [
+            {
+              a: 0,
+              b: 1,
+              spanFt: whole[i].spanFt,
+              lengthFt: whole[i].lengthFt,
+              from: row[0].from,
+              to: row[row.length - 1].to,
+              over,
+            },
+          ];
           picked[i] = [null];
           bays[i] = [bays[i][0]];
           if (tableSizes) tableSizes[i] = [wholeSize];
@@ -187,7 +228,10 @@ function withSizeBands<T extends Awaited<ReturnType<typeof findConditions>>[numb
       for (const [to, ls] of away) extra.set(to, [...(extra.get(to) ?? []), { sheet: m.sheet, angle: m.angle, pitch: m.pitch, lengths: ls }]);
     }
   }
-  return conditions.map((c) => ({ ...c, bandSplit: { own, extra: extra.get(c.id) ?? [], pieces } }));
+  return conditions.map((c) => ({
+    ...c,
+    bandSplit: { own, extra: extra.get(c.id) ?? [], pieces },
+  }));
 }
 
 /**
@@ -202,14 +246,28 @@ async function withLengthPrices<T extends Awaited<ReturnType<typeof findConditio
   };
   const priced = conditions.filter((c) => c.type === "FRAMING" && (c.memberSizeRef?.soldAs ?? "STOCK") === "STOCK");
   const keys = new Set(priced.flatMap((c) => lengthsOf(c).map((l) => itemNameKey(lumberItemName(c.memberSize, c.name, l)))));
-  const list = keys.size ? await db.materialItem.findMany({ where: { nameKey: { in: Array.from(keys) } }, select: { nameKey: true, unitCost: true } }) : [];
+  const list = keys.size
+    ? await db.materialItem.findMany({
+        where: { nameKey: { in: Array.from(keys) } },
+        select: { nameKey: true, unitCost: true },
+      })
+    : [];
   const listPrice = new Map(list.map((i) => [i.nameKey, i.unitCost]));
   // Prices from the bids taken on this job, by item name.
   const projectId = priced[0]?.projectId;
   const awarded = projectId
     ? await db.bidAward.findMany({
         where: { projectId, bid: { kind: "MATERIAL" } },
-        select: { bid: { select: { lines: { where: { unitPrice: { not: null }, substitute: null }, select: { name: true, unitPrice: true } } } } },
+        select: {
+          bid: {
+            select: {
+              lines: {
+                where: { unitPrice: { not: null }, substitute: null },
+                select: { name: true, unitPrice: true },
+              },
+            },
+          },
+        },
       })
     : [];
   const bidPrice = new Map<string, number>();
@@ -233,19 +291,48 @@ function findConditions(projectId: string) {
     orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
     include: {
       costCode: { select: { id: true, code: true, name: true } },
-      memberSizeRef: { select: { id: true, name: true, kind: true, widthIn: true, depthIn: true, boardFeet: true, soldAs: true } },
+      memberSizeRef: {
+        select: {
+          id: true,
+          name: true,
+          kind: true,
+          widthIn: true,
+          depthIn: true,
+          boardFeet: true,
+          soldAs: true,
+        },
+      },
       spanTable: true,
       items: {
         orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
         include: {
           costCode: { select: { code: true, name: true, division: true } },
-          materialItem: { select: { id: true, name: true, category: true, sku: true, vendor: true, unitCost: true } },
+          materialItem: {
+            select: {
+              id: true,
+              name: true,
+              category: true,
+              sku: true,
+              vendor: true,
+              unitCost: true,
+            },
+          },
         },
       },
       measurements: {
         include: {
-          sheet: { select: { id: true, name: true, pageNumber: true, unitsPerFoot: true, plan: { select: { id: true, name: true } } } },
-          materialItem: { select: { id: true, name: true, widthIn: true, heightIn: true } },
+          sheet: {
+            select: {
+              id: true,
+              name: true,
+              pageNumber: true,
+              unitsPerFoot: true,
+              plan: { select: { id: true, name: true } },
+            },
+          },
+          materialItem: {
+            select: { id: true, name: true, widthIn: true, heightIn: true },
+          },
         },
       },
     },
@@ -259,11 +346,23 @@ export type ConditionTotals = {
   quantity: number; // primary metric, before waste
   quantityWithWaste: number;
   unit: string;
-  bySheet: { sheetId: string; label: string; planId: string; pageNumber: number; metrics: Metrics; unscaled: boolean }[];
+  bySheet: {
+    sheetId: string;
+    label: string;
+    planId: string;
+    pageNumber: number;
+    metrics: Metrics;
+    unscaled: boolean;
+  }[];
   cutList: [number, number][]; // boards to order, waste included: [stock length, count]
   neededList: [number, number][]; // the packed boards before waste
   waste: { length: number; count: number } | null; // joists/rafters: the waste boards in cutList
-  pack: { mode: PackMode; noPrices?: boolean; cost: number | null; estimated: number[] } | null; // joists/rafters: how it was packed
+  pack: {
+    mode: PackMode;
+    noPrices?: boolean;
+    cost: number | null;
+    estimated: number[];
+  } | null; // joists/rafters: how it was packed
   memberCuts: number[]; // joists/rafters: every member's length (ft), for comparing packings
   wall: Record<string, number>; // walls & openings: material quantities by "wall:<key>" / "opening:<key>"
   wallLines: AutoLine[];
@@ -314,7 +413,18 @@ function computeTotals(c: LoadedCondition): ConditionTotals {
   // …and the joists other areas of the family hand to this size.
   for (const x of c.bandSplit?.extra ?? [])
     shapes.push({
-      m: { points: [], arcs: [], holes: [], isDeduction: false, angle: x.angle, pitch: x.pitch, pitch2: null, height: null, door: null, memberLengths: x.lengths },
+      m: {
+        points: [],
+        arcs: [],
+        holes: [],
+        isDeduction: false,
+        angle: x.angle,
+        pitch: x.pitch,
+        pitch2: null,
+        height: null,
+        door: null,
+        memberLengths: x.lengths,
+      },
       unitsPerFoot: x.sheet.unitsPerFoot,
       sheet: x.sheet,
     });
@@ -339,7 +449,11 @@ function computeTotals(c: LoadedCondition): ConditionTotals {
   if (lumber && lumber.boards.length) {
     const orderedLf = lumber.cutList.reduce((sum, [len, n]) => sum + len * n, 0);
     const bfPerLf = metrics.stock_lf > 0 ? metrics.board_feet / metrics.stock_lf : 0;
-    metrics = { ...metrics, stock_lf: orderedLf, board_feet: orderedLf * bfPerLf };
+    metrics = {
+      ...metrics,
+      stock_lf: orderedLf,
+      board_feet: orderedLf * bfPerLf,
+    };
     // Each sheet the same way: its own shapes packed (not a board per member).
     for (const row of bySheet.values()) {
       const packed = framingBoards(
@@ -348,7 +462,11 @@ function computeTotals(c: LoadedCondition): ConditionTotals {
       );
       const sheetLf = packed.cutList.reduce((sum, [len, n]) => sum + len * n, 0);
       const sheetBfPerLf = row.metrics.stock_lf > 0 ? row.metrics.board_feet / row.metrics.stock_lf : bfPerLf;
-      row.metrics = { ...row.metrics, stock_lf: sheetLf, board_feet: sheetLf * sheetBfPerLf };
+      row.metrics = {
+        ...row.metrics,
+        stock_lf: sheetLf,
+        board_feet: sheetLf * sheetBfPerLf,
+      };
     }
   }
   // Walls and openings: materials from the traced lines and the condition's options.
@@ -357,12 +475,34 @@ function computeTotals(c: LoadedCondition): ConditionTotals {
   const scaled = c.measurements.filter((m) => m.sheet.unitsPerFoot && !m.isDeduction);
   if (c.type === "WALL") {
     // One measurement per wall (Find walls) or a traced run — walls meeting at corners frame as one.
-    const runs = wallNetworks(scaled.map((m) => ({ sheetId: m.sheet.id, points: parsePoints(m.points), arcs: parseArcs(m.points), unitsPerFoot: m.sheet.unitsPerFoot! })));
-    wallLines.push(...wallTakeoff({ studSize: c.memberSize ?? "", spacing: c.spacing, heightFt: c.height }, parseOptions(c.options, DEFAULT_WALL_OPTIONS), runs).lines);
+    const runs = wallNetworks(
+      scaled.map((m) => ({
+        sheetId: m.sheet.id,
+        points: parsePoints(m.points),
+        arcs: parseArcs(m.points),
+        unitsPerFoot: m.sheet.unitsPerFoot!,
+      })),
+    );
+    wallLines.push(
+      ...wallTakeoff(
+        {
+          studSize: c.memberSize ?? "",
+          spacing: c.spacing,
+          heightFt: c.height,
+        },
+        parseOptions(c.options, DEFAULT_WALL_OPTIONS),
+        runs,
+      ).lines,
+    );
   } else if (c.type === "WINDOW") {
     const windows = c.measurements.map((m) => {
       const size = doorSize(m.materialItem);
-      return { name: size ? m.materialItem!.name : null, widthIn: size?.widthIn ?? 0, heightIn: size?.heightIn ?? 0, cased: m.cased !== false };
+      return {
+        name: size ? m.materialItem!.name : null,
+        widthIn: size?.widthIn ?? 0,
+        heightIn: size?.heightIn ?? 0,
+        cased: m.cased !== false,
+      };
     });
     const t = windowTakeoff(windows, parseOptions(c.options, DEFAULT_WINDOW_OPTIONS));
     wallLines.push(...t.lines);
@@ -371,7 +511,11 @@ function computeTotals(c: LoadedCondition): ConditionTotals {
     // Doors don't need a scale: each marker is a door, sized by the door picked on it.
     const doors = c.measurements.map((m) => {
       const size = doorSize(m.materialItem);
-      return { name: size ? m.materialItem!.name : null, widthIn: size?.widthIn ?? 0, heightIn: size?.heightIn ?? 0 };
+      return {
+        name: size ? m.materialItem!.name : null,
+        widthIn: size?.widthIn ?? 0,
+        heightIn: size?.heightIn ?? 0,
+      };
     });
     const t = doorTakeoff(doors, parseOptions(c.options, DEFAULT_DOOR_OPTIONS));
     wallLines.push(...t.lines);
@@ -408,7 +552,14 @@ function computeTotals(c: LoadedCondition): ConditionTotals {
     neededList: needed,
     waste,
     pack:
-      lumber && c.type === "FRAMING" ? { mode: lumber.mode, noPrices: "noPrices" in lumber ? lumber.noPrices : undefined, cost: lumber.cost, estimated: lumber.estimated } : null,
+      lumber && c.type === "FRAMING"
+        ? {
+            mode: lumber.mode,
+            noPrices: "noPrices" in lumber ? lumber.noPrices : undefined,
+            cost: lumber.cost,
+            estimated: lumber.estimated,
+          }
+        : null,
     memberCuts: c.type === "FRAMING" ? (lumber?.lengths ?? []) : [],
     wall: Object.fromEntries(wallLines.map((l) => [`${autoMetricPrefix(c.type)}${l.key}`, l.qty])),
     wallLines,
@@ -496,7 +647,12 @@ export function conditionEstimateLines(c: LoadedCondition, totals: ConditionTota
   }));
 }
 
-export type TakeoffDetailRow = { description: string; quantity: number; unit: string; unitCost: number };
+export type TakeoffDetailRow = {
+  description: string;
+  quantity: number;
+  unit: string;
+  unitCost: number;
+};
 
 /** The takeoff items behind each takeoff total on the estimate, by its key ("code:<id>"): only that cost code's items. */
 export async function takeoffDetail(projectId: string, heldPrices?: string | null) {
@@ -504,7 +660,12 @@ export async function takeoffDetail(projectId: string, heldPrices?: string | nul
   for (const l of jobEstimateLines(withHeldPrices(await loadConditions(projectId), parseHeldPrices(heldPrices)))) {
     if (!(l.quantity > 0)) continue;
     const key = l.costCodeId ? `code:${l.costCodeId}` : `group:${l.group.trim().toLowerCase()}`;
-    (out[key] ??= []).push({ description: l.description, quantity: l.quantity, unit: l.unit, unitCost: l.unitCost });
+    (out[key] ??= []).push({
+      description: l.description,
+      quantity: l.quantity,
+      unit: l.unit,
+      unitCost: l.unitCost,
+    });
   }
   return out;
 }
@@ -526,7 +687,10 @@ const madeByTakeoff = (description: string) => description.startsWith("From take
  * `quiet`: a brand-new estimate filling in — no "what changed" note (there's no bid to compare with).
  */
 export async function syncTakeoffToEstimate(projectId: string, estimateId: string, opts: { quiet?: boolean } = {}) {
-  const est = await db.estimate.findFirst({ where: { id: estimateId, projectId }, include: { items: true, specs: true } });
+  const est = await db.estimate.findFirst({
+    where: { id: estimateId, projectId },
+    include: { items: true, specs: true },
+  });
   if (!est) throw new Error("Select an estimate");
   if (est.status !== "DRAFT") throw new Error("Only draft estimates can be updated");
   if (est.lockedAt) throw new Error("This estimate is locked. Unlock it to update it from the takeoff.");
@@ -534,7 +698,15 @@ export async function syncTakeoffToEstimate(projectId: string, estimateId: strin
   const [conditions, codes, filing] = await Promise.all([
     // A draft copied "exactly" keeps the takeoff prices of the version it came from.
     loadConditions(projectId).then((c) => withHeldPrices(c, parseHeldPrices(est.heldPrices))),
-    db.costCode.findMany({ select: { id: true, code: true, name: true, division: true } }),
+    db.costCode.findMany({
+      select: {
+        id: true,
+        code: true,
+        name: true,
+        division: true,
+        costType: true,
+      },
+    }),
     divisionCategories(),
   ]);
   const codeById = new Map(codes.map((c) => [c.id, c]));
@@ -550,9 +722,18 @@ export async function syncTakeoffToEstimate(projectId: string, estimateId: strin
   }
   const rollups = rollupTakeoff(lines, (id) => {
     const c = codeById.get(id);
-    return c ? { label: c.code ? `${c.code} ${c.name}` : c.name, name: c.name, division: c.division, category: filing.map[c.division] ?? "General" } : undefined;
+    return c
+      ? {
+          label: c.code ? `${c.code} ${c.name}` : c.name,
+          name: c.name,
+          division: c.division,
+          category: filing.map[c.division] ?? "General",
+        }
+      : undefined;
   });
 
+  // A new line's type: its cost code's (no code: guessed from the takeoff group's name).
+  const typeOf = (r: { costCodeId: string | null; name: string }) => (r.costCodeId ? codeById.get(r.costCodeId)?.costType : undefined) ?? guessCostType(r.name);
   const existing = new Map(est.items.filter((i) => i.takeoffRollup).map((i) => [i.takeoffRollup!, i]));
   // Lines you stopped updating: the takeoff leaves their cost codes alone on this estimate.
   const stopped = new Set(est.items.flatMap((i) => (i.takeoffStopped ? [i.takeoffStopped] : [])));
@@ -576,7 +757,14 @@ export async function syncTakeoffToEstimate(projectId: string, estimateId: strin
         if (fromOld?.specId) return fromOld.specId;
         const byName = specs.find((s) => s.name.trim().toLowerCase() === r.name.trim().toLowerCase());
         if (byName) return byName.id;
-        const spec = await tx.estimateSpec.create({ data: { estimateId, name: r.name, category: r.category, sortOrder: sortOrder++ } });
+        const spec = await tx.estimateSpec.create({
+          data: {
+            estimateId,
+            name: r.name,
+            category: r.category,
+            sortOrder: sortOrder++,
+          },
+        });
         specs.push(spec);
         return spec.id;
       };
@@ -590,13 +778,25 @@ export async function syncTakeoffToEstimate(projectId: string, estimateId: strin
               .filter((i) => i.costCodeId === codeId && i.specId && !i.takeoffConditionId && !i.takeoffRollup && !i.takeoffStopped && !taken.has(i.id))
               .sort((a, b) => a.sortOrder - b.sortOrder)[0]
           : undefined;
-      const fill = { quantity: 1, unit: "ls", qtyFormula: null, costFormula: null };
+      const fill = {
+        quantity: 1,
+        unit: "ls",
+        qtyFormula: null,
+        costFormula: null,
+      };
 
       for (const r of rollups) {
         if (stopped.has(r.key)) continue;
         const snap = snapByKey.get(r.key) ?? [];
         const snapshot = JSON.stringify(snap);
-        const data = { costCodeId: r.costCodeId, description: r.description, quantity: 1, unit: "ls", unitCost: r.cost, takeoffSnapshot: snapshot };
+        const data = {
+          costCodeId: r.costCodeId,
+          description: r.description,
+          quantity: 1,
+          unit: "ls",
+          unitCost: r.cost,
+          takeoffSnapshot: snapshot,
+        };
         const match = existing.get(r.key);
         const own = !match || madeByTakeoff(match.description) ? ownLine(r.costCodeId) : undefined;
         // What this line was before (an older separate takeoff line counts too).
@@ -604,12 +804,26 @@ export async function syncTakeoffToEstimate(projectId: string, estimateId: strin
         const before = was ? cents(was.quantity * was.unitCost) : 0;
         const note = (name: string) => {
           if (Math.abs(before - r.cost) >= 0.005 || (was && was.takeoffSnapshot && was.takeoffSnapshot !== snapshot))
-            changes.push({ key: r.key, name, from: before, to: r.cost, details: detailChanges(parseSnapshot(match?.takeoffSnapshot), snap) });
+            changes.push({
+              key: r.key,
+              name,
+              from: before,
+              to: r.cost,
+              details: detailChanges(parseSnapshot(match?.takeoffSnapshot), snap),
+            });
         };
         if (own) {
           taken.add(own.id);
           // An older separate takeoff line for it goes (it's left in `existing`, so it's removed below).
-          await tx.estimateItem.update({ where: { id: own.id }, data: { ...fill, unitCost: r.cost, takeoffRollup: r.key, takeoffSnapshot: snapshot } });
+          await tx.estimateItem.update({
+            where: { id: own.id },
+            data: {
+              ...fill,
+              unitCost: r.cost,
+              takeoffRollup: r.key,
+              takeoffSnapshot: snapshot,
+            },
+          });
           note(own.description);
           updated++;
         } else if (match) {
@@ -639,14 +853,21 @@ export async function syncTakeoffToEstimate(projectId: string, estimateId: strin
               group: spec?.category ?? r.category,
               isAllowance: spec?.isAllowance ?? false,
               markupPct: est.defaultMarkup,
-              costType: guessCostType(r.name),
+              costType: typeOf(r),
               // Taxed when the estimate's tax rows cover its cost type.
-              taxPct: tableTaxPct(parseMarkupTable(est.markupTable, est.defaultMarkup), guessCostType(r.name)),
+              taxPct: tableTaxPct(parseMarkupTable(est.markupTable, est.defaultMarkup), typeOf(r)),
               takeoffRollup: r.key,
               sortOrder: sortOrder++,
             },
           });
-          if (r.cost > 0) changes.push({ key: r.key, name: `${r.description.replace(/^From takeoff — /, "")} (new line)`, from: 0, to: r.cost, details: [] });
+          if (r.cost > 0)
+            changes.push({
+              key: r.key,
+              name: `${r.description.replace(/^From takeoff — /, "")} (new line)`,
+              from: 0,
+              to: r.cost,
+              details: [],
+            });
           created++;
         }
       }
@@ -666,7 +887,10 @@ export async function syncTakeoffToEstimate(projectId: string, estimateId: strin
           });
       }
       for (const i of left.filter((i) => !madeByTakeoff(i.description))) {
-        await tx.estimateItem.update({ where: { id: i.id }, data: { unitCost: 0, takeoffRollup: null, takeoffSnapshot: null } });
+        await tx.estimateItem.update({
+          where: { id: i.id },
+          data: { unitCost: 0, takeoffRollup: null, takeoffSnapshot: null },
+        });
       }
       const gone = [...left.filter((i) => madeByTakeoff(i.description)), ...oldLines].map((i) => i.id);
       if (gone.length) await tx.estimateItem.deleteMany({ where: { id: { in: gone } } });
@@ -704,7 +928,17 @@ export async function syncTakeoffToEstimate(projectId: string, estimateId: strin
 export async function refreshDraftFromTakeoff(projectId: string, estimateId: string) {
   const est = await db.estimate.findFirst({
     where: { id: estimateId, projectId },
-    select: { status: true, lockedAt: true, items: { where: { OR: [{ takeoffRollup: { not: null } }, { takeoffConditionId: { not: null } }] }, select: { id: true }, take: 1 } },
+    select: {
+      status: true,
+      lockedAt: true,
+      items: {
+        where: {
+          OR: [{ takeoffRollup: { not: null } }, { takeoffConditionId: { not: null } }],
+        },
+        select: { id: true },
+        take: 1,
+      },
+    },
   });
   if (!est || est.status !== "DRAFT" || est.lockedAt) return null;
   // A draft without the takeoff on it yet picks it up too — once the job has a takeoff.
@@ -748,7 +982,13 @@ function parseBase(json: string | null | undefined): EstimateRows | null {
  * removed) first, so a bid you already gave doesn't move. Keep: the changes stay.
  */
 export async function lockAfterAutoChanges(projectId: string, estimateId: string, keep: boolean) {
-  const est = await db.estimate.findFirst({ where: { id: estimateId, projectId }, include: { items: { select: { id: true } }, specs: { select: { id: true } } } });
+  const est = await db.estimate.findFirst({
+    where: { id: estimateId, projectId },
+    include: {
+      items: { select: { id: true } },
+      specs: { select: { id: true } },
+    },
+  });
   if (!est) throw new Error("Estimate not found");
   if (est.status !== "DRAFT") throw new Error("Only draft estimates update automatically");
   const base = keep ? null : parseBase(est.autoBase);
@@ -761,11 +1001,42 @@ export async function lockAfterAutoChanges(projectId: string, estimateId: string
         const ids = (vals: (string | null)[]) => Array.from(new Set(vals.filter((v): v is string => !!v)));
         const has = (rows: { id: string }[]) => new Set(rows.map((r) => r.id));
         const [codes, mats, conds, tItems, sels] = await Promise.all([
-          tx.costCode.findMany({ where: { id: { in: ids(base.items.map((i) => i.costCodeId)) } }, select: { id: true } }).then(has),
-          tx.materialItem.findMany({ where: { id: { in: ids(base.items.map((i) => i.materialItemId)) } }, select: { id: true } }).then(has),
-          tx.takeoffCondition.findMany({ where: { id: { in: ids(base.items.map((i) => i.takeoffConditionId)) } }, select: { id: true } }).then(has),
-          tx.takeoffAssemblyItem.findMany({ where: { id: { in: ids(base.items.map((i) => i.takeoffItemId)) } }, select: { id: true } }).then(has),
-          tx.selection.findMany({ where: { id: { in: ids(base.specs.map((s) => s.selectionId)) } }, select: { id: true } }).then(has),
+          tx.costCode
+            .findMany({
+              where: { id: { in: ids(base.items.map((i) => i.costCodeId)) } },
+              select: { id: true },
+            })
+            .then(has),
+          tx.materialItem
+            .findMany({
+              where: {
+                id: { in: ids(base.items.map((i) => i.materialItemId)) },
+              },
+              select: { id: true },
+            })
+            .then(has),
+          tx.takeoffCondition
+            .findMany({
+              where: {
+                id: { in: ids(base.items.map((i) => i.takeoffConditionId)) },
+              },
+              select: { id: true },
+            })
+            .then(has),
+          tx.takeoffAssemblyItem
+            .findMany({
+              where: {
+                id: { in: ids(base.items.map((i) => i.takeoffItemId)) },
+              },
+              select: { id: true },
+            })
+            .then(has),
+          tx.selection
+            .findMany({
+              where: { id: { in: ids(base.specs.map((s) => s.selectionId)) } },
+              select: { id: true },
+            })
+            .then(has),
         ]);
         const ok = (set: Set<string>, id: string | null) => (id && set.has(id) ? id : null);
         const specIds = new Set(base.specs.map((s) => s.id));
@@ -779,10 +1050,17 @@ export async function lockAfterAutoChanges(projectId: string, estimateId: string
             createdAt: new Date(s.createdAt),
             selectionId: ok(sels, s.selectionId),
           };
-          await tx.estimateSpec.upsert({ where: { id }, update: data, create: { ...data, id } });
+          await tx.estimateSpec.upsert({
+            where: { id },
+            update: data,
+            create: { ...data, id },
+          });
         }
         const goneItems = est.items.filter((i) => !itemIds.has(i.id)).map((i) => i.id);
-        if (goneItems.length) await tx.estimateItem.deleteMany({ where: { id: { in: goneItems } } });
+        if (goneItems.length)
+          await tx.estimateItem.deleteMany({
+            where: { id: { in: goneItems } },
+          });
         for (const { id, ...i } of base.items) {
           const data = {
             ...i,
@@ -793,13 +1071,27 @@ export async function lockAfterAutoChanges(projectId: string, estimateId: string
             takeoffConditionId: ok(conds, i.takeoffConditionId),
             takeoffItemId: ok(tItems, i.takeoffItemId),
           };
-          await tx.estimateItem.upsert({ where: { id }, update: data, create: { ...data, id } });
+          await tx.estimateItem.upsert({
+            where: { id },
+            update: data,
+            create: { ...data, id },
+          });
         }
         const goneSpecs = est.specs.filter((s) => !specIds.has(s.id)).map((s) => s.id);
-        if (goneSpecs.length) await tx.estimateSpec.deleteMany({ where: { id: { in: goneSpecs } } });
+        if (goneSpecs.length)
+          await tx.estimateSpec.deleteMany({
+            where: { id: { in: goneSpecs } },
+          });
       }
       // A normal update (new "updated" time): the sheet reloads with what's saved now.
-      await tx.estimate.update({ where: { id: estimateId }, data: { lockedAt: est.lockedAt ?? new Date(), autoNote: null, autoBase: null } });
+      await tx.estimate.update({
+        where: { id: estimateId },
+        data: {
+          lockedAt: est.lockedAt ?? new Date(),
+          autoNote: null,
+          autoBase: null,
+        },
+      });
     },
     { timeout: 60000 },
   );
@@ -819,7 +1111,13 @@ export async function takeoffPriceCheck(projectId: string): Promise<PriceCheck> 
   const following = new Map<string, string>();
   for (const c of await loadConditions(projectId)) {
     const totals = conditionTotals(c);
-    for (const l of conditionEstimateLines(c, totals)) if (l.quantity > 0 && !(l.unitCost > 0)) unpriced.push({ name: l.description, quantity: l.quantity, unit: l.unit });
+    for (const l of conditionEstimateLines(c, totals))
+      if (l.quantity > 0 && !(l.unitCost > 0))
+        unpriced.push({
+          name: l.description,
+          quantity: l.quantity,
+          unit: l.unit,
+        });
     for (const i of c.items)
       if (!i.pricePinned && i.materialItem && !following.has(i.materialItem.id) && assemblyQuantity(i, totals.metrics, totals.cutList, totals.wall) > 0)
         following.set(i.materialItem.id, i.materialItem.name);

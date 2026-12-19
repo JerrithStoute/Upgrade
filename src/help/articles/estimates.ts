@@ -203,10 +203,15 @@ export const ESTIMATES: HelpArticle[] = [
           { name: "Starter list", what: "A standard (NAHB-style) set of codes you can add all at once or one at a time." },
           { name: "Import from CSV", what: "Replaces all your cost codes from a spreadsheet: column A the group, column B the code and name. A preview shows the changes first. This can't be undone." },
           { name: "Export to CSV", what: "Downloads your cost codes in the same layout. To copy them to another company of yours, export here, switch companies, and use **Import from CSV** there." },
-          { name: "Add cost code", what: "A code (optional), a name, a group, and a sort order." },
-          { name: "The table", what: "Change a code, name, group or sort order directly in its row. It saves when you click away (a ✓ appears). Tick several rows to apply a group or recheck time to all of them." },
+          { name: "Add cost code", what: "A code (optional), a name, a group, a type, and a sort order." },
+          { name: "The table", what: "Change a code, name, group or sort order directly in its row. It saves when you click away (a ✓ appears). Tick several rows to apply a group, type or recheck time to all of them." },
           { name: "Active / Inactive", what: "Only active codes show on estimates. Click to switch." },
           { name: "Delete / Deactivate", what: "A code that's in use can't be deleted; deactivate it instead." },
+          {
+            name: "Type",
+            what: "Material, Labor, Subcontractor, Equipment or Other. Every new estimate line with this code takes it (takeoff, templates, CoConstruct imports, lines you add). Tax and profit set by type in **Markup & tax** follow it.",
+            how: "Select it in the code's row. The code's lines on open estimates and templates change too, with their tax and profit. Approved and locked estimates, and lines whose type you changed on their own, keep theirs. To change one line only, change its **Cost type** on the estimate.",
+          },
           {
             name: "Recheck prices",
             what: "How often prices under this code go out of date: a number and days, weeks or months. Lumber might be every 3 weeks, concrete every 3 months, windows and doors every 6 months. Blank means never.",

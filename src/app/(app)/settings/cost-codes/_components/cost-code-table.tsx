@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { ConfirmForm } from "@/components/ui";
 import { moveByArrow } from "@/components/grid-keys";
 import { RECHECK_UNITS } from "@/lib/price-recheck";
+import { COST_TYPES } from "@/lib/estimate-sheet";
 import { HelpLink } from "@/components/help/help-link";
 import { deleteCostCode, saveCostCodeCell, toggleCostCodeActive, type CostCodeCell } from "../actions";
 
@@ -18,6 +19,7 @@ export type CostCodeRow = {
   active: boolean;
   priceRecheckEvery: number | null;
   priceRecheckUnit: string | null;
+  costType: string;
   /** Records using it, and what they are (its tooltip). */
   refs: number;
   refsTitle: string;
@@ -50,7 +52,12 @@ export function CostCodeTable({ groups: fresh, divisions }: { groups: { division
     }
   }
   const at = (id: string | undefined): number => (id === undefined ? Number.MAX_SAFE_INTEGER : (place.get(id) ?? Number.MAX_SAFE_INTEGER));
-  const groups = fresh.map((g) => ({ ...g, codes: [...g.codes].sort((a, b) => at(a.id) - at(b.id)) })).sort((a, b) => at(a.codes[0]?.id) - at(b.codes[0]?.id));
+  const groups = fresh
+    .map((g) => ({
+      ...g,
+      codes: [...g.codes].sort((a, b) => at(a.id) - at(b.id)),
+    }))
+    .sort((a, b) => at(a.codes[0]?.id) - at(b.codes[0]?.id));
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [status, setStatus] = useState<Record<string, Status>>({});
   const [, startTransition] = useTransition();
@@ -67,10 +74,10 @@ export function CostCodeTable({ groups: fresh, divisions }: { groups: { division
       return next;
     });
 
-  /** Group and recheck time go to every ticked row (when this one is ticked); code, name and sort are one code's own. */
+  /** Group, type and recheck time go to every ticked row (when this one is ticked); code, name and sort are one code's own. */
   const save = (id: string, field: CostCodeCell, value: string) => {
     const k = `${id}:${field}`;
-    const fills = field === "division" || field === "recheck";
+    const fills = field === "division" || field === "recheck" || field === "costType";
     const ids = fills && selected.has(id) && picked.length > 1 ? picked : [id];
     setStatus((s) => ({ ...s, [k]: "saving" }));
     startTransition(async () => {
@@ -115,6 +122,9 @@ export function CostCodeTable({ groups: fresh, divisions }: { groups: { division
               <th className="px-2 py-2.5 font-medium">Code</th>
               <th className="px-2 py-2.5 font-medium">Name</th>
               <th className="px-2 py-2.5 font-medium">Group</th>
+              <th className="px-2 py-2.5 font-medium" title="New estimate lines with this code take this type. Tax and profit follow it.">
+                Type
+              </th>
               <th className="px-2 py-2.5 text-right font-medium">Sort</th>
               <th className="px-2 py-2.5 font-medium">
                 <span className="inline-flex items-center gap-1">
@@ -140,7 +150,7 @@ export function CostCodeTable({ groups: fresh, divisions }: { groups: { division
                       onChange={(e) => toggle(ids, e.target.checked)}
                     />
                   </td>
-                  <td colSpan={8} className="px-2 py-1.5 text-xs font-semibold uppercase tracking-wide text-slate-600">
+                  <td colSpan={9} className="px-2 py-1.5 text-xs font-semibold uppercase tracking-wide text-slate-600">
                     {g.division}
                   </td>
                 </tr>
@@ -171,6 +181,18 @@ export function CostCodeTable({ groups: fresh, divisions }: { groups: { division
                       <span className="flex items-center gap-1">
                         <TextCell label={`Group for ${c.label}`} value={c.division} width="!w-44" list="division-list" onSave={(v) => save(c.id, "division", v)} />
                         {mark(c.id, "division")}
+                      </span>
+                    </td>
+                    <td className="px-2 py-1.5">
+                      <span className="flex items-center gap-1">
+                        <select aria-label={`Type for ${c.label}`} className={cn("input !w-36", cell)} value={c.costType} onChange={(e) => save(c.id, "costType", e.target.value)}>
+                          {COST_TYPES.map((t) => (
+                            <option key={t.value} value={t.value}>
+                              {t.label}
+                            </option>
+                          ))}
+                        </select>
+                        {mark(c.id, "costType")}
                       </span>
                     </td>
                     <td className="px-2 py-1.5">
@@ -227,10 +249,11 @@ export function CostCodeTable({ groups: fresh, divisions }: { groups: { division
       <p className="border-t border-slate-100 px-4 py-2 text-xs text-slate-500">
         {picked.length > 1 ? (
           <span className="font-medium text-blue-800">
-            {picked.length} rows selected. A group or recheck time changed on any of them applies to all {picked.length}.{" "}
+            {picked.length} rows selected. A group, type or recheck time changed on any of them applies to all {picked.length}.{" "}
           </span>
         ) : null}
-        Edit any box directly in its row. Changes save when you click away. Select several rows to assign the same group or recheck time.
+        Edit any box directly in its row. Changes save when you click away. Select several rows to assign the same group, type or recheck time. A new type also changes the code&rsquo;s
+        lines on open estimates.
       </p>
     </>
   );

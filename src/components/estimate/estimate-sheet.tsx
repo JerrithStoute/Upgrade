@@ -89,7 +89,10 @@ export type SheetProps = {
   /** Your divisions (Settings): which division each cost code category goes in, and their order. */
   filing: { map: Record<string, string>; order: string[] };
   /** Admins: edit your divisions from here (the same editor as Settings). */
-  divisionsSetup?: { initial: DivisionSetup[]; categories: { name: string; codes: number }[] };
+  divisionsSetup?: {
+    initial: DivisionSetup[];
+    categories: { name: string; codes: number }[];
+  };
   /** Your estimate parameters (Settings), for quantity formulas. */
   parameters: ParamSetup[];
   /** The parameter values: this estimate version's, or the template's. */
@@ -179,7 +182,10 @@ let keySeq = 0;
 const newKey = () => `new-${Date.now().toString(36)}-${++keySeq}`;
 
 type Drag = { kind: "line"; key: string } | { kind: "spec"; key: string } | { kind: "category"; key: string } | { kind: "code"; key: string };
-type DropTarget = { kind: "line" | "spec" | "category" | "specEnd"; key: string };
+type DropTarget = {
+  kind: "line" | "spec" | "category" | "specEnd";
+  key: string;
+};
 
 /**
  * The estimate, in the user's words: divisions → categories (the selections /
@@ -212,7 +218,14 @@ export function EstimateSheet({
 }: SheetProps) {
   const router = useRouter();
   const start = useMemo<SheetState>(
-    () => ({ specs: initial, basePrice: estimate?.basePrice ?? null, totalSqFt: estimate?.totalSqFt ?? null, values: values ?? {}, markup: markupTable, dirty: false }),
+    () => ({
+      specs: initial,
+      basePrice: estimate?.basePrice ?? null,
+      totalSqFt: estimate?.totalSqFt ?? null,
+      values: values ?? {},
+      markup: markupTable,
+      dirty: false,
+    }),
     [initial, estimate?.basePrice, estimate?.totalSqFt, values, markupTable],
   );
   const [state, rawDispatch] = useReducer(sheetReducer, start, settleSheet);
@@ -293,7 +306,10 @@ export function EstimateSheet({
     [collapsed, viewPref],
   );
   const known = useMemo(
-    () => ({ specIds: initial.flatMap((s) => (s.id ? [s.id] : [])), lineIds: initial.flatMap((s) => s.lines.flatMap((l) => (l.id ? [l.id] : []))) }),
+    () => ({
+      specIds: initial.flatMap((s) => (s.id ? [s.id] : [])),
+      lineIds: initial.flatMap((s) => s.lines.flatMap((l) => (l.id ? [l.id] : []))),
+    }),
     [initial],
   );
   // The job's sq. ft.: your "job sq. ft." parameter when you have one, else typed in here.
@@ -302,7 +318,10 @@ export function EstimateSheet({
   const [paramsOpen, setParamsOpen] = useState<"values" | "list" | null>(null);
   // The job's values as last saved: closing the panel saves them if they changed.
   const [savedValues, setSavedValues] = useState<Record<string, number>>(() => values ?? {});
-  const [valuesNote, setValuesNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const [valuesNote, setValuesNote] = useState<{
+    ok: boolean;
+    text: string;
+  } | null>(null);
   const sameValues = (a: Record<string, number>, b: Record<string, number>) => {
     const ka = Object.keys(a);
     return ka.length === Object.keys(b).length && ka.every((k) => a[k] === b[k]);
@@ -311,11 +330,17 @@ export function EstimateSheet({
     setParamsOpen(m);
     if (m !== null || !saveValues || sameValues(state.values, savedValues)) return;
     const next = state.values;
-    setValuesNote({ ok: true, text: `Saving this ${valuesOwner}'s parameters…` });
+    setValuesNote({
+      ok: true,
+      text: `Saving this ${valuesOwner}'s parameters…`,
+    });
     void saveValues(next).then((r) => {
       if (r.ok) {
         setSavedValues(next);
-        setValuesNote({ ok: true, text: `This ${valuesOwner}'s parameters were saved.` });
+        setValuesNote({
+          ok: true,
+          text: `This ${valuesOwner}'s parameters were saved.`,
+        });
       } else setValuesNote({ ok: false, text: r.error });
     });
   };
@@ -342,10 +367,29 @@ export function EstimateSheet({
   const addFromCode = useCallback(
     (code: CostCode, where: { kind: "line" | "spec" | "category"; key: string } | null, opts: { category?: string; made?: Map<string, string> } = {}) => {
       const lineKey = newKey();
-      const init = { costCodeId: code.id, description: code.name, costType: guessCostType(code.name) };
+      const init = {
+        costCodeId: code.id,
+        description: code.name,
+        costType: code.costType ?? guessCostType(code.name),
+      };
       const markupPct = profitFor(init.costType);
-      if (where?.kind === "line") dispatch({ type: "addLine", spec: null, before: where.key, key: lineKey, markupPct, init });
-      else if (where?.kind === "spec") dispatch({ type: "addLine", spec: where.key, key: lineKey, markupPct, init });
+      if (where?.kind === "line")
+        dispatch({
+          type: "addLine",
+          spec: null,
+          before: where.key,
+          key: lineKey,
+          markupPct,
+          init,
+        });
+      else if (where?.kind === "spec")
+        dispatch({
+          type: "addLine",
+          spec: where.key,
+          key: lineKey,
+          markupPct,
+          init,
+        });
       else {
         const inCategory = where?.kind === "category" ? where.key : null;
         const name = code.division.trim();
@@ -354,10 +398,21 @@ export function EstimateSheet({
           opts.made?.get(madeKey) ?? state.specs.find((s) => s.name.trim().toLowerCase() === name.toLowerCase() && (inCategory === null || s.category === inCategory))?.key;
         if (!specKey) {
           specKey = newKey();
-          dispatch({ type: "addSpec", category: inCategory ?? (opts.category?.trim() || filing.map[code.division] || DEFAULT_CATEGORY), key: specKey, name });
+          dispatch({
+            type: "addSpec",
+            category: inCategory ?? (opts.category?.trim() || filing.map[code.division] || DEFAULT_CATEGORY),
+            key: specKey,
+            name,
+          });
           opts.made?.set(madeKey, specKey);
         }
-        dispatch({ type: "addLine", spec: specKey, key: lineKey, markupPct, init });
+        dispatch({
+          type: "addLine",
+          spec: specKey,
+          key: lineKey,
+          markupPct,
+          init,
+        });
       }
     },
     [profitFor, state.specs, filing.map, dispatch],
@@ -365,9 +420,25 @@ export function EstimateSheet({
   // "Organize by my divisions": per-code categories fold into their cost code category, and each goes in its division.
   const groupOfCode = useMemo(() => new Map(costCodes.map((c) => [c.id, c.division])), [costCodes]);
   const codeGroups = useMemo(() => Array.from(new Set(costCodes.map((c) => c.division))), [costCodes]);
-  const organized = (map: Record<string, string>, order: string[]) => organizeSheet(state.specs, { groupOfCode, groups: codeGroups, divisionOf: map, order, newKey });
+  const organized = (map: Record<string, string>, order: string[]) =>
+    organizeSheet(state.specs, {
+      groupOfCode,
+      groups: codeGroups,
+      divisionOf: map,
+      order,
+      newKey,
+    });
   const pending = useMemo(
-    () => (filing.order.length ? organizeSheet(state.specs, { groupOfCode, groups: codeGroups, divisionOf: filing.map, order: filing.order, newKey }).changed : 0),
+    () =>
+      filing.order.length
+        ? organizeSheet(state.specs, {
+            groupOfCode,
+            groups: codeGroups,
+            divisionOf: filing.map,
+            order: filing.order,
+            newKey,
+          }).changed
+        : 0,
     [state.specs, groupOfCode, codeGroups, filing],
   );
   const organize = (map = filing.map, order = filing.order) => {
@@ -417,7 +488,11 @@ export function EstimateSheet({
       if (!d || !accepts(d, t)) return;
       if (d.kind === "code") {
         const code = costCodes.find((c) => c.id === d.key);
-        if (code) addFromCode(code, { kind: t.kind === "specEnd" ? "spec" : t.kind, key: t.key });
+        if (code)
+          addFromCode(code, {
+            kind: t.kind === "specEnd" ? "spec" : t.kind,
+            key: t.key,
+          });
       } else dispatch(dropAction(d, t));
     },
     [costCodes, addFromCode, dispatch],
@@ -469,8 +544,15 @@ export function EstimateSheet({
       dispatch,
     ],
   );
-  const dropProps = (t: DropTarget) => ({ onDragOver: (e: React.DragEvent) => onDragOver(t, e), onDrop: (e: React.DragEvent) => onDrop(t, e) });
-  const dragProps = (d: Drag) => ({ draggable: true, onDragStart: (e: React.DragEvent) => onDragStart(d, e), onDragEnd });
+  const dropProps = (t: DropTarget) => ({
+    onDragOver: (e: React.DragEvent) => onDragOver(t, e),
+    onDrop: (e: React.DragEvent) => onDrop(t, e),
+  });
+  const dragProps = (d: Drag) => ({
+    draggable: true,
+    onDragStart: (e: React.DragEvent) => onDragStart(d, e),
+    onDragEnd,
+  });
   const dropLine = (t: DropTarget) => (over === `${t.kind}:${t.key}` ? DROP_LINE : "");
 
   // Leaving with unsaved changes asks first (reload / close, and links inside the app).
@@ -522,7 +604,14 @@ export function EstimateSheet({
       const lines = state.specs.find((s) => s.key === spec)?.lines ?? [];
       const codes = new Set(lines.map((l) => l.costCodeId));
       const costCodeId = codes.size === 1 ? (lines[0]?.costCodeId ?? null) : null;
-      dispatch({ type: "addLine", spec, key, markupPct: profitFor("MATERIAL"), init: costCodeId ? { costCodeId } : undefined });
+      const costType = (costCodeId && costCodes.find((c) => c.id === costCodeId)?.costType) || "MATERIAL";
+      dispatch({
+        type: "addLine",
+        spec,
+        key,
+        markupPct: profitFor(costType),
+        init: costCodeId ? { costCodeId, costType } : undefined,
+      });
       setFocusLine(key);
       setTarget(spec);
       setCollapsed((c) => {
@@ -532,7 +621,7 @@ export function EstimateSheet({
         return n;
       });
     },
-    [profitFor, setCollapsed, state.specs, dispatch],
+    [profitFor, setCollapsed, state.specs, dispatch, costCodes],
   );
   const addSpec = (category: string) => {
     const key = newKey();
@@ -708,7 +797,8 @@ export function EstimateSheet({
             <div className="px-4 py-14 text-center">
               <p className="text-sm font-medium text-slate-800">This estimate has no items yet</p>
               <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">
-                Select the cost codes this job needs. Each cost code category becomes a category (your selection/specification) with its codes as items, organized by your divisions. You can add more at any time from the Cost codes list.
+                Select the cost codes this job needs. Each cost code category becomes a category (your selection/specification) with its codes as items, organized by your
+                divisions. You can add more at any time from the Cost codes list.
               </p>
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                 <button type="button" className={buttonClasses("primary")} onClick={() => setPicking(true)}>
@@ -786,9 +876,19 @@ export function EstimateSheet({
                           >
                             {catCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                           </button>
-                          <CategoryName name={category} onRename={(to) => dispatch({ type: "renameCategory", from: category, to })} />
+                          <CategoryName
+                            name={category}
+                            onRename={(to) =>
+                              dispatch({
+                                type: "renameCategory",
+                                from: category,
+                                to,
+                              })
+                            }
+                          />
                           <span className="shrink-0 text-xs font-normal text-slate-400">
-                            {specs.length} categor{specs.length === 1 ? "y" : "ies"}
+                            {specs.length} categor
+                            {specs.length === 1 ? "y" : "ies"}
                           </span>
                         </span>
                       </td>
@@ -797,15 +897,54 @@ export function EstimateSheet({
                         <RowMenu
                           label={`${category} options`}
                           items={[
-                            { label: "Add category", onClick: () => addSpec(category) },
+                            {
+                              label: "Add category",
+                              onClick: () => addSpec(category),
+                            },
                             ...(gi > 0
                               ? [
-                                  { label: "Move up", onClick: () => dispatch({ type: "moveCategory", category, before: groups[gi - 1][0] }) },
-                                  ...(gi > 1 ? [{ label: "Move to top", onClick: () => dispatch({ type: "moveCategory", category, before: groups[0][0] }) }] : []),
+                                  {
+                                    label: "Move up",
+                                    onClick: () =>
+                                      dispatch({
+                                        type: "moveCategory",
+                                        category,
+                                        before: groups[gi - 1][0],
+                                      }),
+                                  },
+                                  ...(gi > 1
+                                    ? [
+                                        {
+                                          label: "Move to top",
+                                          onClick: () =>
+                                            dispatch({
+                                              type: "moveCategory",
+                                              category,
+                                              before: groups[0][0],
+                                            }),
+                                        },
+                                      ]
+                                    : []),
                                 ]
                               : []),
-                            ...(gi < groups.length - 1 ? [{ label: "Move down", onClick: () => dispatch({ type: "moveCategory", category, before: groups[gi + 2]?.[0] ?? null }) }] : []),
-                            { label: "Delete division", danger: true, onClick: () => dispatch({ type: "deleteCategory", category }) },
+                            ...(gi < groups.length - 1
+                              ? [
+                                  {
+                                    label: "Move down",
+                                    onClick: () =>
+                                      dispatch({
+                                        type: "moveCategory",
+                                        category,
+                                        before: groups[gi + 2]?.[0] ?? null,
+                                      }),
+                                  },
+                                ]
+                              : []),
+                            {
+                              label: "Delete division",
+                              danger: true,
+                              onClick: () => dispatch({ type: "deleteCategory", category }),
+                            },
                           ]}
                         />
                       </td>
@@ -843,7 +982,10 @@ export function EstimateSheet({
                                       onChange={(e) => pick(specKeys, e.target.checked)}
                                     />
                                     <span
-                                      {...dragProps({ kind: "spec", key: s.key })}
+                                      {...dragProps({
+                                        kind: "spec",
+                                        key: s.key,
+                                      })}
                                       title="Drag to move this category"
                                       className="cursor-grab text-slate-300 hover:text-slate-500"
                                     >
@@ -906,18 +1048,46 @@ export function EstimateSheet({
                                   <RowMenu
                                     label={`${s.name} options`}
                                     items={[
-                                      { label: "Edit details", onClick: () => setOpenSpec(s.key) },
-                                      { label: "Move to division", hint: "Ticks it; pick the division in the bar below", onClick: () => setPicked(new Set(specKeys)) },
-                                      { label: "Add item", hint: single ? "Splits this category into separate item rows" : undefined, onClick: () => addLine(s.key) },
+                                      {
+                                        label: "Edit details",
+                                        onClick: () => setOpenSpec(s.key),
+                                      },
+                                      {
+                                        label: "Move to division",
+                                        hint: "Ticks it; pick the division in the bar below",
+                                        onClick: () => setPicked(new Set(specKeys)),
+                                      },
+                                      {
+                                        label: "Add item",
+                                        hint: single ? "Splits this category into separate item rows" : undefined,
+                                        onClick: () => addLine(s.key),
+                                      },
                                       ...(single
                                         ? [
                                             {
                                               label: single.isOptional ? "Include in the price" : "Make optional (not in the price)",
-                                              onClick: () => dispatch({ type: "line", spec: s.key, line: single.key, patch: { isOptional: !single.isOptional } }),
+                                              onClick: () =>
+                                                dispatch({
+                                                  type: "line",
+                                                  spec: s.key,
+                                                  line: single.key,
+                                                  patch: {
+                                                    isOptional: !single.isOptional,
+                                                  },
+                                                }),
                                             },
                                           ]
                                         : []),
-                                      { label: "Duplicate", onClick: () => dispatch({ type: "duplicateSpec", spec: s.key, key: newKey(), lineKeys: s.lines.map(() => newKey()) }) },
+                                      {
+                                        label: "Duplicate",
+                                        onClick: () =>
+                                          dispatch({
+                                            type: "duplicateSpec",
+                                            spec: s.key,
+                                            key: newKey(),
+                                            lineKeys: s.lines.map(() => newKey()),
+                                          }),
+                                      },
                                       ...(estimate
                                         ? [
                                             {
@@ -940,7 +1110,9 @@ export function EstimateSheet({
                                                         spec: s.key,
                                                         patch: (l: SheetLine) =>
                                                           l.materialItemId && estimate.itemPrices[l.materialItemId] !== undefined
-                                                            ? { unitCost: estimate.itemPrices[l.materialItemId] }
+                                                            ? {
+                                                                unitCost: estimate.itemPrices[l.materialItemId],
+                                                              }
                                                             : {},
                                                       }),
                                                   },
@@ -955,14 +1127,25 @@ export function EstimateSheet({
                                                       dispatch({
                                                         type: "specLines",
                                                         spec: s.key,
-                                                        patch: () => ({ materialItemId: null, addToItemList: false }),
+                                                        patch: () => ({
+                                                          materialItemId: null,
+                                                          addToItemList: false,
+                                                        }),
                                                       }),
                                                   },
                                                 ]
                                               : []),
                                           ]
                                         : []),
-                                      { label: "Delete category", danger: true, onClick: () => dispatch({ type: "deleteSpec", spec: s.key }) },
+                                      {
+                                        label: "Delete category",
+                                        danger: true,
+                                        onClick: () =>
+                                          dispatch({
+                                            type: "deleteSpec",
+                                            spec: s.key,
+                                          }),
+                                      },
                                     ]}
                                   />
                                 </td>
@@ -983,7 +1166,16 @@ export function EstimateSheet({
                                       detailOpen={detailOpen.has(l.key)}
                                     />
                                   ))}
-                                  <tr className={dropLine({ kind: "specEnd", key: s.key })} {...dropProps({ kind: "specEnd", key: s.key })}>
+                                  <tr
+                                    className={dropLine({
+                                      kind: "specEnd",
+                                      key: s.key,
+                                    })}
+                                    {...dropProps({
+                                      kind: "specEnd",
+                                      key: s.key,
+                                    })}
+                                  >
                                     <td />
                                     <td colSpan={colCount - 1} className="pb-1.5 pl-14">
                                       <button
@@ -1034,7 +1226,14 @@ export function EstimateSheet({
                 <tr>
                   <td />
                   <td className="px-2 py-2 text-sm font-semibold uppercase tracking-wide text-slate-900">Totals</td>
-                  <TotalsCells ctx={{ ...ctx, total: totals.price + extras.overheadTotal }} t={{ ...totals, price: totals.price + extras.overheadTotal }} strong />
+                  <TotalsCells
+                    ctx={{ ...ctx, total: totals.price + extras.overheadTotal }}
+                    t={{
+                      ...totals,
+                      price: totals.price + extras.overheadTotal,
+                    }}
+                    strong
+                  />
                   <td />
                 </tr>
               </tfoot>
@@ -1061,7 +1260,15 @@ export function EstimateSheet({
         {/* Ticked items: their bar floats right above this one, so it's there wherever you're working. */}
         {pickedLines.length ? (
           <div className="absolute -top-12 left-1/2 -translate-x-1/2 rounded-lg shadow-lg">
-            <BulkBar keys={pickedLines} specs={state.specs} costCodes={costCodes} divisions={divisionNames} onMoved={() => setNotNow(true)} dispatch={dispatch} clear={() => setPicked(new Set())} />
+            <BulkBar
+              keys={pickedLines}
+              specs={state.specs}
+              costCodes={costCodes}
+              divisions={divisionNames}
+              onMoved={() => setNotNow(true)}
+              dispatch={dispatch}
+              clear={() => setPicked(new Set())}
+            />
           </div>
         ) : null}
         <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
@@ -1073,7 +1280,12 @@ export function EstimateSheet({
                 blankZero
                 ariaLabel="Total square feet"
                 className="!w-28 border-slate-300 bg-white text-right"
-                onChange={(v) => dispatch({ type: "header", patch: { totalSqFt: v > 0 ? v : null } })}
+                onChange={(v) =>
+                  dispatch({
+                    type: "header",
+                    patch: { totalSqFt: v > 0 ? v : null },
+                  })
+                }
               />
             </label>
           ) : null}
@@ -1106,19 +1318,36 @@ export function EstimateSheet({
                   ariaLabel="Base price"
                   placeholder="Not set"
                   className="!w-36 border-slate-300 bg-white text-right font-semibold"
-                  onChange={(v) => dispatch({ type: "header", patch: { basePrice: v > 0 ? v : null } })}
+                  onChange={(v) =>
+                    dispatch({
+                      type: "header",
+                      patch: { basePrice: v > 0 ? v : null },
+                    })
+                  }
                 />
                 <button
                   type="button"
                   className={buttonClasses("ghost", "sm")}
                   title={totals.tax ? "Put the estimate total (tax included) in the base price" : "Put the estimate total in the base price"}
                   disabled={state.basePrice !== null && Math.abs(state.basePrice - estimateTotal) < 0.005}
-                  onClick={() => dispatch({ type: "header", patch: { basePrice: estimateTotal } })}
+                  onClick={() =>
+                    dispatch({
+                      type: "header",
+                      patch: { basePrice: estimateTotal },
+                    })
+                  }
                 >
                   Use estimate total
                 </button>
               </span>
-              <BaseNote basePrice={state.basePrice} sqft={sqft} totals={{ ...totals, price: totals.price + extras.overheadTotal }} />
+              <BaseNote
+                basePrice={state.basePrice}
+                sqft={sqft}
+                totals={{
+                  ...totals,
+                  price: totals.price + extras.overheadTotal,
+                }}
+              />
             </div>
           ) : null}
           <div className="ml-auto flex items-center gap-2">
@@ -1454,7 +1683,15 @@ function LineCells({ line: l, spec, ctx }: { line: SheetLine; spec: string; ctx:
       ) : null}
       {show("costCode") ? (
         <td className="px-1 py-0.5">
-          <CostCodeCell value={l.costCodeId} costCodes={ctx.costCodes} onChange={(costCodeId) => set({ costCodeId })} />
+          <CostCodeCell
+            value={l.costCodeId}
+            costCodes={ctx.costCodes}
+            onChange={(costCodeId) => {
+              // A new code: the line takes its type (change it after for just this line).
+              const costType = costCodeId ? ctx.costCodes.find((c) => c.id === costCodeId)?.costType : undefined;
+              set(costType ? { costCodeId, costType } : { costCodeId });
+            }}
+          />
         </td>
       ) : null}
       {show("tax") ? (
@@ -1559,8 +1796,15 @@ const LineRow = memo(function LineRow({ line: l, spec, ctx, picked, onPick, auto
           <RowMenu
             label="Line options"
             items={[
-              { label: l.isOptional ? "Include in the price" : "Make optional (not in the price)", onClick: () => set({ isOptional: !l.isOptional }) },
-              { label: "Delete item", danger: true, onClick: () => dispatch({ type: "deleteLines", lines: [l.key] }) },
+              {
+                label: l.isOptional ? "Include in the price" : "Make optional (not in the price)",
+                onClick: () => set({ isOptional: !l.isOptional }),
+              },
+              {
+                label: "Delete item",
+                danger: true,
+                onClick: () => dispatch({ type: "deleteLines", lines: [l.key] }),
+              },
             ]}
           />
         </td>
@@ -1846,7 +2090,12 @@ function CategoryName({ name, onRename }: { name: string; onRename: (to: string)
   );
 }
 
-type MenuItem = { label: string; onClick: () => void; danger?: boolean; hint?: string };
+type MenuItem = {
+  label: string;
+  onClick: () => void;
+  danger?: boolean;
+  hint?: string;
+};
 
 function RowMenu({ label, items }: { label: string; items: MenuItem[] }) {
   const [open, setOpen] = useState(false);
@@ -1914,7 +2163,8 @@ function ColumnPicker({ hidden }: { hidden: Set<string> }) {
   return (
     <div ref={ref} className="relative">
       <button type="button" className={buttonClasses("secondary", "xs")} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        <Eye className="h-3.5 w-3.5" /> Columns{hidden.size ? ` (${hidden.size} hidden)` : ""}
+        <Eye className="h-3.5 w-3.5" /> Columns
+        {hidden.size ? ` (${hidden.size} hidden)` : ""}
       </button>
       {open ? (
         <div className="absolute right-0 top-full z-30 mt-1 w-52 rounded-lg border border-slate-200 bg-white p-2 shadow-lg">
@@ -2016,7 +2266,14 @@ function BulkBar({
         aria-label="Set cost type"
         className="rounded border border-blue-200 bg-white px-1 py-0.5"
         value=""
-        onChange={(e) => e.target.value && dispatch({ type: "patchLines", lines, patch: { costType: e.target.value } })}
+        onChange={(e) =>
+          e.target.value &&
+          dispatch({
+            type: "patchLines",
+            lines,
+            patch: { costType: e.target.value },
+          })
+        }
       >
         <option value="">Cost type…</option>
         {COST_TYPES.map((t) => (
@@ -2029,7 +2286,16 @@ function BulkBar({
         aria-label="Set cost code"
         className="w-32 rounded border border-blue-200 bg-white px-1 py-0.5"
         value=""
-        onChange={(e) => e.target.value && dispatch({ type: "patchLines", lines, patch: { costCodeId: e.target.value === "-" ? null : e.target.value } })}
+        onChange={(e) => {
+          if (!e.target.value) return;
+          const costCodeId = e.target.value === "-" ? null : e.target.value;
+          const costType = costCodeId ? costCodes.find((c) => c.id === costCodeId)?.costType : undefined;
+          dispatch({
+            type: "patchLines",
+            lines,
+            patch: costType ? { costCodeId, costType } : { costCodeId },
+          });
+        }}
       >
         <option value="">Cost code…</option>
         <option value="-">No cost code</option>
@@ -2051,7 +2317,11 @@ function BulkBar({
         className="rounded px-1.5 py-0.5 font-medium hover:bg-blue-100 disabled:opacity-40"
         disabled={pct.trim() === "" || !Number.isFinite(Number(pct))}
         onClick={() => {
-          dispatch({ type: "patchLines", lines, patch: { markupPct: Number(pct) } });
+          dispatch({
+            type: "patchLines",
+            lines,
+            patch: { markupPct: Number(pct) },
+          });
           setPct("");
         }}
       >
@@ -2335,7 +2605,8 @@ function ParametersPanel({
           )}
           {mode === "values" ? (
             <p className="mt-3 text-xs text-slate-500">
-              Items whose quantity or unit cost uses a parameter (ƒ in the cell) update as you type. These values belong to the job, are used by every estimate version, and are saved when you click Done.
+              Items whose quantity or unit cost uses a parameter (ƒ in the cell) update as you type. These values belong to the job, are used by every estimate version, and are
+              saved when you click Done.
             </p>
           ) : null}
         </div>

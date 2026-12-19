@@ -1,4 +1,5 @@
 import "server-only";
+import { guessCostType } from "@/lib/estimate-sheet";
 import { addDays, subDays } from "date-fns";
 import { db } from "./db";
 import { asWholeCompany } from "./tenant";
@@ -133,7 +134,7 @@ async function sampleCodes() {
   const missing = STARTER_COST_CODES.filter((c) => CODES.includes(c.code) && !ids.has(c.code));
   if (missing.length) {
     const last = await db.costCode.findFirst({ orderBy: { sortOrder: "desc" }, select: { sortOrder: true } });
-    await db.costCode.createMany({ data: missing.map((c, i) => ({ code: c.code, name: c.name, division: c.division, sortOrder: (last?.sortOrder ?? 0) + 1 + i, fromSample: true })) });
+    await db.costCode.createMany({ data: missing.map((c, i) => ({ code: c.code, name: c.name, division: c.division, costType: guessCostType(c.name), sortOrder: (last?.sortOrder ?? 0) + 1 + i, fromSample: true })) });
     for (const c of await db.costCode.findMany({ where: { code: { in: missing.map((m) => m.code) } }, select: { id: true, code: true } })) ids.set(c.code!, c.id);
   }
   const groupOf = new Map(STARTER_COST_CODES.map((c) => [c.code, c.division]));

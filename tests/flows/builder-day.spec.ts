@@ -558,6 +558,28 @@ test("builds an estimate: a line, saved, adds up", async () => {
   await page.getByText("New version").click();
 });
 
+test("sets a cost code's type: its lines on open estimates follow, approved ones don't", async () => {
+  const me = await systemDb.user.findFirstOrThrow({ where: { email: FLOW_EMAIL }, select: { companyId: true } });
+  // A code the approved sample estimate uses as Material; the flow estimate's line put on it too.
+  const approved = await systemDb.estimateItem.findFirstOrThrow({
+    where: { estimate: { companyId: me.companyId, status: "APPROVED" }, costCodeId: { not: null }, costType: "MATERIAL", costCode: { active: true } },
+    select: { id: true, costCode: true },
+  });
+  const code = approved.costCode!;
+  const open = await systemDb.estimateItem.findFirstOrThrow({ where: { estimate: { companyId: me.companyId, name: "Flow estimate" } }, select: { id: true } });
+  await systemDb.estimateItem.update({ where: { id: open.id }, data: { costCodeId: code.id, costType: "MATERIAL" } });
+  await systemDb.costCode.update({ where: { id: code.id }, data: { costType: "MATERIAL" } });
+
+  await page.goto("/settings/cost-codes");
+  await page.getByLabel(`Type for ${code.code ? `${code.code} ${code.name}` : code.name}`, { exact: true }).selectOption("SUBCONTRACTOR");
+  await expect(page.getByLabel("Saved").first()).toBeVisible();
+  await expect.poll(async () => (await systemDb.estimateItem.findUniqueOrThrow({ where: { id: open.id } })).costType).toBe("SUBCONTRACTOR");
+  expect((await systemDb.estimateItem.findUniqueOrThrow({ where: { id: approved.id } })).costType).toBe("MATERIAL");
+  // Still set after a fresh load.
+  await page.reload();
+  await expect(page.getByLabel(`Type for ${code.code ? `${code.code} ${code.name}` : code.name}`, { exact: true })).toHaveValue("SUBCONTRACTOR");
+});
+
 test("opens Selections: its line at the top and Other selections", async () => {
   await page.goto(`${job}/selections`);
   await expect(page.getByText("still to choose")).toBeVisible();

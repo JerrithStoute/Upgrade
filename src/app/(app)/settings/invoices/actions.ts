@@ -1,6 +1,7 @@
 "use server";
 
 import { friendly } from "@/lib/friendly-action";
+import { guessCostType } from "@/lib/estimate-sheet";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
@@ -50,7 +51,7 @@ async function pickedCode(fd: FormData, name: string, userId: string) {
     // Typed one you already have: that one.
     const have = await db.costCode.findFirst({ where: code ? { code } : { name: { equals: codeName, mode: "insensitive" } }, select: { id: true } });
     if (have) return have.id;
-    const made = await db.costCode.create({ data: { code, name: codeName, division: "General", active: true } });
+    const made = await db.costCode.create({ data: { code, name: codeName, division: "General", costType: guessCostType(codeName), active: true } });
     await logActivity({ userId, type: "cost_code.created", description: `Added cost code ${code ? `${code} ` : ""}${codeName}` });
     return made.id;
   }
