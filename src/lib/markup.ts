@@ -96,12 +96,14 @@ export function taxRateFor(rows: MarkupRow[], costType: string) {
 }
 
 /**
- * When the table's tax changes: taxed lines take the new rate (none left: untaxed). Adding
- * tax to a table that had none marks the lines it applies to taxed.
+ * When the table's tax changes: a line taxed (or not) as the table had it for its cost type
+ * follows the new table — so "Material" only untaxes Labor and Subcontractor lines. A line you
+ * ticked by hand stays taxed at the new rate (none left: untaxed); one you unticked stays off.
+ * Adding tax to a table that had none marks the lines it applies to taxed.
  */
 export function followTax(oldRows: MarkupRow[], newRows: MarkupRow[], line: { costType: string; taxPct: number }) {
-  const had = tableTaxRate(oldRows) > 0;
-  const next = line.taxPct > 0 ? (tableTaxRate(newRows) > 0 ? taxRateFor(newRows, line.costType) : 0) : had ? 0 : tableTaxPct(newRows, line.costType);
+  const asTable = Math.abs(line.taxPct - tableTaxPct(oldRows, line.costType)) < 1e-6;
+  const next = asTable ? tableTaxPct(newRows, line.costType) : line.taxPct > 0 ? (tableTaxRate(newRows) > 0 ? taxRateFor(newRows, line.costType) : 0) : 0;
   return Math.abs(next - line.taxPct) < 1e-9 ? null : next;
 }
 

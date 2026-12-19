@@ -64,6 +64,13 @@ describe("markup, margin & tax table", () => {
     assert.equal(followTax([], rows, { costType: "LABOR", taxPct: 0 }), null);
     // Taking the tax row out: no tax.
     assert.equal(followTax(rows, [], { costType: "MATERIAL", taxPct: 8.25 }), 0);
+    // Tax on everything changed to Material only: Labor and Subcontractor lines come off; a line ticked by hand stays.
+    const all = [row({ kind: "TAX", pct: 8.25, appliesTo: "ALL" })];
+    const material = [row({ kind: "TAX", pct: 8.25, appliesTo: "MATERIAL" })];
+    assert.equal(followTax(all, material, { costType: "SUBCONTRACTOR", taxPct: 8.25 }), 0);
+    assert.equal(followTax(all, material, { costType: "LABOR", taxPct: 8.25 }), 0);
+    assert.equal(followTax(all, material, { costType: "MATERIAL", taxPct: 8.25 }), null);
+    assert.equal(followTax(material, material.map((r) => ({ ...r, pct: 8.5 })), { costType: "LABOR", taxPct: 8.25 }), 8.5);
   });
 
   it("counts only the rows marked for allowances", () => {
